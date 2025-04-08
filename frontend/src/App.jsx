@@ -1,0 +1,33 @@
+import React from 'react';
+import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import Home from './pages/Home';
+import Signup from './pages/Signup';
+import Login from './pages/Login';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
+import PrivateRoute from './components/PrivateRoute';
+import AuthenticatedRoute from './components/AuthenticatedRoute'; // Import AuthenticatedRoute
+import UploadBanner from './pages/UploadBanner';
+import EmailVerified from './pages/EmailVerified';
+import UserName from './components/Username';
+import Categories from './pages/AddCategory';
+
+const App = () => {
+  return (
+    <Router>
+      <Routes>
+        <Route path="/" element={<PrivateRoute><Home /></PrivateRoute>} />
+        <Route path="/signup" element={<AuthenticatedRoute><Signup /></AuthenticatedRoute>} />
+        <Route path="/login" element={<AuthenticatedRoute><Login /></AuthenticatedRoute>} />
+        <Route path="/forgot-password" element={<AuthenticatedRoute><ForgotPassword /></AuthenticatedRoute>} />
+        <Route path="/reset-password" element={<AuthenticatedRoute><ResetPassword /></AuthenticatedRoute>} />
+        <Route path="/upload-banner" element={<PrivateRoute><UploadBanner /></PrivateRoute>} />
+        <Route path="/email-verified" element={<AuthenticatedRoute><EmailVerified /></AuthenticatedRoute>} />
+        <Route path="/user" element={<PrivateRoute><UserName /></PrivateRoute>} />
+        <Route path="/add-categories" element={<PrivateRoute><Categories /></PrivateRoute>} />
+      </Routes>
+    </Router>
+  );
+};
+
+export default App;

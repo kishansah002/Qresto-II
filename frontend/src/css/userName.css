@@ -1,0 +1,8 @@
+#username {
+    position: absolute;
+    right: 25px;
+    top: 5px;
+    color: white;
+    font-size: 18px;
+    font-weight: lighter;
+}

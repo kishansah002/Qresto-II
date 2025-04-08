@@ -1,0 +1,66 @@
+#uploadBanner-page {
+    background-image: url("/Graphics/Main Background.jpg");
+    background-size: cover;
+    margin: 0;
+    padding: 0;
+    margin-top: 0;
+    height: 100vh;
+    /* Ensure the element has height */
+}
+
+.upload-banner-container {
+    background: linear-gradient(145deg, rgba(0, 0, 0, 0.741), rgba(14, 14, 14, 0.741));
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    width: 90%;
+    max-width: 600px;
+    text-align: center;
+    position: fixed;
+    left: 35%;
+    top: 35%;
+}
+
+.upload-banner-container h2 {
+    margin-bottom: 20px;
+    color: rgb(255, 106, 51);
+}
+
+.banner-preview {
+    margin-bottom: 20px;
+}
+
+.banner-preview img {
+    max-width: 250px;
+    /* Maximum width for the banner */
+    height: auto;
+    /* Maintain aspect ratio */
+    border-radius: 8px;
+    margin: 0 auto;
+    /* Center the image */
+}
+
+.banner-preview p {
+    color: #888;
+    font-size: 16px;
+}
+
+input[type="file"] {
+    display: block;
+    margin: 10px auto;
+    padding: 10px;
+}
+
+button {
+    padding: 10px 15px;
+    background-color: rgb(255, 106, 51);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+button:hover {
+    background-color: orangered;
+}
