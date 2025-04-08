@@ -1,0 +1,415 @@
+const express = require('express');
+const mysql = require('mysql2');
+const bodyParser = require('body-parser');
+const cors = require('cors');
+const con = require('./connection'); // Your database connection
+const nodemailer = require('nodemailer');
+const uuid = require('uuid');
+const multer = require('multer');
+const path = require('path');
+const session = require('express-session');
+const cookieParser = require('cookie-parser');
+const jwt = require('jsonwebtoken');
+const fs = require('fs');
+
+require('dotenv').config();
+const secretKey = process.env.SECRET_KEY;
+const app = express();
+app.use(cors({
+    origin: 'http://localhost:5173',
+    credentials: true
+}));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use(bodyParser.json());
+app.use(bodyParser.urlencoded({ extended: true }));
+app.use(express.json());
+app.use(cookieParser());
+app.use(session({
+    secret: 'secret',
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        secure: false,
+        maxAge: 1000 * 60 * 60 * 24
+    }
+}));
+
+// Configure Multer for file uploads
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => {
+        cb(null, 'uploads/banners');
+    },
+    filename: (req, file, cb) => {
+        cb(null, Date.now() + '-' + file.originalname);
+    }
+});
+
+const upload = multer({
+    storage: storage
+});
+
+con.connect(err => {
+    if (err) throw err;
+    console.log('Connected to database');
+});
+
+const transporter = nodemailer.createTransport({
+    host: 'smtp.gmail.com',
+    port: 587,
+    secure: false, // true for 465, false for other ports
+    auth: {
+        user: 'qresto00@gmail.com',
+        pass: 'nfhr szll ofdc usgr' // Use environment variable for email password
+    }
+});
+
+app.post('/signup', async (req, res) => {
+    const { cafename, email, phone_number, address, password } = req.body;
+    const verificationToken = uuid.v4();
+    const signupDate = new Date();
+
+    const sql = 'INSERT INTO users (email, cafename, phone_number, address, password, verificationToken, signupDate) VALUES (?, ?, ?, ?, ?, ?, ?)';
+
+    try {
+        await con.promise().query(sql, [email, cafename, phone_number, address, password, verificationToken, signupDate]);
+
+        res.json({ message: 'User registered. Please verify your email.' });
+
+        const verificationLink = `http://localhost:3000/verify?token=${verificationToken}`;
+        const mailOptions = {
+            from: 'QResto00@gmail.com',
+            to: email,
+            subject: 'Verify Your Email',
+            text: `Please click the following link to verify your email: ${verificationLink}`
+        };
+
+        transporter.sendMail(mailOptions, (error, info) => {
+            if (error) {
+                console.error('Error sending email:', error);
+            }
+        });
+    } catch (err) {
+        console.error('Error executing query:', err);
+        if (err.code === 'ER_DUP_ENTRY') {
+            res.status(400).json({ message: 'Email already exists' });
+        } else {
+            res.status(500).json({ message: 'Internal Server Error' });
+        }
+    }
+});
+
+app.get('/verify', async (req, res) => {
+    const { token } = req.query;
+    const sql = 'SELECT * FROM users WHERE verificationToken = ?';
+
+    try {
+        const [results] = await con.promise().query(sql, [token]);
+        if (results.length === 0) {
+            return res.status(400).send('Invalid or expired token.');
+        }
+
+        const updateQuery = 'UPDATE users SET isVerified = true, verificationToken = NULL WHERE email = ?';
+        await con.promise().query(updateQuery, [results[0].email]);
+
+        res.redirect(`http://localhost:5173/email-verified?token=${token}`);
+    } catch (err) {
+        console.error('Error updating verification status:', err);
+        res.status(500).send('Error updating verification status.');
+    }
+});
+
+app.post('/login', async (req, res) => {
+    const { email, password } = req.body;
+    const sql = 'SELECT * FROM users WHERE email = ? AND password = ?';
+
+    try {
+        const [result] = await con.promise().query(sql, [email, password]);
+        if (result.length > 0) {
+            const user = result[0];
+            if (!user.isVerified) {
+                return res.status(401).json({ message: 'Please verify your email before logging in.' });
+            }
+
+            // Generate JWT token
+            const token = jwt.sign({ id: user.id, email: user.email }, secretKey);
+            res.json({ message: 'Login successful', token });
+        } else {
+            res.status(401).json({ message: 'Invalid email or password' });
+        }
+    } catch (err) {
+        console.error('Error executing query:', err);
+        res.status(500).json({ message: 'Internal Server Error' });
+    }
+});
+
+// Middleware to check JWT token
+const authenticateJWT = (req, res, next) => {
+    const authHeader = req.headers.authorization;
+    // console.log('Authorization Header:', authHeader);
+    if (authHeader) {
+        const token = authHeader.split(' ')[1];
+        // console.log('Received Token is:', token);
+        jwt.verify(token, secretKey, (err, user) => {
+            if (err) {
+                console.error('Token verification error:', err);
+                return res.status(403).json({ message: 'Forbidden' });
+            }
+            req.user = user;
+            next();
+        });
+    } else {
+        console.error('No Authorization Header');
+        res.status(401).json({ message: 'Unauthorized' });
+    }
+};
+app.post('/forgot-password', async (req, res) => {
+    const { email } = req.body;
+    const verificationToken = uuid.v4();
+    const sql = 'UPDATE users SET verificationToken = ? WHERE email = ?';
+
+    try {
+        const [results] = await con.promise().query(sql, [verificationToken, email]);
+        if (results.affectedRows === 0) {
+            return res.status(400).json({ message: 'Email not found.' });
+        }
+
+        res.json({ message: 'Password reset link sent to your email.' });
+
+        const resetLink = `http://localhost:5173/reset-password?token=${verificationToken}`;
+
+        setImmediate(() => {
+            const mailOptions = {
+                from: 'QResto00@gmail.com',
+                to: email,
+                subject: 'Password Reset',
+                text: `Please click the following link to reset your password: ${resetLink}`
+            };
+
+            transporter.sendMail(mailOptions, (error, info) => {
+                if (error) {
+                    console.error('Error sending email:', error);
+                }
+            });
+        });
+
+    } catch (err) {
+        console.error('Error executing query:', err);
+        res.status(500).json({ message: 'Internal Server Error' });
+    }
+});
+
+app.post('/reset-password', async (req, res) => {
+    const { token, newPassword } = req.body;
+    const sql = 'SELECT * FROM users WHERE verificationToken = ?';
+
+    try {
+        const [rows] = await con.promise().query(sql, [token]);
+
+        if (rows.length === 0) {
+            return res.status(400).json({ message: 'Invalid or expired token.' });
+        }
+
+        const updateSql = 'UPDATE users SET password = ?, verificationToken = NULL WHERE verificationToken = ?';
+        await con.promise().query(updateSql, [newPassword, token]);
+
+        res.json({ message: 'Password reset successfully.' });
+    } catch (err) {
+        console.error('Error executing query:', err.message);
+        res.status(500).json({ message: 'Internal Server Error', error: err.message });
+    }
+});
+//checking existense banner
+app.get('/api/banners/check', authenticateJWT, async (req, res) => {
+    const email = req.user.email;
+
+    try {
+        const [results] = await con.promise().query('SELECT path FROM banners WHERE email = ?', [email]);
+        if (results.length > 0) {
+            res.json({ exists: true, path: results[0].path });
+        } else {
+            res.json({ exists: false });
+        }
+    } catch (err) {
+        console.error('Error checking banner:', err);
+        res.status(500).json({ message: 'Internal Server Error' });
+    }
+});
+
+// Route to handle banner upload
+app.post('/upload-banner', authenticateJWT, upload.single('banner'), async (req, res) => {
+    const email = req.user.email; // Assuming you have user email in the request
+    const bannerPath = req.file.path;
+
+    console.log(email);  // Debugging log
+    console.log(bannerPath);  // Debugging log
+
+    const sql = 'INSERT INTO banners (email, path) VALUES (?, ?)';
+
+    try {
+        await con.promise().query(sql, [email, bannerPath]);
+        console.log('Banner path saved to database:', bannerPath);  // Debugging log
+        res.json({ message: 'Banner uploaded successfully', path: bannerPath });
+    } catch (err) {
+        console.error('Error saving banner to database:', err);
+        res.status(500).json({ message: 'Internal Server Error' });
+    }
+});
+
+// Change Banner
+app.post('/change-banner', authenticateJWT, upload.single('banner'), async (req, res) => {
+    const email = req.user.email;
+    const bannerPath = req.file.path;
+
+    try {
+        // Fetch the current banner path
+        const [results] = await con.promise().query('SELECT path FROM banners WHERE email = ?', [email]);
+        if (results.length === 0) {
+            return res.status(404).json({ message: 'Banner not found' });
+        }
+
+        // Delete the old banner file
+        fs.unlinkSync(results[0].path);
+
+        // Update the database with the new banner path
+        await con.promise().query('UPDATE banners SET path = ? WHERE email = ?', [bannerPath, email]);
+        res.json({ message: 'Banner changed successfully', path: bannerPath });
+    } catch (err) {
+        console.error('Error changing banner:', err);
+        res.status(500).json({ message: 'Internal Server Error' });
+    }
+});
+// Route to handle banner deletion
+app.delete('/delete-banner', authenticateJWT, async (req, res) => {
+    const { filename } = req.body;
+    const email = req.user.email;
+
+    try {
+        // Delete the banner file
+        fs.unlinkSync(filename);
+
+        // Delete the banner from the database
+        await con.promise().query('DELETE FROM banners WHERE email = ?', [email]);
+        res.json({ message: 'Banner deleted successfully' });
+    } catch (err) {
+        console.error('Error deleting banner:', err);
+        res.status(500).json({ message: 'Internal Server Error' });
+    }
+});
+//category page...........................................................................................
+// Add or update categories for a user
+app.post('/api/category', authenticateJWT, (req, res) => {
+    const { email, categoryid, categories, special } = req.body;
+    console.log('Adding Category:', { email, categoryid, categories, special });
+
+    const sql = `INSERT INTO category (email, categories, special, categoryid) 
+                 VALUES (?, ?, ?, ?)`;
+    con.query(sql, [email, categories, special, categoryid], (err, result) => {
+        if (err) {
+            console.error('Error adding category:', err);
+            return res.status(500).send('Internal server error');
+        }
+        res.send('Category added...');
+    });
+});
+
+
+// Get categories for a user
+
+app.get('/api/category/user', authenticateJWT, (req, res) => {
+    try {
+        const email = req.user.email;
+        console.log('Fetched User Email:', email); // Debug log
+        res.json({ email });
+    } catch (error) {
+        console.error('Failed to fetch user details:', error); // Log the error
+        res.status(500).json({ error: 'Failed to fetch user details' });
+    }
+});
+
+
+app.get('/api/category/:email', authenticateJWT, (req, res) => {
+    const email = req.params.email;
+    console.log('Fetching categories for email:', email); // Debug log
+
+    const sql = 'SELECT * FROM category WHERE email = ?';
+    con.query(sql, [email], (err, result) => {
+        if (err) {
+            console.error('Error fetching categories:', err);
+            return res.status(500).send('Internal server error');
+        }
+
+        let categories = [];
+        if (result.length > 0) {
+            try {
+                // Loop through results to collect all categories along with categoryid
+                categories = result.map(row => ({
+                    categoryid: row.categoryid,
+                    categories: row.categories,
+                    special: row.special
+                }));
+                console.log('Parsed Categories:', categories); // Debug log
+            } catch (e) {
+                console.error('Error parsing categories:', e);
+            }
+        } else {
+            console.log('No categories found for email:', email); // Debug log
+        }
+        res.json(categories);
+    });
+});
+
+
+
+
+// Delete a category for a user
+app.post('/api/category/delete', authenticateJWT, (req, res) => {
+    const { categoryid } = req.body;
+    console.log('Deleting Category:', { categoryid });
+    const sql = 'DELETE FROM category WHERE categoryid = ?';
+    con.query(sql, [categoryid], (err, result) => {
+        if (err) {
+            console.error('Error deleting category:', err);
+            return res.status(500).send('Internal server error');
+        }
+        res.send('Category deleted...');
+    });
+});
+
+//update category
+app.post('/api/category/update', authenticateJWT, (req, res) => {
+    const { categoryid, categories, special } = req.body;
+    console.log('Updating Category:', { categoryid, categories, special });
+
+    const sql = 'UPDATE category SET categories = ?, special = ? WHERE categoryid = ?';
+    con.query(sql, [categories, special, categoryid], (err, result) => {
+        if (err) {
+            console.error('Error updating category:', err);
+            return res.status(500).send('Internal server error');
+        }
+        res.send('Category updated...');
+    });
+});
+
+// Protected routes........................................................................................
+
+app.get('/', authenticateJWT, (req, res) => {
+    res.json({ message: 'Welcome to the dashboard!' });
+});
+app.get('/user', authenticateJWT, (req, res) => {
+    const userEmail = req.user.email;
+    const sql = 'SELECT cafename FROM users WHERE email = ?';
+
+    con.query(sql, [userEmail], (error, results) => {
+        if (error) {
+            return res.status(500).json({ message: "Internal Server Error" });
+        }
+        if (results.length === 0) {
+            return res.status(404).json({ message: "User not found" });
+        }
+        res.json({ username: results[0].cafename });
+    });
+});
+
+app.listen(3000, () => {
+    console.log(`Server running on port ${3000}`);
+});

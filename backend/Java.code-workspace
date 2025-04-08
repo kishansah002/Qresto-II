@@ -1,0 +1,25 @@
+{
+	"folders": [
+		{
+			"path": "../../../Java"
+		},
+		{
+			"path": "../../../dsa"
+		},
+		{
+			"path": "../.."
+		},
+		{
+			"path": "../../../codechef"
+		},
+		{
+			"path": "../../../Dsa Lab"
+		},
+		{
+			"path": "../../../Mern"
+		}
+	],
+	"settings": {
+		"liveServer.settings.multiRootWorkspaceName": "WEB DEV"
+	}
+}
