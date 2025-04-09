@@ -453,7 +453,7 @@ app.put('/api/menu/:menuid', authenticateJWT, (req, res) => {
         res.send('Menu item updated successfully');
     });
 });
-
+//
 //update category
 app.post('/api/category/update', authenticateJWT, (req, res) => {
     const { categoryid, categories, special } = req.body;
