@@ -3,8 +3,8 @@
     background-size: cover;
     margin: 0;
     padding: 0;
-    height: auto;
-    min-height: 100vh;
+    height: auto; /* Allow the height to adjust */
+    min-height: 100vh; /* Ensure it covers at least the full viewport */
     width: 100vw;
     display: flex;
     flex-direction: column;
@@ -17,17 +17,23 @@
     border-radius: 8px;
     box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
     width: 90%;
-    max-width: 800px;
+    max-width: 500px;
     text-align: center;
-    position: relative;
+    position: absolute;
     margin: auto;
-    max-height: none;
-    left: 10%;
+    left: 30%;
+    top: 25%;
+}
+
+.add-menu-form {
+    display: flex;
+    flex-direction: column;
 }
 
 .add-menu-container h2 {
     margin-bottom: 20px;
     color: rgb(255, 106, 51);
+    grid-column: 1 / -1;
 }
 
 .form-group {
@@ -38,18 +44,16 @@ label {
     display: block;
     font-weight: lighter;
     color: whitesmoke;
+    margin-bottom: 5px;
 }
 
-input, select, textarea {
+input, select {
     width: 100%;
     padding: 8px;
-    margin-top: 5px;
     box-sizing: border-box;
-}
-
-textarea {
-    min-height: 100px;
-    resize: vertical;
+    background-color: rgba(255, 255, 255, 0.9);
+    border: none;
+    border-radius: 4px;
 }
 
 button {
@@ -60,6 +64,7 @@ button {
     border-radius: 4px;
     cursor: pointer;
     margin-top: 10px;
+    max-width: 100%;
 }
 
 button:hover {
@@ -67,29 +72,53 @@ button:hover {
 }
 
 .menu-items-list {
-    margin-top: 20px;
-    text-align: left;
-    color: whitesmoke;
+    background-color: rgba(0, 0, 0, 0.912);
+    padding: 15px;
+    border-radius: 8px;
+    width: 450px;
+    height: 100vh;
+    overflow-y: auto;
+    position: fixed;
+    right: 0;
+    top: 0;
+    margin-top: 0;
+    box-sizing: border-box;
 }
-
 .menu-items-list h3 {
     color: rgb(255, 106, 51);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-    padding-bottom: 10px;
+    margin-bottom: 15px;
+    text-align: center;
 }
 
 .menu-items-list ul {
-    list-style-type: none;
+    list-style: none;
     padding: 0;
+    margin: 0;
 }
 
 .menu-items-list li {
     padding: 10px;
-    margin: 5px 0;
-    background-color: rgba(255, 255, 255, 0.1);
+    margin-bottom: 8px;
+    background-color: rgba(255, 255, 255, 0.8);
     border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.3s;
 }
 
-.menu-items-list li strong {
-    color: rgb(255, 106, 51);
+.menu-items-list li:hover {
+    background-color: rgba(255, 255, 255, 1);
+}
+
+.menu-items-list li.selected {
+    background-color: skyblue;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.action-buttons button {
+    flex: 1;
 }

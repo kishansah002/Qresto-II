@@ -10,14 +10,21 @@ const AddMenu = () => {
     const [menuItems, setMenuItems] = useState([]);
     const [menuName, setMenuName] = useState('');
     const [price, setPrice] = useState('');
+    const [selectedItem, setSelectedItem] = useState(null);
     const [token, setToken] = useState(localStorage.getItem('token') || '');
     const [email, setEmail] = useState('');
     const containerRef = useRef(null);
+    const formRef = useRef(null);
 
     useEffect(() => {
         if (token) {
             fetchUserDetails();
         }
+        
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
     }, [token]);
 
     const fetchUserDetails = async () => {
@@ -62,6 +69,7 @@ const AddMenu = () => {
         const categoryId = e.target.value;
         setSelectedCategory(categoryId);
         fetchMenuItems(categoryId);
+        resetForm();
     };
 
     const handleAddMenuItem = async () => {
@@ -82,16 +90,64 @@ const AddMenu = () => {
         }
     };
 
+    const handleSelectItem = (item) => {
+        setSelectedItem(item);
+        setMenuName(item.name);
+        setPrice(item.price);
+    };
+
+    const handleUpdateMenuItem = async () => {
+        if (!selectedItem) return;
+        
+        try {
+            await axios.put(`http://localhost:3000/api/menu/${selectedItem.menuid}`, {
+                name: menuName,
+                price: parseFloat(price)
+            }, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            fetchMenuItems(selectedCategory);
+            resetForm();
+        } catch (error) {
+            console.error('Error updating menu item:', error);
+        }
+    };
+
+    const handleDeleteMenuItem = async () => {
+        if (!selectedItem) return;
+        
+        try {
+            await axios.delete(`http://localhost:3000/api/menu/${selectedItem.menuid}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            fetchMenuItems(selectedCategory);
+            resetForm();
+        } catch (error) {
+            console.error('Error deleting menu item:', error);
+        }
+    };
+
     const resetForm = () => {
         setMenuName('');
         setPrice('');
+        setSelectedItem(null);
+    };
+
+    const handleInputInteraction = (e) => {
+        e.stopPropagation();
+    };
+
+    const handleClickOutside = (e) => {
+        if (formRef.current && !formRef.current.contains(e.target)) {
+            resetForm();
+        }
     };
 
     return (
         <div id="addmenu-section" ref={containerRef}>
             <Navbar />
             <Username />
-            <div className="add-menu-container">
+            <div className="add-menu-container" ref={formRef} onClick={(e) => e.stopPropagation()}>
                 <h2>Add Menu Item</h2>
                 
                 <div className="form-group">
@@ -100,6 +156,7 @@ const AddMenu = () => {
                         id="category" 
                         value={selectedCategory} 
                         onChange={handleCategoryChange}
+                        onClick={handleInputInteraction}
                     >
                         {categories.map(category => (
                             <option key={category.categoryid} value={category.categoryid}>
@@ -116,6 +173,8 @@ const AddMenu = () => {
                         id="menuName"
                         value={menuName}
                         onChange={(e) => setMenuName(e.target.value)}
+                        onClick={handleInputInteraction}
+                        onFocus={handleInputInteraction}
                         required
                     />
                 </div>
@@ -127,29 +186,42 @@ const AddMenu = () => {
                         id="price"
                         value={price}
                         onChange={(e) => setPrice(e.target.value)}
+                        onClick={handleInputInteraction}
+                        onFocus={handleInputInteraction}
                         required
                         min="0"
                         step="0.01"
                     />
                 </div>
 
-                <button onClick={handleAddMenuItem}>Add Menu Item</button>
-
-                <div className="menu-items-list">
+                {selectedItem ? (
+                    <div className="action-buttons">
+                        <button onClick={handleUpdateMenuItem}>Update Menu Item</button>
+                        <button onClick={handleDeleteMenuItem}>Delete Menu Item</button>
+                        <button onClick={resetForm}>Cancel</button>
+                    </div>
+                ) : (
+                    <button onClick={handleAddMenuItem}>Add Menu Item</button>
+                )}
+            </div>
+            <div className="menu-items-list">
                     <h3>Menu Items</h3>
                     {menuItems.length > 0 ? (
                         <ul>
                             {menuItems.map(item => (
-                                <li key={item.menuid}>
-                                    <strong>{item.name}</strong> - ${item.price}
+                                <li 
+                                    key={item.menuid} 
+                                    onClick={() => handleSelectItem(item)}
+                                    className={selectedItem?.menuid === item.menuid ? 'selected' : ''}
+                                >
+                                    <strong>{item.name}</strong> - ₹{item.price}                 
                                 </li>
                             ))}
                         </ul>
                     ) : (
-                        <p>No menu items found for this category</p>
+                        <p style={{color: 'whitesmoke'}}>No menu items found for this category</p>
                     )}
                 </div>
-            </div>
         </div>
     );
 };
