@@ -23,7 +23,7 @@ const Navbar = () => {
                     <li id="home" onClick={() => handleNavigation('/')} style={{ cursor: 'pointer' }}>Home</li>
                     <li onClick={() => handleNavigation('/upload-banner')} style={{ cursor: 'pointer' }}>Upload Your Banner</li>
                     <li onClick={() => handleNavigation('/add-categories')} style={{ cursor: 'pointer' }}>Start Adding Categories</li>
-                    <li onClick={() => handleNavigation('/add-menu-items')} style={{ cursor: 'pointer' }}>Start Adding Menu Items</li>
+                    <li onClick={() => handleNavigation('/add-menu')} style={{ cursor: 'pointer' }}>Start Adding Menu Items</li>
                     <li onClick={() => handleNavigation('/generate-qr')} style={{ cursor: 'pointer' }}>Generate Your QR</li>
                     <li id="profile" onClick={() => handleNavigation('/profile')} style={{ cursor: 'pointer' }}>Profile</li>
                     <li onClick={handleLogout} style={{ cursor: 'pointer' }}>Log Out</li>
