@@ -54,12 +54,10 @@ con.connect(err => {
 });
 
 const transporter = nodemailer.createTransport({
-    host: 'smtp.gmail.com',
-    port: 587,
-    secure: false, // true for 465, false for other ports
+    service: 'gmail',
     auth: {
         user: 'qresto00@gmail.com',
-        pass: 'nfhr szll ofdc usgr' // Use environment variable for email password
+        pass: process.env.EMAIL_PASS
     }
 });
 
@@ -75,19 +73,17 @@ app.post('/signup', async (req, res) => {
 
         res.json({ message: 'User registered. Please verify your email.' });
 
-        const verificationLink = `http://localhost:3000/verify?token=${verificationToken}`;
-        const mailOptions = {
-            from: 'QResto00@gmail.com',
-            to: email,
-            subject: 'Verify Your Email',
-            text: `Please click the following link to verify your email: ${verificationLink}`
-        };
-
-        transporter.sendMail(mailOptions, (error, info) => {
-            if (error) {
-                console.error('Error sending email:', error);
-            }
-        });
+        const emailService = require('./services/emailService');
+        const emailResult = await emailService.sendVerificationEmail(email, verificationToken);
+        
+        if (!emailResult.success) {
+            console.error('Failed to send verification email:', {
+                error: emailResult.error.message,
+                email: email,
+                timestamp: new Date().toISOString()
+            });
+            // Consider adding to a retry queue here
+        }
     } catch (err) {
         console.error('Error executing query:', err);
         if (err.code === 'ER_DUP_ENTRY') {
@@ -452,6 +448,56 @@ app.put('/api/menu/:menuid', authenticateJWT, (req, res) => {
         }
         res.send('Menu item updated successfully');
     });
+});
+
+// Get complete user profile with banner
+app.get('/api/profile', authenticateJWT, async (req, res) => {
+    const email = req.user.email;
+    
+    try {
+        // Get user data
+        const [userData] = await con.promise().query(
+            'SELECT email, cafename, phone_number, address, signupDate FROM users WHERE email = ?', 
+            [email]
+        );
+        
+        if (userData.length === 0) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        // Get banner path if exists
+        const [bannerData] = await con.promise().query(
+            'SELECT path FROM banners WHERE email = ?',
+            [email]
+        );
+
+        const profile = {
+            ...userData[0],
+            banner: bannerData.length > 0 ? bannerData[0].path : null
+        };
+
+        res.json(profile);
+    } catch (err) {
+        console.error('Error fetching profile:', err);
+        res.status(500).json({ message: 'Internal server error' });
+    }
+});
+
+// Update user profile
+app.put('/api/profile', authenticateJWT, async (req, res) => {
+    const email = req.user.email;
+    const { cafename, phone_number, address } = req.body;
+
+    try {
+        await con.promise().query(
+            'UPDATE users SET cafename = ?, phone_number = ?, address = ? WHERE email = ?',
+            [cafename, phone_number, address, email]
+        );
+        res.json({ message: 'Profile updated successfully' });
+    } catch (err) {
+        console.error('Error updating profile:', err);
+        res.status(500).json({ message: 'Internal server error' });
+    }
 });
 //
 //update category

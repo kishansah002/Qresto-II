@@ -12,6 +12,7 @@ import EmailVerified from './pages/EmailVerified';
 import UserName from './components/Username';
 import Categories from './pages/AddCategory';
 import AddMenu from './pages/AddMenu';
+import Profile from './pages/Profile';
 
 const App = () => {
   return (
@@ -27,6 +28,7 @@ const App = () => {
         <Route path="/user" element={<PrivateRoute><UserName /></PrivateRoute>} />
         <Route path="/add-categories" element={<PrivateRoute><Categories /></PrivateRoute>} />
         <Route path="/add-menu" element={<PrivateRoute><AddMenu /></PrivateRoute>} />
+        <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
       </Routes>
     </Router>
   );

@@ -1,0 +1,187 @@
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import '../css/profile.css';
+import { useNavigate } from 'react-router-dom';
+import Navbar from '../components/Navbar';
+
+const Profile = () => {
+    const [userData, setUserData] = useState({
+        email: '',
+        cafename: '',
+        phone_number: '',
+        address: '',
+        signupDate: '',
+        banner: ''
+    });
+    const [editMode, setEditMode] = useState(false);
+    const [tempData, setTempData] = useState({});
+    const navigate = useNavigate();
+
+    useEffect(() => {
+        const fetchProfile = async () => {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await axios.get('http://localhost:3000/api/profile', {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                });
+                console.log('API Response:', response.data); // Debug response
+                
+                setUserData(response.data);
+                setTempData(response.data);
+            } catch (error) {
+                console.error('Profile Error:', {
+                    message: error.message,
+                    status: error.response?.status,
+                    data: error.response?.data
+                });
+                
+                if (error.response?.status === 401) {
+                    localStorage.removeItem('token');
+                    navigate('/login');
+                }
+            }
+        };
+        fetchProfile();
+    }, []);
+
+    const handleInputChange = (e) => {
+        const { name, value } = e.target;
+        setTempData(prev => ({
+            ...prev,
+            [name]: value
+        }));
+    };
+
+    const handleSave = async () => {
+        try {
+            console.log('Saving profile data:', tempData);
+            const response = await axios.put('http://localhost:3000/api/profile', tempData, {
+                headers: {
+                    Authorization: `Bearer ${localStorage.getItem('token')}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+            console.log('Update response:', response.data);
+            
+            setUserData(tempData);
+            setEditMode(false);
+            alert('Profile updated successfully!');
+        } catch (error) {
+            console.error('Update error:', {
+                message: error.message,
+                status: error.response?.status,
+                data: error.response?.data
+            });
+            alert(`Failed to update profile: ${error.response?.data?.message || error.message}`);
+        }
+    };
+
+    const handleCancel = () => {
+        setTempData(userData);
+        setEditMode(false);
+    };
+
+    return (
+        <section id="profile-section">
+            <Navbar />
+            <div className="profile-container">
+                {!userData.email ? (
+                    <p>Loading profile...</p>
+                ) : (
+                    <>
+                        <div className="profile-header">
+                            <h1>Your Profile</h1>
+                        </div>
+                        
+                        <div className="profile-content">
+                            <div className="profile-banner">
+                                {userData.banner ? (
+                                    <img 
+                                        src={`http://localhost:3000/${userData.banner}`} 
+                                        alt="Profile Banner" 
+                                        className="banner-circle"
+                                        onError={(e) => {
+                                            e.target.style.display = 'none';
+                                        }}
+                                    />
+                                ) : (
+                                    <div className="banner-circle placeholder-banner">
+                                        No Banner
+                                    </div>
+                                )}
+                            </div>
+                            
+                            <div className="profile-details">
+                                <div className="profile-field">
+                                    <label>Email:</label>
+                                    <span>{userData.email}</span>
+                                </div>
+                                
+                                <div className="profile-field">
+                                    <label>Cafe Name:</label>
+                                    {editMode ? (
+                                        <input
+                                            type="text"
+                                            name="cafename"
+                                            value={tempData.cafename}
+                                            onChange={handleInputChange}
+                                        />
+                                    ) : (
+                                        <span>{userData.cafename}</span>
+                                    )}
+                                </div>
+                                
+                                <div className="profile-field">
+                                    <label>Phone Number:</label>
+                                    {editMode ? (
+                                        <input
+                                            type="text"
+                                            name="phone_number"
+                                            value={tempData.phone_number}
+                                            onChange={handleInputChange}
+                                        />
+                                    ) : (
+                                        <span>{userData.phone_number}</span>
+                                    )}
+                                </div>
+                                
+                                <div className="profile-field">
+                                    <label>Address:</label>
+                                    {editMode ? (
+                                        <textarea
+                                            name="address"
+                                            value={tempData.address}
+                                            onChange={handleInputChange}
+                                        />
+                                    ) : (
+                                        <span>{userData.address}</span>
+                                    )}
+                                </div>
+                                
+                                <div className="profile-field">
+                                    <label>Member Since:</label>
+                                    <span>{new Date(userData.signupDate).toLocaleDateString()}</span>
+                                </div>
+                                
+                                <div className="profile-actions">
+                                    {editMode ? (
+                                        <>
+                                            <button onClick={handleSave}>Save</button>
+                                            <button onClick={handleCancel}>Cancel</button>
+                                        </>
+                                    ) : (
+                                        <button onClick={() => setEditMode(true)}>Edit Profile</button>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </>
+                )}
+            </div>
+        </section>
+    );
+};
+
+export default Profile;

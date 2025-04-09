@@ -1,0 +1,112 @@
+#profile-section {
+    /* background-color: #0c0c0cf9; */
+    background-image: url("/Graphics/Main Background.jpg");
+    background-size: cover;
+    margin: 0;
+    padding: 0;
+    height: auto; /* Allow the height to adjust */
+    min-height: 100vh; /* Ensure it covers at least the full viewport */
+    width: 100vw;
+    display: flex;
+    flex-direction: column;
+    background-attachment: fixed;
+}
+
+.profile-container {
+    background: linear-gradient(145deg, rgba(0, 0, 0, 0.741), rgba(14, 14, 14, 0.741));
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    width: 90%;
+    max-width: 800px;
+    text-align: center;
+    position: relative; /* Change to relative */
+    margin: auto;
+    max-height: none; /* Allow the height to expand */
+    left: 10%;
+    top: 10%;
+}
+
+.profile-container h2 {
+    margin-bottom: 20px;
+    color: rgb(255, 106, 51);
+}
+
+.profile-header {
+    margin-bottom: 30px;
+    color: rgb(255, 106, 51);
+}
+
+.profile-content {
+    display: flex;
+    gap: 30px;
+    align-items: flex-start;
+}
+
+.profile-banner {
+    flex: 1;
+}
+
+.profile-details {
+    flex: 2;
+    text-align: left;
+}
+
+.profile-field {
+    margin-bottom: 20px;
+    span {
+        color: whitesmoke;
+    }
+}
+
+.profile-field label {
+    display: block;
+    font-weight: lighter;
+    color: whitesmoke;
+    margin-bottom: 5px;
+}
+
+.profile-field input,
+.profile-field textarea {
+    width: 100%;
+    padding: 8px;
+    background-color: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+    color: white;
+}
+
+.profile-field textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+.profile-actions {
+    margin-top: 30px;
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+}
+
+.profile-actions button {
+    padding: 10px 15px;
+    background-color: rgb(255, 106, 51);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+.profile-actions button:hover {
+    background-color: orangered;
+}
+
+.banner-circle {
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid rgb(255, 106, 51);
+    box-shadow: 0 0 15px rgba(255, 106, 51, 0.5);
+}
