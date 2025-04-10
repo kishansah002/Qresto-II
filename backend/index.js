@@ -233,17 +233,25 @@ app.get('/api/banners/check', authenticateJWT, async (req, res) => {
 
 // Route to handle banner upload
 app.post('/upload-banner', authenticateJWT, upload.single('banner'), async (req, res) => {
-    const email = req.user.email; // Assuming you have user email in the request
+    const email = req.user.email;
     const bannerPath = req.file.path;
 
-    console.log(email);  // Debugging log
-    console.log(bannerPath);  // Debugging log
-
-    const sql = 'INSERT INTO banners (email, path) VALUES (?, ?)';
-
     try {
-        await con.promise().query(sql, [email, bannerPath]);
-        console.log('Banner path saved to database:', bannerPath);  // Debugging log
+        // Check if user already has a banner
+        const [existing] = await con.promise().query('SELECT path FROM banners WHERE email = ?', [email]);
+        
+        if (existing.length > 0) {
+            // Delete existing banner file if it exists
+            if (fs.existsSync(existing[0].path)) {
+                fs.unlinkSync(existing[0].path);
+            }
+            // Update existing record
+            await con.promise().query('UPDATE banners SET path = ? WHERE email = ?', [bannerPath, email]);
+        } else {
+            // Create new record
+            await con.promise().query('INSERT INTO banners (email, path) VALUES (?, ?)', [email, bannerPath]);
+        }
+
         res.json({ message: 'Banner uploaded successfully', path: bannerPath });
     } catch (err) {
         console.error('Error saving banner to database:', err);
@@ -276,15 +284,22 @@ app.post('/change-banner', authenticateJWT, upload.single('banner'), async (req,
 });
 // Route to handle banner deletion
 app.delete('/delete-banner', authenticateJWT, async (req, res) => {
-    const { filename } = req.body;
     const email = req.user.email;
 
     try {
-        // Delete the banner file
-        fs.unlinkSync(filename);
-
-        // Delete the banner from the database
-        await con.promise().query('DELETE FROM banners WHERE email = ?', [email]);
+        // Get current banner path from database
+        const [results] = await con.promise().query('SELECT path FROM banners WHERE email = ?', [email]);
+        
+        if (results.length > 0) {
+            const bannerPath = results[0].path;
+            // Delete the banner file if it exists
+            if (fs.existsSync(bannerPath)) {
+                fs.unlinkSync(bannerPath);
+            }
+            // Delete the banner from the database
+            await con.promise().query('DELETE FROM banners WHERE email = ?', [email]);
+        }
+        
         res.json({ message: 'Banner deleted successfully' });
     } catch (err) {
         console.error('Error deleting banner:', err);
@@ -534,7 +549,6 @@ app.get('/user', authenticateJWT, (req, res) => {
         res.json({ username: results[0].cafename });
     });
 });
-
 app.listen(3000, () => {
     console.log(`Server running on port ${3000}`);
 });

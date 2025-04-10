@@ -20,6 +20,7 @@ class EmailService {
 
   async sendVerificationEmail(email, verificationToken) {
     const verificationLink = `http://localhost:3000/verify?token=${verificationToken}`;
+    console.log(email);
     const mailOptions = {
       from: 'qresto00@gmail.com',
       to: email,

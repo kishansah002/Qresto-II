@@ -4,7 +4,7 @@ import Navbar from '../components/Navbar';
 import '../css/uploadBanner.css';
 import Username from '../components/Username'
 
-const UploadBanner = () => {
+const UploadBanner = ({ onBannerChange }) => {
     const [bannerUrl, setBannerUrl] = useState('');
     const [filename, setFilename] = useState('');
 
@@ -75,6 +75,9 @@ const UploadBanner = () => {
                 // Save the banner URL and filename to localStorage
                 localStorage.setItem('bannerUrl', newBannerUrl);
                 localStorage.setItem('bannerFilename', response.data.path);
+                
+                // Notify parent component of banner change
+                if (onBannerChange) onBannerChange();
 
             } catch (error) {
                 console.error('Error uploading file:', error);
@@ -102,6 +105,9 @@ const UploadBanner = () => {
             setFilename('');
             localStorage.removeItem('bannerUrl');
             localStorage.removeItem('bannerFilename');
+            
+            // Notify parent component of banner change
+            if (onBannerChange) onBannerChange();
         } catch (error) {
             console.error('Error removing banner:', error);
         }
@@ -126,16 +132,21 @@ const UploadBanner = () => {
                 </div>
                 {!bannerUrl && (
                     <>
-                        <input type="file" id="bannerInput" accept="image/*" onChange={handleUpload} />
-                        <button onClick={() => document.getElementById('bannerInput').click()}>Upload Banner</button>
+                <input 
+                    type="file" 
+                    id="bannerInput" 
+                    accept="image/*" 
+                    onChange={handleUpload}
+                    style={{ display: 'none' }}
+                />
+                <button onClick={() => {
+                    document.getElementById('bannerInput').value = ''; // Reset to allow same file re-upload
+                    document.getElementById('bannerInput').click();
+                }}>Upload Banner</button>
                     </>
                 )}
                 {bannerUrl && (
-                    <>
-                        <button onClick={handleRemove}>Remove Banner</button>
-                        <button onClick={handleChange}>Change Banner</button>
-                        <input type="file" id="bannerInput" accept="image/*" onChange={handleUpload} style={{ display: 'none' }} />
-                    </>
+                    <button onClick={handleRemove}>Remove Banner</button>
                 )}
             </div>
         </section>

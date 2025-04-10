@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import '../css/profile.css';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 
 const Profile = () => {
@@ -83,6 +83,20 @@ const Profile = () => {
         setEditMode(false);
     };
 
+    const refreshProfile = async () => {
+        try {
+            const token = localStorage.getItem('token');
+            const response = await axios.get('http://localhost:3000/api/profile', {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            });
+            setUserData(response.data);
+        } catch (error) {
+            console.error('Error refreshing profile:', error);
+        }
+    };
+
     return (
         <section id="profile-section">
             <Navbar />
@@ -107,9 +121,14 @@ const Profile = () => {
                                         }}
                                     />
                                 ) : (
-                                    <div className="banner-circle placeholder-banner">
-                                        No Banner
-                                    </div>
+                                    <>
+                                        <div className="banner-circle placeholder-banner">
+                                            No Banner
+                                            <Link to="/upload-banner" className="upload-link">
+                                                Upload Banner
+                                            </Link>
+                                        </div>
+                                    </>
                                 )}
                             </div>
                             
