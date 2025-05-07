@@ -3,6 +3,7 @@ const mysql = require('mysql2');
 const bodyParser = require('body-parser');
 const cors = require('cors');
 const con = require('./connection'); // Your database connection
+const categoryService = require('./services/categoryService'); // Import category service
 const nodemailer = require('nodemailer');
 const uuid = require('uuid');
 const multer = require('multer');
@@ -19,11 +20,21 @@ app.use(cors({
     origin: 'http://localhost:5173',
     credentials: true
 }));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Serve static files from uploads directory
+app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
+  setHeaders: (res, path) => {
+    if (path.endsWith('.jpg') || path.endsWith('.png') || path.endsWith('.jpeg')) {
+      res.set('Cache-Control', 'public, max-age=86400');
+    }
+  }
+}));
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(cookieParser());
+
+// Use category service routes
+app.use('/api/category', categoryService);
 app.use(session({
     secret: 'secret',
     resave: false,
@@ -35,7 +46,7 @@ app.use(session({
 }));
 
 // Configure Multer for file uploads
-const storage = multer.diskStorage({
+const bannerStorage = multer.diskStorage({
     destination: (req, file, cb) => {
         cb(null, 'uploads/banners');
     },
@@ -44,8 +55,21 @@ const storage = multer.diskStorage({
     }
 });
 
+const categoryStorage = multer.diskStorage({
+    destination: (req, file, cb) => {
+        cb(null, 'uploads/categories');
+    },
+    filename: (req, file, cb) => {
+        cb(null, Date.now() + '-' + file.originalname);
+    }
+});
+
 const upload = multer({
-    storage: storage
+    storage: bannerStorage
+});
+
+const uploadCategory = multer({
+    storage: categoryStorage
 });
 
 con.connect(err => {
@@ -308,18 +332,29 @@ app.delete('/delete-banner', authenticateJWT, async (req, res) => {
 });
 //category page...........................................................................................
 // Add or update categories for a user
-app.post('/api/category', authenticateJWT, (req, res) => {
-    const { email, categoryid, categories, special } = req.body;
-    console.log('Adding Category:', { email, categoryid, categories, special });
+app.post('/api/category', authenticateJWT, uploadCategory.single('category_image'), (req, res) => {
+    const { email, categories, special } = req.body;
+    const categoryid = uuid.v4();
+    const imagePath = req.file ? req.file.filename : null; // Just store filename, not full path
 
-    const sql = `INSERT INTO category (email, categories, special, categoryid) 
-                 VALUES (?, ?, ?, ?)`;
-    con.query(sql, [email, categories, special, categoryid], (err, result) => {
+    console.log('Adding Category:', { email, categoryid, categories, special, imagePath });
+
+    const sql = `INSERT INTO category (email, categories, special, categoryid, category_image) 
+                 VALUES (?, ?, ?, ?, ?)`;
+    con.query(sql, [email, categories, special, categoryid, imagePath], (err, result) => {
         if (err) {
             console.error('Error adding category:', err);
+            // Delete the uploaded file if DB operation fails
+            if (req.file) {
+                fs.unlinkSync(req.file.path);
+            }
             return res.status(500).send('Internal server error');
         }
-        res.send('Category added...');
+        res.json({ 
+            message: 'Category added successfully',
+            categoryid,
+            imagePath
+        });
     });
 });
 
@@ -342,7 +377,7 @@ app.get('/api/category/:email', authenticateJWT, (req, res) => {
     const email = req.params.email;
     console.log('Fetching categories for email:', email); // Debug log
 
-    const sql = 'SELECT * FROM category WHERE email = ?';
+    const sql = 'SELECT categoryid, categories, special, category_image, show_category FROM category WHERE email = ?';
     con.query(sql, [email], (err, result) => {
         if (err) {
             console.error('Error fetching categories:', err);
@@ -352,11 +387,13 @@ app.get('/api/category/:email', authenticateJWT, (req, res) => {
         let categories = [];
         if (result.length > 0) {
             try {
-                // Loop through results to collect all categories along with categoryid
+                // Loop through results to collect all categories along with categoryid and category_image
                 categories = result.map(row => ({
                     categoryid: row.categoryid,
                     categories: row.categories,
-                    special: row.special
+                    special: row.special,
+                    category_image: row.category_image,
+                    show_category: row.show_category
                 }));
                 console.log('Parsed Categories:', categories); // Debug log
             } catch (e) {
@@ -527,6 +564,21 @@ app.post('/api/category/update', authenticateJWT, (req, res) => {
             return res.status(500).send('Internal server error');
         }
         res.send('Category updated...');
+    });
+});
+
+// Add toggle publish endpoint
+app.post('/api/category/toggle-publish', authenticateJWT, (req, res) => {
+    const { categoryid, show_category } = req.body;
+    console.log('Toggling publish status:', { categoryid, show_category });
+
+    const sql = 'UPDATE category SET show_category = ? WHERE categoryid = ?';
+    con.query(sql, [show_category, categoryid], (err, result) => {
+        if (err) {
+            console.error('Error toggling publish status:', err);
+            return res.status(500).send('Internal server error');
+        }
+        res.json({ success: true, message: 'Publish status updated' });
     });
 });
 
