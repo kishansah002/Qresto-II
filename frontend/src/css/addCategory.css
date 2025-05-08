@@ -101,7 +101,7 @@ button:hover {
     position: relative;
     margin-bottom: 10px;
     border-radius: 8px;
-    background-color: #fff;
+    background-color: #e8e6e6;
     gap: 16px;
     cursor: pointer;
     transition: background-color 0.3s ease;

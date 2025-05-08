@@ -99,10 +99,34 @@ button:hover {
 .menu-items-list li {
     padding: 10px;
     margin-bottom: 8px;
-    background-color: rgba(255, 255, 255, 0.8);
+    background-color: #e8e6e6;
     border-radius: 4px;
     cursor: pointer;
     transition: background-color 0.3s;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: normal;
+    flex-wrap: wrap;
+}
+
+.menu-item-text {
+    max-width: 70%;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+    display: flex;
+    flex-direction: column;
+}
+
+.menu-item-name {
+    font-weight: normal;
+}
+
+.menu-item-price {
+    font-weight: bold;
 }
 
 .menu-items-list li:hover {

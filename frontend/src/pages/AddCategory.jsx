@@ -9,6 +9,7 @@ const App = () => {
     const [selectedCategory, setSelectedCategory] = useState(null);
     const [categoryName, setCategoryName] = useState('');
     const [special, setSpecial] = useState(false);
+    const [specialPrice, setSpecialPrice] = useState('');
     const [categoryImage, setCategoryImage] = useState(null);
     const [imagePreview, setImagePreview] = useState(null);
     const [email, setEmail] = useState('');
@@ -181,6 +182,7 @@ const App = () => {
         formData.append('categoryid', Date.now());
         formData.append('categories', categoryName);
         formData.append('special', special ? 1 : 0); // Convert boolean to integer
+        formData.append('total_price', specialPrice || 0); // Add special price or 0
         formData.append('show_category', 0); // Default to unpublished
         if (categoryImage) {
             formData.append('category_image', categoryImage);
@@ -235,6 +237,7 @@ const App = () => {
         formData.append('categoryid', selectedCategory.categoryid);
         formData.append('categories', categoryName);
         formData.append('special', special ? 1 : 0); // Convert boolean to integer
+        formData.append('total_price', specialPrice || 0); // Add special price or 0
         if (categoryImage) {
             formData.append('category_image', categoryImage);
         }
@@ -257,8 +260,17 @@ const App = () => {
         console.log('Selecting category:', category);
         setSelectedCategory(category);
         setCategoryName(category.categories);
-        setSpecial(category.special);
+    
+        // Properly set the special state as a boolean
+        setSpecial(Boolean(Number(category.special)));
+        if (category.special === 1) {
+            setSpecialPrice(category.total_price !== undefined ? category.total_price : '');
+        } else {
+            setSpecialPrice('');
+        }
+        console.log('Special value after selection:', Boolean(Number(category.special)));
     };
+    
 
     const resetForm = () => {
         console.log('Resetting form...');
@@ -288,10 +300,24 @@ const App = () => {
                     <input
                         type="checkbox"
                         id="special"
-                        checked={special}
+                        checked={!!special}
                         onChange={(e) => setSpecial(e.target.checked)}
                     />
                 </div>
+                {special && (
+                    <div className="form-group">
+                        <label htmlFor="specialPrice">Special Price:</label>
+                        <input
+                            type="number"
+                            id="specialPrice"
+                            value={specialPrice}
+                            onChange={(e) => setSpecialPrice(e.target.value)}
+                            min="0"
+                            step="0.01"
+                            required
+                        />
+                    </div>
+                )}
                 <div className="image-upload-group">
                     <label htmlFor="categoryImage">Category Image:</label>
                     <div className="image-upload-container">
@@ -330,7 +356,7 @@ const App = () => {
                                 className={`category-item ${selectedCategory && selectedCategory.categoryid === category.categoryid ? 'selected' : ''} ${category.special === 1 ? 'special' : ''}`}
                                 onClick={() => handleSelectCategory(category)}
                             >
-                                <div className="category-image-container">
+                                <div className="category-image-container" style={{ position: 'relative' }}>
                                     {category.category_image ? (
                                         <img
                                             src={`http://localhost:3000/uploads/categories/${category.category_image}`}
@@ -344,6 +370,26 @@ const App = () => {
                                         />
                                     ) : (
                                         <div className="category-image-placeholder">No Image</div>
+                                    )}
+                                    {category.special === 1 && category.total_price && category.total_price > 0 && (
+                                        <div
+                                            className="category-price"
+                                            style={{
+                                                color: 'black',
+                                                fontSize: '0.9em',
+                                                marginTop: '4px',
+                                                position: 'absolute',
+                                                bottom: '-5px',
+                                                left: '50%',
+                                                transform: 'translateX(-50%)',
+                                                backgroundColor: 'white',
+                                                padding: '2px 6px',
+                                                borderRadius: '4px',
+                                                boxShadow: '0 0 3px rgba(0,0,0,0.3)'
+                                            }}
+                                        >
+                                            {'₹' + category.total_price}
+                                        </div>
                                     )}
                                 </div>
                                 <div className="category-item-content">

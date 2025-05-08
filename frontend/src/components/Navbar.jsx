@@ -6,8 +6,11 @@ const Navbar = () => {
     const navigate = useNavigate();
 
     const handleLogout = () => {
-        localStorage.removeItem('token');
-        navigate('/login');
+        const confirmed = window.confirm('Are you sure you want to log out?');
+        if (confirmed) {
+            localStorage.removeItem('token');
+            navigate('/login');
+        }
     };
 
     const handleNavigation = (path) => {

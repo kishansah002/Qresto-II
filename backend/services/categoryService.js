@@ -17,15 +17,21 @@ const upload = multer({ storage: storage });
 // Endpoint to add a new category
 router.post('/', upload.single('category_image'), (req, res) => {
     try {
-        const { email, categoryid, categories, special, show_category = 0 } = req.body;
+        let { email, categoryid, categories, special, show_category = 0, total_price } = req.body;
+        special = parseInt(special);
+        if (isNaN(special)) special = 0;
+        show_category = parseInt(show_category);
+        if (isNaN(show_category)) show_category = 0;
+        total_price = parseFloat(total_price);
+        if (isNaN(total_price)) total_price = 0;
         const categoryImage = req.file ? req.file.filename : null;
 
         console.log('Received category data:', {
-            email, categoryid, categories, special, show_category, categoryImage
+            email, categoryid, categories, special, show_category, total_price, categoryImage
         });
 
-        const sql = 'INSERT INTO category (email, categoryid, categories, special, show_category, category_image) VALUES (?, ?, ?, ?, ?, ?)';
-        con.query(sql, [email, categoryid, categories, special, show_category, categoryImage], (err, result) => {
+        const sql = 'INSERT INTO category (email, categoryid, categories, special, show_category, category_image, total_price) VALUES (?, ?, ?, ?, ?, ?, ?)';
+        con.query(sql, [email, categoryid, categories, special, show_category, categoryImage, total_price], (err, result) => {
             if (err) {
                 console.error('Database error:', err);
                 return res.status(500).json({ error: err.message });
@@ -46,11 +52,15 @@ router.post('/', upload.single('category_image'), (req, res) => {
 // Endpoint to update a category
 router.post('/update', upload.single('category_image'), (req, res) => {
     try {
-        const { categoryid, categories, special } = req.body;
+        let { categoryid, categories, special, total_price } = req.body;
+        special = parseInt(special);
+        if (isNaN(special)) special = 0;
+        total_price = parseFloat(total_price);
+        if (isNaN(total_price)) total_price = 0;
         const categoryImage = req.file ? req.file.filename : null;
 
-        let sql = 'UPDATE category SET categories = ?, special = ?';
-        const params = [categories, special];
+        let sql = 'UPDATE category SET categories = ?, special = ?, total_price = ?';
+        const params = [categories, special, total_price];
 
         if (categoryImage) {
             sql += ', category_image = ?';

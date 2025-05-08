@@ -333,22 +333,26 @@ app.delete('/delete-banner', authenticateJWT, async (req, res) => {
 //category page...........................................................................................
 // Add or update categories for a user
 app.post('/api/category', authenticateJWT, uploadCategory.single('category_image'), (req, res) => {
-    const { email, categories, special } = req.body;
+    let { email, categories, special, total_price } = req.body;
+    special = parseInt(special);
+    if (isNaN(special)) special = 0;
+    total_price = parseFloat(total_price);
+    if (isNaN(total_price)) total_price = 0;
     const categoryid = uuid.v4();
     const imagePath = req.file ? req.file.filename : null; // Just store filename, not full path
 
-    console.log('Adding Category:', { email, categoryid, categories, special, imagePath });
+    console.log('Adding Category:', { email, categoryid, categories, special, total_price, imagePath });
 
-    const sql = `INSERT INTO category (email, categories, special, categoryid, category_image) 
-                 VALUES (?, ?, ?, ?, ?)`;
-    con.query(sql, [email, categories, special, categoryid, imagePath], (err, result) => {
+    const sql = `INSERT INTO category (email, categories, special, categoryid, category_image, total_price) 
+                 VALUES (?, ?, ?, ?, ?, ?)`;
+    con.query(sql, [email, categories, special, categoryid, imagePath, total_price], (err, result) => {
         if (err) {
             console.error('Error adding category:', err);
             // Delete the uploaded file if DB operation fails
             if (req.file) {
                 fs.unlinkSync(req.file.path);
             }
-            return res.status(500).send('Internal server error');
+            return res.status(500).json({ message: 'Internal server error', error: err.message });
         }
         res.json({ 
             message: 'Category added successfully',
@@ -377,7 +381,7 @@ app.get('/api/category/:email', authenticateJWT, (req, res) => {
     const email = req.params.email;
     console.log('Fetching categories for email:', email); // Debug log
 
-    const sql = 'SELECT categoryid, categories, special, category_image, show_category FROM category WHERE email = ?';
+    const sql = 'SELECT categoryid, categories, special, category_image, show_category, total_price FROM category WHERE email = ?';
     con.query(sql, [email], (err, result) => {
         if (err) {
             console.error('Error fetching categories:', err);
@@ -393,7 +397,8 @@ app.get('/api/category/:email', authenticateJWT, (req, res) => {
                     categories: row.categories,
                     special: row.special,
                     category_image: row.category_image,
-                    show_category: row.show_category
+                    show_category: row.show_category,
+                    total_price: row.total_price
                 }));
                 console.log('Parsed Categories:', categories); // Debug log
             } catch (e) {
@@ -554,11 +559,15 @@ app.put('/api/profile', authenticateJWT, async (req, res) => {
 //
 //update category
 app.post('/api/category/update', authenticateJWT, (req, res) => {
-    const { categoryid, categories, special } = req.body;
-    console.log('Updating Category:', { categoryid, categories, special });
+    let { categoryid, categories, special, total_price } = req.body;
+    special = parseInt(special);
+    if (isNaN(special)) special = 0;
+    total_price = parseFloat(total_price);
+    if (isNaN(total_price)) total_price = 0;
+    console.log('Updating Category:', { categoryid, categories, special, total_price });
 
-    const sql = 'UPDATE category SET categories = ?, special = ? WHERE categoryid = ?';
-    con.query(sql, [categories, special, categoryid], (err, result) => {
+    const sql = 'UPDATE category SET categories = ?, special = ?, total_price = ? WHERE categoryid = ?';
+    con.query(sql, [categories, special, total_price, categoryid], (err, result) => {
         if (err) {
             console.error('Error updating category:', err);
             return res.status(500).send('Internal server error');
@@ -579,6 +588,27 @@ app.post('/api/category/toggle-publish', authenticateJWT, (req, res) => {
             return res.status(500).send('Internal server error');
         }
         res.json({ success: true, message: 'Publish status updated' });
+    });
+});
+
+app.post('/api/menu/toggle-showitem', authenticateJWT, (req, res) => {
+    const { menuid, show_item } = req.body;
+    const email = req.user.email;
+
+    if (typeof show_item !== 'number' || (show_item !== 0 && show_item !== 1)) {
+        return res.status(400).json({ message: 'Invalid show_item value' });
+    }
+
+    const sql = 'UPDATE menu SET show_item = ? WHERE email = ? AND menuid = ?';
+    con.query(sql, [show_item, email, menuid], (err, result) => {
+        if (err) {
+            console.error('Error toggling show_item:', err);
+            return res.status(500).json({ message: 'Internal server error' });
+        }
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: 'Menu item not found' });
+        }
+        res.json({ message: 'show_item toggled successfully' });
     });
 });
 
