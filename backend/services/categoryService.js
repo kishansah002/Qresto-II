@@ -49,6 +49,8 @@ router.post('/', upload.single('category_image'), (req, res) => {
     }
 });
 
+const fs = require('fs');
+
 // Endpoint to update a category
 router.post('/update', upload.single('category_image'), (req, res) => {
     try {
@@ -59,31 +61,71 @@ router.post('/update', upload.single('category_image'), (req, res) => {
         if (isNaN(total_price)) total_price = 0;
         const categoryImage = req.file ? req.file.filename : null;
 
-        let sql = 'UPDATE category SET categories = ?, special = ?, total_price = ?';
-        const params = [categories, special, total_price];
-
         if (categoryImage) {
-            sql += ', category_image = ?';
-            params.push(categoryImage);
-        }
+            // Fetch old image filename
+            const selectSql = 'SELECT category_image FROM category WHERE categoryid = ?';
+            con.query(selectSql, [categoryid], (selectErr, selectResult) => {
+                if (selectErr) {
+                    console.error('Database error:', selectErr);
+                    return res.status(500).json({ error: selectErr.message });
+                }
+                if (selectResult.length === 0) {
+                    return res.status(404).json({ error: 'Category not found' });
+                }
 
-        sql += ' WHERE categoryid = ?';
-        params.push(categoryid);
+                const oldImage = selectResult[0].category_image;
 
-        con.query(sql, params, (err, result) => {
-            if (err) {
-                console.error('Database error:', err);
-                return res.status(500).json({ error: err.message });
-            }
-            if (result.affectedRows === 0) {
-                return res.status(404).json({ error: 'Category not found' });
-            }
-            res.status(200).json({ 
-                message: 'Category updated successfully',
-                categoryid,
-                categoryImage
+                // Delete old image file if exists
+                if (oldImage) {
+                    const oldImagePath = path.join(__dirname, '..', 'uploads', 'categories', oldImage);
+                    fs.unlink(oldImagePath, (unlinkErr) => {
+                        if (unlinkErr) {
+                            console.error('Error deleting old image file:', unlinkErr);
+                            // Not returning error here to avoid failing the whole request
+                        } else {
+                            console.log('Deleted old image file:', oldImagePath);
+                        }
+                    });
+                }
+
+                // Proceed with update after deleting old image
+                let sql = 'UPDATE category SET categories = ?, special = ?, total_price = ?, category_image = ? WHERE categoryid = ?';
+                const params = [categories, special, total_price, categoryImage, categoryid];
+
+                con.query(sql, params, (err, result) => {
+                    if (err) {
+                        console.error('Database error:', err);
+                        return res.status(500).json({ error: err.message });
+                    }
+                    if (result.affectedRows === 0) {
+                        return res.status(404).json({ error: 'Category not found' });
+                    }
+                    res.status(200).json({ 
+                        message: 'Category updated successfully',
+                        categoryid,
+                        categoryImage
+                    });
+                });
             });
-        });
+        } else {
+            // No new image uploaded, update other fields only
+            let sql = 'UPDATE category SET categories = ?, special = ?, total_price = ? WHERE categoryid = ?';
+            const params = [categories, special, total_price, categoryid];
+
+            con.query(sql, params, (err, result) => {
+                if (err) {
+                    console.error('Database error:', err);
+                    return res.status(500).json({ error: err.message });
+                }
+                if (result.affectedRows === 0) {
+                    return res.status(404).json({ error: 'Category not found' });
+                }
+                res.status(200).json({ 
+                    message: 'Category updated successfully',
+                    categoryid
+                });
+            });
+        }
     } catch (error) {
         console.error('Server error:', error);
         res.status(500).json({ error: 'Internal server error' });
@@ -109,4 +151,48 @@ router.post('/toggle-publish', (req, res) => {
     });
 });
 
+router.post('/delete', (req, res) => {
+    const { categoryid } = req.body;
+
+    // First, get the category image filename from the database
+    const selectSql = 'SELECT category_image FROM category WHERE categoryid = ?';
+    con.query(selectSql, [categoryid], (selectErr, selectResult) => {
+        if (selectErr) {
+            console.error('Database error:', selectErr);
+            return res.status(500).json({ error: selectErr.message });
+        }
+        if (selectResult.length === 0) {
+            return res.status(404).json({ error: 'Category not found' });
+        }
+
+        const categoryImage = selectResult[0].category_image;
+
+        // Delete the category record from the database
+        const deleteSql = 'DELETE FROM category WHERE categoryid = ?';
+        con.query(deleteSql, [categoryid], (deleteErr, deleteResult) => {
+            if (deleteErr) {
+                console.error('Database error:', deleteErr);
+                return res.status(500).json({ error: deleteErr.message });
+            }
+            if (deleteResult.affectedRows === 0) {
+                return res.status(404).json({ error: 'Category not found' });
+            }
+
+            // Delete the image file if it exists
+            if (categoryImage) {
+                const imagePath = path.join(__dirname, '..', 'uploads', 'categories', categoryImage);
+                fs.unlink(imagePath, (unlinkErr) => {
+                    if (unlinkErr) {
+                        console.error('Error deleting image file:', unlinkErr);
+                        // Not returning error here to avoid failing the whole request
+                    } else {
+                        console.log('Deleted image file:', imagePath);
+                    }
+                });
+            }
+
+            res.status(200).json({ message: 'Category and image deleted successfully' });
+        });
+    });
+});
 module.exports = router;
