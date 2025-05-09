@@ -30,7 +30,7 @@ const MenuPage = () => {
           return;
         }
         setCategories(res.data);
-        setSelectedCategoryId(res.data[0].categoryid);
+        // setSelectedCategoryId(res.data[0].categoryid);
         setCafeName(res.data[0].cafeName || 'Cafe');
         console.log("cafe name is " + res.data[0].email);
       } catch (err) {
@@ -104,9 +104,19 @@ const MenuPage = () => {
         <h3 id='slider'>Slide For More -&gt;</h3>
       </div>
 
+      {!selectedCategoryId && (
+        <div className="welcome-message">
+          <h1>Welcome to</h1>
+          <h2>-: {cafeName} :-</h2>
+          <p>Tap on the above categories to explore our delicious dishes</p> 
+        </div>
+      )}
+
       <section className="menu-list">
         {loadingMenu ? (
           <div className="loading">Loading menu items...</div>
+        ) : !selectedCategoryId ? (
+          <></>
         ) : menuItems.length === 0 ? (
           <div className="no-items">No menu items available.</div>
         ) : (
