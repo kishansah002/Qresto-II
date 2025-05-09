@@ -78,6 +78,7 @@
     padding-left: 8%;
     animation: labelFadeIn 1.5s ease-in-out;
     font-size: 14px;
+    color: gray;
   }
   
   @keyframes labelFadeIn {

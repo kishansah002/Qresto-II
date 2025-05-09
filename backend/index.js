@@ -91,8 +91,8 @@ app.post('/signup', async (req, res) => {
     const { cafename, email, phone_number, address, password } = req.body;
     const verificationToken = uuid.v4();
     const signupDate = new Date();
-
-    const sql = 'INSERT INTO users (email, cafename, phone_number, address, password, verificationToken, signupDate) VALUES (?, ?, ?, ?, ?, ?, ?)';
+    console.log(verificationToken);
+    const sql = 'INSERT INTO users (email, cafename, phone_number, address, password, verificationToken, signupdate) VALUES (?, ?, ?, ?, ?, ?, ?)';
 
     try {
         await con.promise().query(sql, [email, cafename, phone_number, address, password, verificationToken, signupDate]);
@@ -130,7 +130,7 @@ app.get('/verify', async (req, res) => {
             return res.status(400).send('Invalid or expired token.');
         }
 
-        const updateQuery = 'UPDATE users SET isVerified = true, verificationToken = NULL WHERE email = ?';
+        const updateQuery = 'UPDATE users SET isVerified = true WHERE email = ?';
         await con.promise().query(updateQuery, [results[0].email]);
 
         res.redirect(`http://localhost:5173/email-verified?token=${token}`);
