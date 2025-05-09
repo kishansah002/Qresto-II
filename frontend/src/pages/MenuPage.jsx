@@ -101,6 +101,7 @@ const MenuPage = () => {
             </div>
           ))}
         </section>
+        <h3 id='slider'>Slide For More -&gt;</h3>
       </div>
 
       <section className="menu-list">
@@ -117,12 +118,12 @@ const MenuPage = () => {
                 {menuItems.map((item) => (
                   <div key={item.menuid} className="menu-item">
                     <div className="item-name">{item.name}</div>
-                    {!isSpecial && <div className="item-price">${Number(item.price).toFixed(2)}</div>}
+                    {!isSpecial && <div className="item-price">₹{Math.floor(Number(item.price))}</div>}
                   </div>
-                ))}
+                ))}  
                 {isSpecial && (
                   <div className="total-price">
-                    Total Price: ${Number(selectedCategory.total_price).toFixed(2)}
+                    Price: ₹{Math.floor(Number(selectedCategory.total_price))}
                   </div>
                 )}
               </>

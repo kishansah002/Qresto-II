@@ -15,26 +15,34 @@
   text-align: center;
   font-size: 0.7rem;
   font-weight: bold;
-  padding: 5px 0;
+  padding: 5px 0 10px 0;
   color: white;
+  border-bottom: none;
+  text-decoration: underline;
+  text-underline-position: under;
 }
-
 .hero-area {
   background: linear-gradient(45deg, orange, rgb(254, 45, 45));
 }
-
+#slider {
+  color: white;
+  font-size: 0.8rem;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+}
 /* Category Carousel Styling */
 .menu-page .category-carousel {
   display: flex;
   overflow-x: auto;
-  padding: 10px 0;
+  padding: 5px 10px;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
+  /* scrollbar-width: auto; */
 }
 
-.menu-page .category-carousel::-webkit-scrollbar {
-  display: none;
-}
+/* .menu-page .category-carousel::-webkit-scrollbar { */
+  /* display: block; */
+/* } */
 
 .menu-page .category-item {
   flex: 0 0 auto;
