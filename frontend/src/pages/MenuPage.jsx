@@ -22,7 +22,7 @@ const MenuPage = () => {
         const res = await menuservice.getCategoriesPublic(verificationToken);
         console.log('Categories API response:', res.data);
         if (!res.data || res.data.length === 0) {
-          console.log("yeh hai dushman :"+verificationToken);// 
+          console.log("yeh hai dushman :" + verificationToken);// 
           setError('Invalid verification token or no categories found.');
           setCategories([]);
           setCafeName('');
@@ -32,7 +32,7 @@ const MenuPage = () => {
         setCategories(res.data);
         setSelectedCategoryId(res.data[0].categoryid);
         setCafeName(res.data[0].cafeName || 'Cafe');
-        console.log("cafe name is "+res.data[0].email);
+        console.log("cafe name is " + res.data[0].email);
       } catch (err) {
         setError('Failed to load categories.');
         setCategories([]);
@@ -76,30 +76,32 @@ const MenuPage = () => {
 
   return (
     <div className="menu-page">
-      <header className="menu-header">
-        <h1>{cafeName}</h1>
-      </header>
+      <div className='hero-area'>
+        <header className="menu-header">
+          <h1>{cafeName}</h1>
+        </header>
 
-      <section className="category-carousel">
-        {categories.map((category) => (
-          <div
-            key={category.categoryid}
-            className={`category-item ${selectedCategoryId === category.categoryid ? 'selected' : ''}`}
-            onClick={() => setSelectedCategoryId(category.categoryid)}
-          >
+        <section className="category-carousel">
+          {categories.map((category) => (
+            <div
+              key={category.categoryid}
+              className={`category-item ${selectedCategoryId === category.categoryid ? 'selected' : ''}`}
+              onClick={() => setSelectedCategoryId(category.categoryid)}
+            >
             {category.category_image ? (
               <img
                 src={`http://localhost:3000/uploads/categories/${category.category_image}`}
                 alt={category.categories}
-                className="category-image"
+                className={`category-image ${category.special === 1 ? 'special-category-image' : ''}`}
               />
             ) : (
-              <div className="category-placeholder">No Image</div>
-            )}
-            <div className="category-name">{category.categories}</div>
-          </div>
-        ))}
-      </section>
+                <div className="category-placeholder">No Image</div>
+              )}
+              <div className="category-name">{category.categories}</div>
+            </div>
+          ))}
+        </section>
+      </div>
 
       <section className="menu-list">
         {loadingMenu ? (
@@ -107,12 +109,25 @@ const MenuPage = () => {
         ) : menuItems.length === 0 ? (
           <div className="no-items">No menu items available.</div>
         ) : (
-          menuItems.map((item) => (
-            <div key={item.menuid} className="menu-item">
-              <div className="item-name">{item.name}</div>
-              <div className="item-price">${Number(item.price).toFixed(2)}</div>
-            </div>
-          ))
+          (() => {
+            const selectedCategory = categories.find(cat => cat.categoryid === selectedCategoryId);
+            const isSpecial = selectedCategory && selectedCategory.special === 1;
+            return (
+              <>
+                {menuItems.map((item) => (
+                  <div key={item.menuid} className="menu-item">
+                    <div className="item-name">{item.name}</div>
+                    {!isSpecial && <div className="item-price">${Number(item.price).toFixed(2)}</div>}
+                  </div>
+                ))}
+                {isSpecial && (
+                  <div className="total-price">
+                    Total Price: ${Number(selectedCategory.total_price).toFixed(2)}
+                  </div>
+                )}
+              </>
+            );
+          })()
         )}
       </section>
 

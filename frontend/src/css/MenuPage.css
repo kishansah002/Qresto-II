@@ -1,21 +1,39 @@
+/* Animation for menu items */
+@keyframes fadeSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* Scoped CSS for the Menu Page */
 .menu-page .menu-header {
   text-align: center;
-  font-size: 2rem;
+  font-size: 0.7rem;
   font-weight: bold;
-  margin: 20px 0;
+  padding: 5px 0;
+  color: white;
 }
 
+.hero-area {
+  background: linear-gradient(45deg, orange, rgb(254, 45, 45));
+}
+
+/* Category Carousel Styling */
 .menu-page .category-carousel {
   display: flex;
   overflow-x: auto;
   padding: 10px 0;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: none; /* Firefox */
+  scrollbar-width: none;
 }
 
 .menu-page .category-carousel::-webkit-scrollbar {
-  display: none; /* Chrome, Safari, Opera */
+  display: none;
 }
 
 .menu-page .category-item {
@@ -23,19 +41,27 @@
   margin-right: 15px;
   cursor: pointer;
   text-align: center;
-  width: 100px;
+  width: 200px;
+  transition: transform 0.3s ease, box-shadow 0.2s ease;
+  background-color: rgb(227, 227, 227);
+  border-radius: 8px;
+  padding: 5px;
 }
 
 .menu-page .category-item.selected {
-  border-bottom: 3px solid #007bff;
+  border-bottom: 3px solid #00c3ff;
+  transform: scale(1.05);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+  background-color: whitesmoke;
 }
 
+/* Category Image Styling */
 .menu-page .category-image {
   width: 100px;
   height: 100px;
   border-radius: 50%;
   object-fit: cover;
-  box-shadow: 0 0 5px rgba(0,0,0,0.1);
+  box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
 }
 
 .menu-page .category-placeholder {
@@ -57,33 +83,108 @@
   color: #333;
 }
 
+/* Menu List Styling */
 .menu-page .menu-list {
   margin-top: 20px;
   border-top: 1px solid #ddd;
   padding-top: 15px;
 }
 
+/* Sleek and Modern Menu Item */
 .menu-page .menu-item {
   display: flex;
   justify-content: space-between;
-  padding: 10px 0;
-  border-bottom: 1px solid #eee;
+  align-items: center;
+  padding: 12px 18px;
+  margin: 8px 0;
+  background: #fff;
+  color: #333;
+  border-radius: 8px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  cursor: pointer;
+  overflow: hidden;
+  word-wrap: break-word;
+  white-space: normal;
+  animation: fadeSlideUp 0.4s ease-out;
 }
 
+/* Hover Effect for Menu Item */
+.menu-page .menu-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+}
+
+/* Item Name Styling */
 .menu-page .item-name {
-  font-weight: 500;
-  font-size: 1.1rem;
+  font-weight: 510;
+  font-size: 1.2rem;
   color: #222;
+  word-wrap: break-word;
+  max-width: 70%;
 }
 
+/* Price Styling */
 .menu-page .item-price {
-  font-weight: 600;
-  color: #007bff;
+  font-weight: 700;
+  color: #007BFF;
+  /* Changed to a vibrant blue for better visibility */
   font-size: 1.1rem;
+  background: rgba(0, 123, 255, 0.1);
+  /* Light blue background */
+  padding: 4px 12px;
+  border-radius: 20px;
+  text-align: center;
+  min-width: 60px;
+  /* Maintain consistent size */
+  white-space: nowrap;
 }
 
-.menu-page .loading, 
-.menu-page .error, 
+/* Active/Selected Item */
+.menu-page .menu-item.selected {
+  background: linear-gradient(145deg, #007BFF, #0056b3);
+  color: #fff;
+}
+
+.menu-page .menu-item.selected .item-name,
+.menu-page .menu-item.selected .item-price {
+  color: #fff;
+}
+
+/* Subtle Border on Active */
+.menu-page .menu-item.selected {
+  border: 1px solid #0056b3;
+}
+
+/* Smooth Transition for Visuals */
+.menu-page .menu-item,
+.menu-page .item-price {
+  transition: all 0.3s ease;
+}
+
+/* Total Price Styling */
+.menu-page .total-price {
+  font-weight: 700;
+  color: #007BFF;
+  /* Vibrant blue */
+  font-size: 1.2rem;
+  background: rgba(0, 123, 255, 0.1);
+  /* Light blue background */
+  padding: 6px 14px;
+  border-radius: 20px;
+  text-align: center;
+  min-width: 80px;
+  display: inline-block;
+  margin-top: 10px;
+  white-space: nowrap;
+}
+.special-category-image {
+  border: 3px solid rgb(30, 191, 255);
+  box-shadow: 0 0 15px rgba(255, 106, 51, 0.5);
+}
+/* Loading, Error, and No Items */
+.menu-page .loading,
+.menu-page .error,
 .menu-page .no-items {
   text-align: center;
   margin: 30px 0;
@@ -91,10 +192,30 @@
   color: #666;
 }
 
+/* Footer Styling */
 .menu-page .menu-footer {
   text-align: center;
   margin-top: 40px;
   font-weight: bold;
-  font-size: 1.2rem;
+  font-size: 1rem;
   color: #444;
+  position: fixed;
+  bottom: 0;
+  left: 40%;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .menu-page .item-name {
+    font-size: 1rem;
+  }
+
+  .menu-page .item-price {
+    font-size: 1rem;
+    padding: 3px 8px;
+  }
+
+  .menu-page .menu-footer {
+    left: 40%;
+  }
 }
