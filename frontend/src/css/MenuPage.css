@@ -12,17 +12,40 @@
 
 /* Scoped CSS for the Menu Page */
 .menu-page .menu-header {
+  font-family: 'Cinzel', 'Papyrus', 'UnifrakturMaguntia', Fantasy, serif;
   text-align: center;
   font-size: 0.7rem;
   font-weight: bold;
-  padding: 5px 0 10px 0;
   color: white;
   border-bottom: none;
   text-decoration: underline;
   text-underline-position: under;
+  padding-top: 0% !important;
+  padding-bottom: 0% !important;
+  margin-top: 0% !important;
+  margin-bottom: 0% !important;
 }
+.menu-page {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
 .hero-area {
   background: linear-gradient(45deg, orange, rgb(254, 45, 45));
+  flex-shrink: 0;
+  padding: 10px 0;
+  box-sizing: border-box;
+  z-index: 1001;
+  /* padding-bottom: 210px; */
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.menu-list {
+  flex-grow: 1;
+  overflow-y: auto;
+  border-top: 1px solid #ddd;
+  padding-top: 15px;
 }
 #slider {
   color: white;
@@ -57,7 +80,7 @@
 }
 
 .menu-page .category-item.selected {
-  border-bottom: 3px solid #00c3ff;
+  border-bottom: 4px solid #00c3ff;
   transform: scale(1.05);
   box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
   background-color: whitesmoke;
@@ -96,6 +119,7 @@
   margin-top: 20px;
   border-top: 1px solid #ddd;
   padding-top: 15px;
+  padding-bottom: 40px;
 }
 
 /* Sleek and Modern Menu Item */
@@ -120,7 +144,14 @@
 /* Hover Effect for Menu Item */
 .menu-page .menu-item:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* Active/Selected Item */
+.menu-page .menu-item.selected {
+  background: linear-gradient(145deg, #007BFF, #0056b3);
+  color: #fff;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
 /* Item Name Styling */
@@ -149,11 +180,6 @@
 }
 
 /* Active/Selected Item */
-.menu-page .menu-item.selected {
-  background: linear-gradient(145deg, #007BFF, #0056b3);
-  color: #fff;
-}
-
 .menu-page .menu-item.selected .item-name,
 .menu-page .menu-item.selected .item-price {
   color: #fff;
@@ -207,10 +233,18 @@
   font-weight: bold;
   font-size: 1rem;
   color: #444;
-  position: fixed;
-  bottom: 0;
-  left: 40%;
+  position: fixed !important;
+  bottom: 0 !important;
+  left: -5% !important;
+  right: 0 !important;
+  width: 100% !important;
+  background-color: #f0f0f0 !important;
+  padding: 10px 20px;
+  border-top: 1px solid #ccc;
+  box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.1);
+  z-index: 1001;
 }
+
 
 /* Responsive Design */
 @media (max-width: 768px) {
@@ -224,6 +258,8 @@
   }
 
   .menu-page .menu-footer {
-    left: 40%;
+    left: -5% !important;
+    right: 0 !important;
+    width: 100% !important;
   }
 }
