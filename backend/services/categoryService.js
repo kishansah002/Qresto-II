@@ -14,6 +14,54 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage: storage });
 
+// Public API to get categories by verificationToken without authentication
+router.get('/public/:verificationToken', (req, res) => {
+    const verificationToken = req.params.verificationToken;
+    // Query to find user email and cafeName by verificationToken
+    const userSql = 'SELECT email, cafeName FROM users WHERE verificationToken = ? AND isVerified = 1';
+    con.query(userSql, [verificationToken], (userErr, userResult) => {
+        if (userErr) {
+            console.error('Error fetching user by verificationToken:', userErr);
+            return res.status(500).json({ error: 'Internal server error' });
+        }
+        if (userResult.length === 0) {
+            // Return empty array instead of 404 to avoid frontend errors
+            return res.json([]);
+        }
+
+        const email = userResult[0].email;
+        const cafeName = userResult[0].cafeName || '';
+
+        // Query categories by user email
+        const categorySql = 'SELECT categoryid, categories, special, category_image, show_category, total_price FROM category WHERE email = ? AND show_category = 1';
+        con.query(categorySql, [email], (catErr, catResult) => {
+            if (catErr) {
+                console.error('Error fetching categories:', catErr);
+                return res.status(500).json({ error: 'Internal server error' });
+            }
+
+            let categories = [];
+            if (catResult.length > 0) {
+                try {
+                    categories = catResult.map(row => ({
+                        categoryid: row.categoryid,
+                        categories: row.categories,
+                        special: row.special,
+                        category_image: row.category_image,
+                        show_category: row.show_category,
+                        total_price: row.total_price,
+                        email: email,
+                        cafeName: cafeName
+                    }));
+                } catch (e) {
+                    console.error('Error parsing categories:', e);
+                }
+            }
+            res.json(categories);
+        });
+    });
+});
+
 // Endpoint to add a new category
 router.post('/', upload.single('category_image'), (req, res) => {
     try {

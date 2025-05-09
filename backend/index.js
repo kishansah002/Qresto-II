@@ -12,6 +12,7 @@ const session = require('express-session');
 const cookieParser = require('cookie-parser');
 const jwt = require('jsonwebtoken');
 const fs = require('fs');
+const menuService = require('./services/menuService');
 
 require('dotenv').config();
 const secretKey = process.env.SECRET_KEY;
@@ -35,6 +36,7 @@ app.use(cookieParser());
 
 // Use category service routes
 app.use('/api/category', categoryService);
+app.use('/api/menu', menuService);
 app.use(session({
     secret: 'secret',
     resave: false,

@@ -1,0 +1,126 @@
+import React, { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import menuservice from '../services/menuservice';
+import '../css/MenuPage.css';
+
+const MenuPage = () => {
+  const { verificationToken } = useParams();
+  const [categories, setCategories] = useState([]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState(null);
+  const [menuItems, setMenuItems] = useState([]);
+  const [cafeName, setCafeName] = useState('');
+  const [loadingCategories, setLoadingCategories] = useState(true);
+  const [loadingMenu, setLoadingMenu] = useState(false);
+  const [error, setError] = useState(null);
+
+  // Fetch categories on mount
+  useEffect(() => {
+    const fetchCategories = async () => {
+      setLoadingCategories(true);
+      setError(null);
+      try {
+        const res = await menuservice.getCategoriesPublic(verificationToken);
+        console.log('Categories API response:', res.data);
+        if (!res.data || res.data.length === 0) {
+          console.log("yeh hai dushman :"+verificationToken);// 
+          setError('Invalid verification token or no categories found.');
+          setCategories([]);
+          setCafeName('');
+          setLoadingCategories(false);
+          return;
+        }
+        setCategories(res.data);
+        setSelectedCategoryId(res.data[0].categoryid);
+        setCafeName(res.data[0].cafeName || 'Cafe');
+        console.log("cafe name is "+res.data[0].email);
+      } catch (err) {
+        setError('Failed to load categories.');
+        setCategories([]);
+        setCafeName('');
+      } finally {
+        setLoadingCategories(false);
+      }
+    };
+    fetchCategories();
+  }, [verificationToken]);
+
+  // Fetch menu items when selectedCategoryId changes
+  useEffect(() => {
+    if (!selectedCategoryId) {
+      setMenuItems([]);
+      return;
+    }
+    const fetchMenuItems = async () => {
+      setLoadingMenu(true);
+      setError(null);
+      try {
+        const res = await menuservice.getMenuItemsPublic(verificationToken, selectedCategoryId);
+        setMenuItems(res.data || []);
+      } catch (err) {
+        setError('Failed to load menu items.');
+        setMenuItems([]);
+      } finally {
+        setLoadingMenu(false);
+      }
+    };
+    fetchMenuItems();
+  }, [selectedCategoryId, verificationToken]);
+
+  if (loadingCategories) {
+    return <div className="loading">Loading categories...</div>;
+  }
+
+  if (error) {
+    return <div className="error">{error}</div>;
+  }
+
+  return (
+    <div className="menu-page">
+      <header className="menu-header">
+        <h1>{cafeName}</h1>
+      </header>
+
+      <section className="category-carousel">
+        {categories.map((category) => (
+          <div
+            key={category.categoryid}
+            className={`category-item ${selectedCategoryId === category.categoryid ? 'selected' : ''}`}
+            onClick={() => setSelectedCategoryId(category.categoryid)}
+          >
+            {category.category_image ? (
+              <img
+                src={`http://localhost:3000/uploads/categories/${category.category_image}`}
+                alt={category.categories}
+                className="category-image"
+              />
+            ) : (
+              <div className="category-placeholder">No Image</div>
+            )}
+            <div className="category-name">{category.categories}</div>
+          </div>
+        ))}
+      </section>
+
+      <section className="menu-list">
+        {loadingMenu ? (
+          <div className="loading">Loading menu items...</div>
+        ) : menuItems.length === 0 ? (
+          <div className="no-items">No menu items available.</div>
+        ) : (
+          menuItems.map((item) => (
+            <div key={item.menuid} className="menu-item">
+              <div className="item-name">{item.name}</div>
+              <div className="item-price">${Number(item.price).toFixed(2)}</div>
+            </div>
+          ))
+        )}
+      </section>
+
+      <footer className="menu-footer">
+        <div>QRESTO</div>
+      </footer>
+    </div>
+  );
+};
+
+export default MenuPage;
