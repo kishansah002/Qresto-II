@@ -1,9 +1,10 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import '../css/navbar.css';
 
 const Navbar = () => {
     const navigate = useNavigate();
+    const location = useLocation();
 
     const handleLogout = () => {
         const confirmed = window.confirm('Are you sure you want to log out?');
@@ -43,18 +44,181 @@ const Navbar = () => {
         navigate(path);
     };
 
+    const isActive = (path) => {
+        if (path === '/generate-qr') {
+            return location.pathname.startsWith('/generate-qr');
+        }
+        return location.pathname === path;
+    };
+
     return (
         <>
             <nav>
                 <ul>
                     <img id="navLogo" src="/Graphics/cropped logo.png" alt="" />
-                    <li id="home" onClick={() => handleNavigation('/')} style={{ cursor: 'pointer' }}>Home</li>
-                    <li onClick={() => handleNavigation('/upload-banner')} style={{ cursor: 'pointer' }}>Upload Your Banner</li>
-                    <li onClick={() => handleNavigation('/add-categories')} style={{ cursor: 'pointer' }}>Start Adding Categories</li>
-                    <li onClick={() => handleNavigation('/add-menu')} style={{ cursor: 'pointer' }}>Start Adding Menu Items</li>
-                    <li onClick={handleGenerateQrNavigation} style={{ cursor: 'pointer' }}>Generate Your QR</li>
-                    <li id="profile" onClick={() => handleNavigation('/profile')} style={{ cursor: 'pointer' }}>Profile</li>
-                    <li onClick={handleLogout} style={{ cursor: 'pointer' }}>Log Out</li>
+                    <li
+                        id="home"
+                        onClick={() => handleNavigation('/')}
+                        className={isActive('/') ? 'active' : ''}
+                        style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                    >
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            style={{ marginRight: '6px' }}
+                        >
+                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4H9v4a2 2 0 0 1-2 2H3z" />
+                        </svg>
+                        Home
+                    </li>
+                    <li
+                        onClick={() => handleNavigation('/upload-banner')}
+                        className={isActive('/upload-banner') ? 'active' : ''}
+                        style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                    >
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            style={{ marginRight: '6px' }}
+                        >
+                            <rect x="2" y="7" width="20" height="10" rx="2" ry="2" />
+                            <line x1="2" y1="7" x2="22" y2="7" />
+                            <line x1="2" y1="17" x2="22" y2="17" />
+                        </svg>
+                        Upload Banner
+                    </li>
+                    <li
+                        onClick={() => handleNavigation('/add-categories')}
+                        className={isActive('/add-categories') ? 'active' : ''}
+                        style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                    >
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            style={{ marginRight: '6px' }}
+                        >
+                            <path d="M3 3h18v18H3z" />
+                            <path d="M3 9h18" />
+                            <path d="M9 21V9" />
+                        </svg>
+                        Add Categories
+                    </li>
+                    <li
+                        onClick={() => handleNavigation('/add-menu')}
+                        className={isActive('/add-menu') ? 'active' : ''}
+                        style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                    >
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            style={{ marginRight: '6px' }}
+                        >
+                            <rect x="3" y="4" width="18" height="4" />
+                            <rect x="3" y="10" width="18" height="4" />
+                            <rect x="3" y="16" width="18" height="4" />
+                        </svg>
+                        Add Menu Items
+                    </li>
+                    <li
+                        onClick={handleGenerateQrNavigation}
+                        className={isActive('/generate-qr') ? 'active' : ''}
+                        style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                    >
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            style={{ marginRight: '6px' }}
+                        >
+                            <rect x="3" y="3" width="7" height="7" />
+                            <rect x="14" y="3" width="7" height="7" />
+                            <rect x="14" y="14" width="7" height="7" />
+                            <rect x="3" y="14" width="7" height="7" />
+                            <line x1="10" y1="10" x2="14" y2="14" />
+                            <line x1="14" y1="10" x2="10" y2="14" />
+                        </svg>
+                        Generate QR
+                    </li>
+                    <li
+                        id="profile"
+                        onClick={() => handleNavigation('/profile')}
+                        className={isActive('/profile') ? 'active' : ''}
+                        style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                    >
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            style={{ marginRight: '6px' }}
+                        >
+                            <circle cx="12" cy="7" r="4" />
+                            <path d="M5.5 21a6.5 6.5 0 0 1 13 0" />
+                        </svg>
+                        Profile
+                    </li>
+                    <li
+                        onClick={handleLogout}
+                        className={isActive('/logout') ? 'active' : ''}
+                        style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                    >
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            style={{ marginRight: '6px' }}
+                        >
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                            <polyline points="16 17 21 12 16 7" />
+                            <line x1="21" y1="12" x2="9" y2="12" />
+                        </svg>
+                        Log Out
+                    </li>
                 </ul>
             </nav>
         </>

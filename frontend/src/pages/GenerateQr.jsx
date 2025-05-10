@@ -108,12 +108,13 @@ const GenerateQr = () => {
         <div className="profile-header">
           <h1>Generate Your QR Code</h1>
         </div>
-        <div className="profile-content" style={{ textAlign: 'center' }}>
+        <div className="profile-content" style={{ textAlign: 'center'}}>
           <QRCode
             id="qrCodeCanvas"
             value={qrValue}
             size={256}
             level="H"
+            style={{border: '10px solid white'}}
           />
           <div className='qr-fuctions'>
             <div style={{ marginTop: '30px' }}>

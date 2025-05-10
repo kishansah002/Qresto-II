@@ -2,7 +2,7 @@ nav {
     margin: 0;
     padding: 0;
     height: 100%;
-    background: linear-gradient(145deg, rgba(0, 0, 0, 0.741), rgba(14, 14, 14, 0.741));
+    background: linear-gradient(145deg, rgba(0, 0, 0, 0.862), rgba(14, 14, 14, 0.829));
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
     font: 15px 'Montserrat', sans-serif;
     position: fixed;
@@ -42,7 +42,7 @@ nav ul li:not(:last-child) {
 }
 
 #home {
-    color: orange;
+    color: rgb(169, 110, 0);
 }
 #home:hover {
     color: rgb(157, 102, 1);
@@ -65,4 +65,13 @@ nav ul li:hover {
 
 #navLogo:hover {
     transform: rotate(360deg);
+}
+
+nav ul li.active {
+    color: rgba(10, 10, 10, 0.779);
+    background-color: rgba(245, 245, 245, 0.7);
+    transform: scale(1.1);
+    box-shadow: 0 4px 1px rgba(0, 128, 128, 0.4);
+    border-radius: 10px;
+    transition: all 0.3s;
 }
