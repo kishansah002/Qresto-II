@@ -542,6 +542,26 @@ app.get('/api/profile', authenticateJWT, async (req, res) => {
     }
 });
 
+app.get('/api/profile/token', authenticateJWT, async (req, res) => {
+    const email = req.user.email;
+
+    try {
+        const [result] = await con.promise().query(
+            'SELECT verificationToken FROM users WHERE email = ?',
+            [email]
+        );
+
+        if (result.length === 0) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        res.json({ verificationToken: result[0].verificationToken });
+    } catch (err) {
+        console.error('Error fetching verification token:', err);
+        res.status(500).json({ message: 'Internal server error' });
+    }
+});
+
 // Update user profile
 app.put('/api/profile', authenticateJWT, async (req, res) => {
     const email = req.user.email;

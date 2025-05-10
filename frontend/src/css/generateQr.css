@@ -1,0 +1,100 @@
+#generate-qr-section {
+  background-image: url("/Graphics/Main Background.jpg");
+    background-size: cover;
+    margin: 0;
+    padding: 0;
+    height: auto; /* Allow the height to adjust */
+    min-height: 100vh; /* Ensure it covers at least the full viewport */
+    width: 100vw;
+    display: flex;
+    flex-direction: column;
+    background-attachment: fixed;
+}
+
+#generate-qr-section .profile-container {
+  background: linear-gradient(145deg, rgba(0, 0, 0, 0.741), rgba(14, 14, 14, 0.741));
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    width: 90%;
+    max-width: 800px;
+    text-align: center;
+    position: relative; /* Change to relative */
+    margin: auto;
+    max-height: none; /* Allow the height to expand */
+    left: 10%;
+    top: 10%;
+}
+
+#generate-qr-section .profile-header h1 {
+  margin-bottom: 20px;
+    color: rgb(255, 106, 51);
+}
+
+#generate-qr-section .profile-content {
+  text-align: center;
+}
+
+#generate-qr-section button {
+  padding: 10px 15px;
+  background-color: rgb(255, 106, 51);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+#generate-qr-section button:hover {
+  background-color: orangered;
+}
+
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0,0,0,0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background-color: #fff;
+  padding: 20px;
+  border-radius: 8px;
+  width: 338px;
+  height: auto; /* Adjust height dynamically */
+  max-height: 90vh; /* Use viewport height for better responsiveness */
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+
+.modal-content .menu-footer {
+  visibility: hidden;
+}
+
+
+.modal-content button {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font-size: 16px;
+  font-weight: bold;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: #333;
+}
+@media (max-width: 768px) {
+  #generate-qr-section .menu-footer {
+    left: -5% !important;
+    right: 0 !important;
+    width: 338px;
+  }
+}

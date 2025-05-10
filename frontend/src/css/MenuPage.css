@@ -4,6 +4,7 @@
     opacity: 0;
     transform: translateY(20px);
   }
+
   100% {
     opacity: 1;
     transform: translateY(0);
@@ -24,7 +25,15 @@
   padding-bottom: 0% !important;
   margin-top: 0% !important;
   margin-bottom: 0% !important;
+  /* Added to allow breaking long cafe names */
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  white-space: normal;
+  max-width: 90vw;
+  margin-left: auto;
+  margin-right: auto;
 }
+
 .menu-page {
   height: 100vh;
   display: flex;
@@ -39,15 +48,20 @@
   z-index: 1001;
   /* padding-bottom: 210px; */
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  border: 10px solid white;
+  border-bottom: none;
+  padding-bottom: 0;
 }
-.welcome-message{
-    margin: 0;
-    padding: 0;
-    position: absolute;
-    top: 50%;
-    left: 5%;
-    right: 5%;
-  h1{
+
+.welcome-message {
+  margin: 0;
+  padding: 0;
+  position: absolute;
+  top: 50%;
+  left: 5%;
+  right: 5%;
+
+  h1 {
     text-align: center;
     margin-top: 0%;
     margin-bottom: 0%;
@@ -55,27 +69,38 @@
     filter: drop-shadow(1px 1px 1px rgb(0, 0, 0));
     font-size: 2rem;
   }
-  h2{
+
+  h2 {
     font-family: 'Cinzel', 'Papyrus', 'UnifrakturMaguntia', Fantasy, serif;
     text-align: center;
     margin-top: 0%;
     margin-bottom: 0%;
     color: rgb(251, 169, 17);
     filter: drop-shadow(1px 0px 0px rgb(52, 52, 52));
+    /* Added to allow breaking long cafe names */
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: normal;
+    max-width: 90vw;
+    margin-left: auto;
+    margin-right: auto;
   }
-  p{
+
+  p {
     text-align: center;
     margin-top: 0%;
     margin-bottom: 0%;
     color: teal;
   }
 }
+
 .menu-list {
   flex-grow: 1;
   overflow-y: auto;
   border-top: 1px solid #ddd;
   padding-top: 15px;
 }
+
 #slider {
   color: white;
   font-size: 0.8rem;
@@ -83,6 +108,7 @@
   padding: 0;
   text-align: center;
 }
+
 /* Category Carousel Styling */
 .menu-page .category-carousel {
   display: flex;
@@ -93,7 +119,7 @@
 }
 
 /* .menu-page .category-carousel::-webkit-scrollbar { */
-  /* display: block; */
+/* display: block; */
 /* } */
 
 .menu-page .category-item {
@@ -241,10 +267,12 @@
   margin-top: 10px;
   white-space: nowrap;
 }
+
 .special-category-image {
   border: 3px solid rgb(30, 191, 255);
   box-shadow: 0 0 15px rgba(255, 106, 51, 0.5);
 }
+
 /* Loading, Error, and No Items */
 .menu-page .loading,
 .menu-page .error,
@@ -256,7 +284,7 @@
 }
 
 /* Footer Styling */
-.menu-page .menu-footer {
+.menu-footer {
   text-align: center;
   margin-top: 40px;
   font-weight: bold;
@@ -286,7 +314,7 @@
     padding: 3px 8px;
   }
 
-  .menu-page .menu-footer {
+  .menu-footer {
     left: -5% !important;
     right: 0 !important;
     width: 100% !important;

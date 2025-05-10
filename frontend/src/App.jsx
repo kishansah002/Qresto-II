@@ -14,6 +14,7 @@ import Categories from './pages/AddCategory';
 import AddMenu from './pages/AddMenu';
 import Profile from './pages/Profile';
 import MenuPage from './pages/MenuPage';
+import GenerateQr from './pages/GenerateQr';
 
 const App = () => {
   return (
@@ -30,6 +31,7 @@ const App = () => {
         <Route path="/add-categories" element={<PrivateRoute><Categories /></PrivateRoute>} />
         <Route path="/add-menu" element={<PrivateRoute><AddMenu /></PrivateRoute>} />
         <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
+        <Route path="/generate-qr/:verificationToken" element={<PrivateRoute><GenerateQr /></PrivateRoute>} />
         <Route path="/menu/:verificationToken" element={<MenuPage />} />
       </Routes>
     </Router>
