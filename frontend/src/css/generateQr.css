@@ -10,9 +10,15 @@
     flex-direction: column;
     background-attachment: fixed;
 }
-
+#generate-qr-section .qr-functions{
+  display: flex;
+  flex-direction: column;
+}
+#design-mssg {
+  color: white;
+}
 #generate-qr-section .profile-container {
-  background: linear-gradient(145deg, rgba(0, 0, 0, 0.741), rgba(14, 14, 14, 0.741));
+  background: linear-gradient(145deg, rgba(30, 30, 30, 0.741), rgba(14, 14, 14, 0.741));
     padding: 20px;
     border-radius: 8px;
     box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);

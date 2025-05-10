@@ -19,15 +19,50 @@ const GenerateQr = () => {
     if (svg) {
       const serializer = new XMLSerializer();
       const svgString = serializer.serializeToString(svg);
-      const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const downloadLink = document.createElement('a');
-      downloadLink.href = url;
-      downloadLink.download = 'menu_qr_code.svg';
-      document.body.appendChild(downloadLink);
-      downloadLink.click();
-      document.body.removeChild(downloadLink);
-      URL.revokeObjectURL(url);
+
+      // Create an image from the SVG string
+      const img = new Image();
+      const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+
+      img.onload = () => {
+        // Create a square canvas with 1:1 aspect ratio, e.g., 800x800
+        const canvasSize = 800;
+        const canvas = document.createElement('canvas');
+        canvas.width = canvasSize;
+        canvas.height = canvasSize;
+        const ctx = canvas.getContext('2d');
+
+        // Fill background white
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, canvasSize, canvasSize);
+
+        // Calculate QR code size to cover 90% of the canvas
+        const qrSize = canvasSize * 0.9;
+        const x = (canvasSize - qrSize) / 2;
+        const y = (canvasSize - qrSize) / 2;
+
+        // Draw the QR code image on the canvas centered
+        ctx.drawImage(img, x, y, qrSize, qrSize);
+
+        // Convert canvas to JPEG blob and trigger download
+        canvas.toBlob((blob) => {
+          if (blob) {
+            const jpgUrl = URL.createObjectURL(blob);
+            const downloadLink = document.createElement('a');
+            downloadLink.href = jpgUrl;
+            downloadLink.download = 'menu_qr_code.jpg';
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+            URL.revokeObjectURL(jpgUrl);
+          }
+        }, 'image/jpeg', 1.0);
+
+        URL.revokeObjectURL(url);
+      };
+
+      img.src = url;
     }
   };
 
@@ -36,7 +71,10 @@ const GenerateQr = () => {
     if (svg) {
       const printWindow = window.open('', '_blank');
       if (printWindow) {
-        printWindow.document.write('<html><head><title>Print QR Code</title></head><body>');
+        printWindow.document.write('<html><head><title>Print QR Code</title><style>');
+        printWindow.document.write('html, body { height: 100%; margin: 0; }');
+        printWindow.document.write('body { display: flex; justify-content: center; align-items: center; }');
+        printWindow.document.write('</style></head><body>');
         printWindow.document.write(svg.outerHTML);
         printWindow.document.write('</body></html>');
         printWindow.document.close();
@@ -77,12 +115,17 @@ const GenerateQr = () => {
             size={256}
             level="H"
           />
-          <div style={{ marginTop: '30px' }}>
-            <button onClick={() => setShowMenuPopup(true)}>Show Menu Preview</button>
-          </div>
-          <div style={{ marginTop: '20px' }}>
-            <button onClick={downloadQRCode} style={{ marginRight: '10px' }}>Download QR Code</button>
-            <button onClick={printQRCode}>Print QR Code</button>
+          <div className='qr-fuctions'>
+            <div style={{ marginTop: '30px' }}>
+              <button onClick={() => setShowMenuPopup(true)}>Show Menu Preview</button>
+            </div>
+            <div style={{ marginTop: '30px' }}>
+              <button onClick={downloadQRCode} style={{ marginRight: '10px' }}>Download QR Code</button>
+              <button onClick={printQRCode}>Print QR Code</button>
+            </div>
+            <div>
+              <p id='design-mssg'>Download this QR code and customize it using Canva.</p>
+            </div>
           </div>
           {showMenuPopup && (
             <div className="modal-overlay" onClick={() => setShowMenuPopup(false)}>
