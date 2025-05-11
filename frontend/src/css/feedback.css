@@ -1,0 +1,93 @@
+#feedback-section {
+    background-image: url("/Graphics/Main Background.jpg");
+    background-size: cover;
+    margin: 0;
+    padding: 0;
+    height: auto;
+    min-height: 100vh;
+    width: 100vw;
+    display: flex;
+    flex-direction: column;
+    background-attachment: fixed;
+}
+
+.feedback-container {
+    background: linear-gradient(145deg, rgba(0, 0, 0, 0.741), rgba(14, 14, 14, 0.741));
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    width: 90%;
+    max-width: 800px;
+    text-align: center;
+    position: relative;
+    margin: auto;
+    max-height: none;
+    left: 10%;
+    top: 10%;
+}
+
+.feedback-container h2 {
+    margin-bottom: 20px;
+    color: rgb(255, 106, 51);
+}
+
+.feedback-header {
+    margin-bottom: 30px;
+    color: rgb(255, 106, 51);
+}
+
+.feedback-content {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    justify-content: center;
+}
+
+.feedback-field {
+    margin-bottom: 20px;
+}
+
+.feedback-field label {
+    display: block;
+    font-weight: lighter;
+    color: whitesmoke;
+    margin-bottom: 5px;
+}
+
+.feedback-field textarea {
+    width: 100%;
+    padding: 8px;
+    background-color: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+    color: white;
+    min-height: 100px;
+    resize: vertical;
+}
+
+.feedback-actions {
+    margin-top: 30px;
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+}
+
+.feedback-actions button {
+    padding: 10px 15px;
+    background-color: rgb(255, 106, 51);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+.feedback-actions button:hover {
+    background-color: orangered;
+}
+
+/* Center the stars */
+.feedback-field > div {
+    justify-content: center;
+    display: flex;
+}

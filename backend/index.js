@@ -4,6 +4,7 @@ const bodyParser = require('body-parser');
 const cors = require('cors');
 const con = require('./connection'); // Your database connection
 const categoryService = require('./services/categoryService'); // Import category service
+const feedbackService = require('./services/feedback'); // Import feedback service
 const nodemailer = require('nodemailer');
 const uuid = require('uuid');
 const multer = require('multer');
@@ -37,6 +38,7 @@ app.use(cookieParser());
 // Use category service routes
 app.use('/api/category', categoryService);
 app.use('/api/menu', menuService);
+app.use('/api/feedback', feedbackService);
 app.use(session({
     secret: 'secret',
     resave: false,
