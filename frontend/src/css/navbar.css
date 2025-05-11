@@ -58,9 +58,8 @@ nav ul li:hover {
 #navLogo {
     height: 50px;
     align-self: center;
-    margin: 15px 0;
+    margin: 0;
     width: 200px;
-    /* transition: transform 0.3s; */
 }
 
 #navLogo:hover {
