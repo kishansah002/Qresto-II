@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import QRCode from 'react-qr-code';
 import { useParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import Username from '../components/Username'
 import MenuPage from './MenuPage';
 import '../css/generateQr.css';
 import '../css/menuPage.css';
@@ -86,14 +87,15 @@ const GenerateQr = () => {
   };
 
   if (!verificationToken) {
-    return (
-      <section id="generate-qr-section">
-        <Navbar />
-        <div className="profile-container">
-          <div className="profile-header">
+  return (
+    <section id="generate-qr-section" className="generate-qr-container">
+      <Navbar />
+      <Username />
+      <div className="generateqr-container">
+          <div className="generateqr-header">
             <h1>Generate Your QR Code</h1>
           </div>
-          <div className="profile-content" style={{ textAlign: 'center' }}>
+          <div className="generateqr-content" style={{ textAlign: 'center' }}>
             <p>Verification token not found in URL.</p>
           </div>
         </div>
@@ -104,24 +106,24 @@ const GenerateQr = () => {
   return (
     <section id="generate-qr-section">
       <Navbar />
-      <div className="profile-container">
-        <div className="profile-header">
+      <Username />
+      <div className="generateqr-container">
+        <div className="generateqr-header">
           <h1>Generate Your QR Code</h1>
         </div>
-        <div className="profile-content" style={{ textAlign: 'center'}}>
+        <div className="generateqr-content" style={{ textAlign: 'center'}}>
           <QRCode
             id="qrCodeCanvas"
             value={qrValue}
             size={256}
             level="H"
-            style={{border: '10px solid white'}}
           />
-          <div className='qr-fuctions'>
-            <div style={{ marginTop: '30px' }}>
+          <div className='qr-functions qr-buttons-container'>
+            <div>
               <button onClick={() => setShowMenuPopup(true)}>Show Menu Preview</button>
             </div>
-            <div style={{ marginTop: '30px' }}>
-              <button onClick={downloadQRCode} style={{ marginRight: '10px' }}>Download QR Code</button>
+            <div>
+              <button onClick={downloadQRCode}>Download QR Code</button>
               <button onClick={printQRCode}>Print QR Code</button>
             </div>
             <div>
@@ -142,7 +144,7 @@ const GenerateQr = () => {
                   cursor: 'pointer',
                 }}>X</button>
 
-                {/* Directly render the MenuPage with the verification token */}
+                {/* Directly render the MenuPage with the verification token */} 
                 <MenuPage verificationToken={verificationToken} />
               </div>
             </div>

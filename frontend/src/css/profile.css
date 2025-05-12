@@ -2,6 +2,7 @@
     /* background-color: #0c0c0cf9; */
     background-image: url("/Graphics/Main Background.jpg");
     background-size: cover;
+    background-position: center;
     margin: 0;
     padding: 0;
     height: auto; /* Allow the height to adjust */
@@ -17,8 +18,7 @@
     padding: 20px;
     border-radius: 8px;
     box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-    width: 90%;
-    max-width: 800px;
+    width: 50vw;
     text-align: center;
     position: relative; /* Change to relative */
     margin: auto;
@@ -109,4 +109,58 @@
     object-fit: cover;
     border: 3px solid rgb(255, 106, 51);
     box-shadow: 0 0 15px rgba(255, 106, 51, 0.5);
+}
+
+@media (orientation: portrait) {
+    .profile-container {
+        background: linear-gradient(145deg, rgba(0, 0, 0, 0.741), rgba(14, 14, 14, 0.741));
+        padding: 10px;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        width: 90vw;
+        text-align: center;
+        position: relative; /* Change to relative */
+        margin: auto;
+        max-height: none; /* Allow the height to expand */
+        left: auto;
+        top: auto;
+    }
+    .profile-content {
+        flex-direction: column;
+        gap: 20px;
+        align-items: center;
+    }
+
+    .profile-banner {
+        flex: none;
+        width: 85vw;
+        height: auto;
+        margin: 0 auto;
+    }
+
+    .profile-details {
+        flex: none;
+        width: 100%;
+        text-align: center;
+    }
+
+    .profile-field {
+        text-align: center;
+    }
+
+    .profile-field label {
+        display: block;
+        margin-bottom: 5px;
+    }
+
+    .profile-actions {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .profile-actions button {
+        width: 100%;
+        max-width: 300px;
+        align-self: center;
+    }
 }

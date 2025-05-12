@@ -1,6 +1,7 @@
 #feedback-section {
     background-image: url("/Graphics/Main Background.jpg");
     background-size: cover;
+    background-position: center;
     margin: 0;
     padding: 0;
     height: auto;
@@ -16,8 +17,7 @@
     padding: 20px;
     border-radius: 8px;
     box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-    width: 90%;
-    max-width: 800px;
+    width: 50vw;
     text-align: center;
     position: relative;
     margin: auto;
@@ -90,4 +90,33 @@
 .feedback-field > div {
     justify-content: center;
     display: flex;
+}
+@media (orientation: portrait) {
+    .feedback-container {
+        background: linear-gradient(145deg, rgba(0, 0, 0, 0.741), rgba(14, 14, 14, 0.741));
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        width: 85vw;
+        text-align: center;
+        position: relative;
+        margin: auto;
+        max-height: none;
+        left: auto;
+        top: auto;
+    }
+
+    .feedback-field textarea {
+        min-height: 80px;
+    }
+
+    .feedback-actions {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .feedback-actions button {
+        width: 100%;
+        padding: 12px 0;
+    }
 }
