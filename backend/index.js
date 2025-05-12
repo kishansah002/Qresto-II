@@ -233,7 +233,7 @@ app.post('/reset-password', async (req, res) => {
             return res.status(400).json({ message: 'Invalid or expired token.' });
         }
 
-        const updateSql = 'UPDATE users SET password = ?, verificationToken = NULL WHERE verificationToken = ?';
+        const updateSql = 'UPDATE users SET password = ? WHERE verificationToken = ?';
         await con.promise().query(updateSql, [newPassword, token]);
 
         res.json({ message: 'Password reset successfully.' });
