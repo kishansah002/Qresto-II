@@ -1,6 +1,7 @@
 #addmenu-section {
     background-image: url("/Graphics/Main Background.jpg");
     background-size: cover;
+    background-position: center;
     margin: 0;
     padding: 0;
     height: auto; /* Allow the height to adjust */
@@ -16,8 +17,7 @@
     padding: 20px;
     border-radius: 8px;
     box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-    width: 90%;
-    max-width: 500px;
+    width: 30vw;
     text-align: center;
     position: absolute;
     margin: auto;
@@ -56,7 +56,7 @@ input, select {
     border-radius: 4px;
 }
 
-button {
+.add-menu-container button {
     padding: 10px 15px;
     background-color: rgb(255, 106, 51);
     color: white;
@@ -64,7 +64,7 @@ button {
     border-radius: 4px;
     cursor: pointer;
     margin-top: 10px;
-    max-width: 100%;
+    width: 40%;
 }
 
 button:hover {
@@ -75,7 +75,7 @@ button:hover {
     background-color: rgba(0, 0, 0, 0.912);
     padding: 15px;
     border-radius: 8px;
-    width: 450px;
+    width: 28vw;
     height: 100vh;
     overflow-y: auto;
     position: fixed;
@@ -145,4 +145,69 @@ button:hover {
 
 .action-buttons button {
     flex: 1;
+}
+
+/* Responsive styles for portrait screens */
+@media (orientation: portrait) {
+    .add-menu-container {
+        position: static;
+        width: 90vw;
+        max-width: none;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 0 15px rgba(0,0,0,0.3);
+        background: linear-gradient(145deg, rgba(0, 0, 0, 0.85), rgba(14, 14, 14, 0.85));
+        margin: 20px auto;
+        left: auto;
+        top: auto;
+    }
+
+    .menu-items-list {
+        position: static;
+        width: 100%;
+        height: auto;
+        max-height: 40vh;
+        border-radius: 10px;
+        box-shadow: 0 0 15px rgba(0,0,0,0.3);
+        overflow-y: auto;
+        margin-bottom: 0;
+    }
+
+    .menu-items-list ul {
+        max-height: 40vh;
+        overflow-y: auto;
+        margin: 0;
+    }
+
+    .menu-items-list li {
+        padding: 10px;
+        margin-bottom: 8px;
+        background-color: #e8e6e6;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: background-color 0.3s;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+        white-space: normal;
+        flex-wrap: wrap;
+    }
+
+    .add-menu-container button {
+        font-size: 1rem;
+        padding: 12px 20px;
+        border-radius: 8px;
+        width: 40%;
+    }
+
+    .action-buttons {
+        flex-direction: column;
+    }
+
+    .action-buttons button {
+        width: 100%;
+        margin-bottom: 10px;
+    }
 }

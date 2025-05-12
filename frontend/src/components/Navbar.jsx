@@ -1,16 +1,34 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import '../css/navbar.css';
+import '../css/navbarres.css';
 
 const Navbar = () => {
     const navigate = useNavigate();
     const location = useLocation();
+    const [isNavVisible, setIsNavVisible] = useState(false);
+
+    useEffect(() => {
+        if (isNavVisible) {
+            document.body.classList.add('nav-visible-bg');
+        } else {
+            document.body.classList.remove('nav-visible-bg');
+        }
+        return () => {
+            document.body.classList.remove('nav-visible-bg');
+        };
+    }, [isNavVisible]);
+
+    const toggleNav = () => {
+        setIsNavVisible(!isNavVisible);
+    };
 
     const handleLogout = () => {
         const confirmed = window.confirm('Are you sure you want to log out?');
         if (confirmed) {
             localStorage.removeItem('token');
             navigate('/login');
+            setIsNavVisible(false);
         }
     };
 
@@ -20,6 +38,7 @@ const Navbar = () => {
             if (!token) {
                 alert('You must be logged in to generate QR code.');
                 navigate('/login');
+                setIsNavVisible(false);
                 return;
             }
             const response = await fetch('http://localhost:3000/api/profile/token', {
@@ -33,6 +52,7 @@ const Navbar = () => {
             const data = await response.json();
             const verificationToken = data.verificationToken;
             navigate(`/generate-qr/${verificationToken}`);
+            setIsNavVisible(false);
         } catch (error) {
             console.error(error);
             alert('Error fetching verification token. Please try again.');
@@ -40,8 +60,8 @@ const Navbar = () => {
     };
 
     const handleNavigation = (path) => {
-      console.log('Navigating to:', path);
         navigate(path);
+        setIsNavVisible(false);
     };
 
     const isActive = (path) => {
@@ -53,9 +73,19 @@ const Navbar = () => {
 
     return (
         <>
-            <nav>
+            <button
+                className={`menu-bar-button ${isNavVisible ? 'open' : ''}`}
+                onClick={toggleNav}
+                aria-label="Toggle menu"
+            >
+                <span className="bar top-bar"></span>
+                <span className="bar middle-bar"></span>
+                <span className="bar bottom-bar"></span>
+            </button>
+            {isNavVisible && <div className="overlay" onClick={toggleNav}></div>}
+            <nav className={`navbar ${isNavVisible ? 'visible' : 'hidden'}`}>
                 <ul>
-                    <img id="navLogo" src="/Graphics/cropped logo.png" alt="" />
+                    <img id="navLogo" src="/Graphics/cropped logo.png" alt="Logo" />
                     <li
                         id="home"
                         onClick={() => handleNavigation('/')}

@@ -6,10 +6,23 @@ nav {
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
     font: 15px 'Montserrat', sans-serif;
     position: fixed;
-    width: 380px;
+    width: 25vw;
     transition: width 0.3s;
+    max-height: 100vh;
+    overflow-y: auto;
+    scrollbar-width: thin; /* Firefox */
+    scrollbar-color: rgba(61, 61, 61, 0.632) transparent;
 }
-
+.navbar::-webkit-scrollbar {
+    width: 6px;
+}
+.navbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+.navbar::-webkit-scrollbar-thumb {
+    background-color: rgba(68, 68, 68, 0.645);
+    border-radius: 3px;
+}
 nav:hover {
     width: 400px;
 }
@@ -73,4 +86,39 @@ nav ul li.active {
     box-shadow: 0 4px 1px rgba(0, 128, 128, 0.4);
     border-radius: 10px;
     transition: all 0.3s;
+}
+
+/* Menu bar button styles */
+.menu-bar-button {
+    display: none;
+    position: fixed;
+    top: 15px;
+    right: 20px;
+    font-size: 30px;
+    background: transparent;
+    border: none;
+    color: white;
+    cursor: pointer;
+    z-index: 1001;
+}
+
+/* Responsive styles for screen width >= 758px */
+@media (max-width: 758px) {
+    nav {
+        display: none;
+        width: 300px;
+        transition: transform 0.3s ease-in-out;
+        transform: translateX(-100%);
+        z-index: 1000;
+    }
+
+    nav.visible {
+        display: block;
+        transform: translateX(0);
+        box-shadow: 2px 0 5px rgba(0,0,0,0.5);
+    }
+
+    .menu-bar-button {
+        display: block;
+    }
 }

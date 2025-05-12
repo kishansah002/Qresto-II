@@ -260,7 +260,7 @@ const App = () => {
         console.log('Selecting category:', category);
         setSelectedCategory(category);
         setCategoryName(category.categories);
-    
+
         // Properly set the special state as a boolean
         setSpecial(Boolean(Number(category.special)));
         if (category.special === 1) {
@@ -270,7 +270,7 @@ const App = () => {
         }
         console.log('Special value after selection:', Boolean(Number(category.special)));
     };
-    
+
 
     const resetForm = () => {
         console.log('Resetting form...');
@@ -296,13 +296,15 @@ const App = () => {
                     />
                 </div>
                 <div className="special-group">
-                    <label htmlFor="special">Special:</label>
-                    <input
-                        type="checkbox"
-                        id="special"
-                        checked={!!special}
-                        onChange={(e) => setSpecial(e.target.checked)}
-                    />
+                    <label htmlFor="special" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                        Special:
+                        <input
+                            type="checkbox"
+                            id="special"
+                            checked={!!special}
+                            onChange={(e) => setSpecial(e.target.checked)}
+                        />
+                    </label>
                 </div>
                 {special && (
                     <div className="form-group">
@@ -321,20 +323,20 @@ const App = () => {
                 <div className="image-upload-group">
                     <label htmlFor="categoryImage">Category Image:</label>
                     <div className="image-upload-container">
-                    {!categoryImage ? (
-                        <label className="upload-btn" htmlFor="categoryImage" style={{ cursor: 'pointer' }}>
-                            Choose Image
-                            <input
-                                type="file"
-                                id="categoryImage"
-                                accept="image/*"
-                                onChange={handleImageUpload}
-                                style={{ display: 'none' }}
-                            />
-                        </label>
-                    ) : (
-                        <div className="uploaded-image-name">{categoryImage.name}</div>
-                    )}
+                        {!categoryImage ? (
+                            <label className="upload-btn" htmlFor="categoryImage" style={{ cursor: 'pointer' }}>
+                                Choose Image
+                                <input
+                                    type="file"
+                                    id="categoryImage"
+                                    accept="image/*"
+                                    onChange={handleImageUpload}
+                                    style={{ display: 'none' }}
+                                />
+                            </label>
+                        ) : (
+                            <div className="uploaded-image-name">{categoryImage.name}</div>
+                        )}
                     </div>
                 </div>
                 {selectedCategory ? (
@@ -348,69 +350,71 @@ const App = () => {
             </div>
             <div className="category-list" ref={categoriesListRef}>
                 <h3 style={{ color: ' rgb(255, 106, 51)' }}>Categories</h3>
-                {Array.isArray(categories) && categories.length > 0 ? (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px' }}>
-                        {categories.map(category => (
-                            <div
-                                key={category.categoryid}
-                                className={`category-item ${selectedCategory && selectedCategory.categoryid === category.categoryid ? 'selected' : ''} ${category.special === 1 ? 'special' : ''}`}
-                                onClick={() => handleSelectCategory(category)}
-                            >
-                                <div className="category-image-container" style={{ position: 'relative' }}>
-                                    {category.category_image ? (
-                                        <img
-                                            src={`http://localhost:3000/uploads/categories/${category.category_image}`}
-                                            alt={category.categories}
-                                            className="category-image"
-                                            onError={(e) => {
-                                                console.error('Image failed to load:', e.target.src);
-                                                e.target.src = 'http://localhost:3000/uploads/default.png';
-                                            }}
-                                            onLoad={() => console.log('Image loaded successfully')}
-                                        />
-                                    ) : (
-                                        <div className="category-image-placeholder">No Image</div>
-                                    )}
-                                    {category.special === 1 && category.total_price && category.total_price > 0 && (
-                                        <div
-                                            className="category-price"
-                                            style={{
-                                                color: 'black',
-                                                fontSize: '0.9em',
-                                                marginTop: '4px',
-                                                position: 'absolute',
-                                                bottom: '-5px',
-                                                left: '50%',
-                                                transform: 'translateX(-50%)',
-                                                backgroundColor: 'white',
-                                                padding: '2px 6px',
-                                                borderRadius: '4px',
-                                                boxShadow: '0 0 3px rgba(0,0,0,0.3)'
+                <div id='categoryList'>
+                    {Array.isArray(categories) && categories.length > 0 ? (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px' }}>
+                            {categories.map(category => (
+                                <div
+                                    key={category.categoryid}
+                                    className={`category-item ${selectedCategory && selectedCategory.categoryid === category.categoryid ? 'selected' : ''} ${category.special === 1 ? 'special' : ''}`}
+                                    onClick={() => handleSelectCategory(category)}
+                                >
+                                    <div className="category-image-container" style={{ position: 'relative' }}>
+                                        {category.category_image ? (
+                                            <img
+                                                src={`http://localhost:3000/uploads/categories/${category.category_image}`}
+                                                alt={category.categories}
+                                                className="category-image"
+                                                onError={(e) => {
+                                                    console.error('Image failed to load:', e.target.src);
+                                                    e.target.src = 'http://localhost:3000/uploads/default.png';
+                                                }}
+                                                onLoad={() => console.log('Image loaded successfully')}
+                                            />
+                                        ) : (
+                                            <div className="category-image-placeholder">No Image</div>
+                                        )}
+                                        {category.special === 1 && category.total_price && category.total_price > 0 && (
+                                            <div
+                                                className="category-price"
+                                                style={{
+                                                    color: 'black',
+                                                    fontSize: '0.9em',
+                                                    marginTop: '4px',
+                                                    position: 'absolute',
+                                                    bottom: '-5px',
+                                                    left: '50%',
+                                                    transform: 'translateX(-50%)',
+                                                    backgroundColor: 'white',
+                                                    padding: '2px 6px',
+                                                    borderRadius: '4px',
+                                                    boxShadow: '0 0 3px rgba(0,0,0,0.3)'
+                                                }}
+                                            >
+                                                {'₹' + category.total_price}
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="category-item-content">
+                                        <div className="category-name">{category.categories}</div>
+                                        <button
+                                            className={`publish-btn ${Number(category.show_category) === 1 ? 'published' : ''}`}  // Force number comparison
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleTogglePublish(category);
                                             }}
                                         >
-                                            {'₹' + category.total_price}
-                                        </div>
-                                    )}
-                                </div>
-                                <div className="category-item-content">
-                                    <div className="category-name">{category.categories}</div>
-                                    <button
-                                        className={`publish-btn ${Number(category.show_category) === 1 ? 'published' : ''}`}  // Force number comparison
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            handleTogglePublish(category);
-                                        }}
-                                    >
-                                        {Number(category.show_category) === 1 ? 'Unpublish' : 'Publish'}
-                                    </button>
+                                            {Number(category.show_category) === 1 ? 'Unpublish' : 'Publish'}
+                                        </button>
 
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
-                    </div>
-                ) : (
-                    <div style={{ color: 'white' }}>No categories found</div>
-                )}
+                            ))}
+                        </div>
+                    ) : (
+                        <div style={{ color: 'white' }}>No categories found</div>
+                    )}
+                </div>
             </div>
         </div>
     );

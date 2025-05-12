@@ -1,8 +1,19 @@
 #username {
     position: absolute;
-    right: 50px;
+    left: 28vw;
     top: 20px;
     color: white;
     font-size: 18px;
     font-weight: lighter;
+}
+@media (orientation: portrait) {
+    #username {
+        position: absolute;
+        left: auto;
+        right: auto;
+        top: 20px;
+        color: white;
+        font-size: 18px;
+        font-weight: lighter;
+    }
 }

@@ -1,34 +1,66 @@
 #home-Area {
     background-image: url("/Graphics/Main Background.jpg");
     background-size: cover;
+    background-position: center;
     margin: 0;
     padding: 0;
     margin-top: 0;
     height: 100vh; /* Ensure the element has height */
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    text-align: center;
+    position: relative;
 }
+
 #welcome-page {
-    margin: 0;
+    margin: 0 20px;
     padding: 0;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
+    position: relative;
+    top: auto;
+    left: auto;
+    transform: none;
 }
+
 #welcome-page h1 {
-    font-size: 100px;
+    font-size: 5vw;
     color: orangered;
     filter: drop-shadow(3px 3px 3px rgb(0, 0, 0));
-    margin-bottom: 0;
+    margin-bottom: 0.2em;
 }
-#welcome-page h2{
+
+#welcome-page h2 {
     color: wheat;
     filter: drop-shadow(3px 3px 3px rgb(0, 0, 0));
     margin-top: 0;
-    margin-left: 75%;
+    margin-left: 0;
+    font-size: 3vw;
 }
-#welcome-page p{
-    margin-left: 40%;
+
+#welcome-page p {
+    margin-left: 0;
     color: teal;
     filter: drop-shadow(3px 3px 3px rgb(0, 0, 0));
-    font-size: 18px;
+    font-size: 1.5vw;
+}
+
+/* Additional media queries for very small screens */
+@media (orientation: portrait) {
+    #welcome-page h1 {
+        font-size: 10vw;
+    }
+    #welcome-page h2 {
+        font-size: 6vw;
+    }
+    #welcome-page p {
+        font-size: 4vw;
+    }
+}
+
+/* Fix overlap with navbar on screens wider than 768px */
+@media (orientation: landscape) {
+    #welcome-page {
+        margin-left: 38%; 
+        box-sizing: border-box;
+    }
 }
