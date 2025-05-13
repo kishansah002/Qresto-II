@@ -3,6 +3,7 @@
     justify-content: space-evenly;
     align-items: center;
     height: 100vh;
+    width: 100vw;
     background-color: #f5f5f5;
 }
 
@@ -12,7 +13,8 @@
     /* align-items: center; */
     /* border: 2px solid black; */
     flex-direction: column;
-    width: 800px;
+    width: 55vw;
+    height: auto;
 }
 
 #login-body #namedes-box #name {
@@ -20,7 +22,7 @@
     color: orangered;
     margin-bottom: 0;
     filter: drop-shadow(3px 3px 3px rgb(97, 93, 93));
-    margin-left: 15%;
+    margin-left: 5%;
 }
 
 #login-body #namedes-box #des {
@@ -34,7 +36,7 @@
     padding: 2rem;
     border-radius: 8px;
     box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-    width: 300px;
+    width: 20vw;
     text-align: center;
 }
 #login-page h2{
@@ -95,4 +97,78 @@
 #forgot-password {
     text-align: right;
     margin-top: 0;
+}
+@media (orientation: portrait){
+    #login-body {
+        display: flex;
+        flex-direction: column !important;
+        justify-content: space-evenly;
+        align-items: center;
+        height: 100vh;
+        background-color: #f5f5f5;
+    }
+    #login-body #namedes-box {
+        display: flex;
+        justify-content: center;
+        flex-direction: column;
+        width: 80vw;
+        height: auto;
+    }
+    #login-body #namedes-box #name {
+        font-size: 12vw;
+        color: orangered;
+        margin-bottom: 0;
+        filter: drop-shadow(3px 3px 3px rgb(97, 93, 93));
+        margin-left: 15%;
+        align-self: center;
+    }
+    #login-body #namedes-box #des {
+        color: teal;
+        margin-left: 1%;
+        font-size: 4vw;
+        text-align: center;
+    }
+    #login-page {
+        background: white;
+        padding: 2rem;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        width: 70vw;
+        text-align: center;
+        margin: 2vw;
+        height: auto;
+    }
+    #login-page h2{
+        color: orangered;
+        margin-top: 0;
+    }
+    #login-form label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: bold;
+        color: #333;
+        text-align: left;
+    }
+    
+    #login-form input {
+        width: 100%;
+        padding: 0.5rem;
+        margin-bottom: 1rem;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        box-sizing: border-box;
+        font-size: 1rem;
+    }
+    
+    #login-form button {
+        width: 100%;
+        padding: 0.75rem;
+        background: rgb(253, 94, 36);
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 1rem;
+        transition: background 0.3s;
+    }
 }
