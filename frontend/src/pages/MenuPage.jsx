@@ -90,7 +90,7 @@ const MenuPage = () => {
             >
             {category.category_image ? (
               <img
-                src={`http://localhost:3000/uploads/categories/${category.category_image}`}
+                src={`${import.meta.env.VITE_BACKEND_URL}/uploads/categories/${category.category_image}`}
                 alt={category.categories}
                 className={`category-image ${category.special === 1 ? 'special-category-image' : ''}`}
               />

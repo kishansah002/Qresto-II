@@ -41,7 +41,7 @@ const Navbar = () => {
                 setIsNavVisible(false);
                 return;
             }
-            const response = await fetch('http://localhost:3000/api/profile/token', {
+            const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/profile/token`, {
                 headers: {
                     'Authorization': `Bearer ${token}`,
                 },

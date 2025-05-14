@@ -22,7 +22,7 @@ function Signup() {
         }
         const user = { cafename, email, phone_number: phoneNumber, address, password };
         try {
-            const res = await axios.post('http://localhost:3000/signup', user);
+            const res = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/signup`, user);
             setMessage(res.data.message); // Set the message
             if (res.data.message === 'User registered. Please verify your email.') {
                 // navigate('/login');

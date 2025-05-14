@@ -1,6 +1,15 @@
 #emailVerify-page {
     position: fixed;
-    left: 40%;
-    top: 40%;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
     text-align: center;
+}
+
+@media (orientation: portrait) {
+    #emailVerify-page {
+        padding: 5vw;
+    }
 }

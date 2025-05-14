@@ -21,7 +21,7 @@ const Profile = () => {
         const fetchProfile = async () => {
             try {
                 const token = localStorage.getItem('token');
-                const response = await axios.get('http://localhost:3000/api/profile', {
+                const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/profile`, {
                     headers: {
                         Authorization: `Bearer ${token}`
                     }
@@ -57,7 +57,7 @@ const Profile = () => {
     const handleSave = async () => {
         try {
             console.log('Saving profile data:', tempData);
-            const response = await axios.put('http://localhost:3000/api/profile', tempData, {
+            const response = await axios.put(`${import.meta.env.VITE_BACKEND_URL}/api/profile`, tempData, {
                 headers: {
                     Authorization: `Bearer ${localStorage.getItem('token')}`,
                     'Content-Type': 'application/json'
@@ -86,7 +86,7 @@ const Profile = () => {
     const refreshProfile = async () => {
         try {
             const token = localStorage.getItem('token');
-            const response = await axios.get('http://localhost:3000/api/profile', {
+            const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/profile`, {
                 headers: {
                     Authorization: `Bearer ${token}`
                 }
@@ -113,7 +113,7 @@ const Profile = () => {
                             <div className="profile-banner">
                                 {userData.banner ? (
                                     <img 
-                                        src={`http://localhost:3000/${userData.banner}`} 
+                                        src={`${import.meta.env.VITE_BACKEND_URL}/${userData.banner}`} 
                                         alt="Profile Banner" 
                                         className="banner-circle"
                                         onError={(e) => {

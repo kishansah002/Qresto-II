@@ -30,7 +30,7 @@ const AddMenu = () => {
 
     const fetchUserDetails = async () => {
         try {
-            const response = await axios.get('http://localhost:3000/api/category/user', {
+            const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/category/user`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setEmail(response.data.email);
@@ -42,7 +42,7 @@ const AddMenu = () => {
 
     const fetchCategories = async (email) => {
         try {
-            const response = await axios.get(`http://localhost:3000/api/category/${email}`, {
+            const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/category/${email}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setCategories(response.data);
@@ -59,7 +59,7 @@ const AddMenu = () => {
 
     const fetchMenuItems = async (categoryId) => {
         try {
-            const response = await axios.get(`http://localhost:3000/api/menu/${categoryId}`, {
+            const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/menu/${categoryId}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setMenuItems(response.data);
@@ -100,7 +100,7 @@ const AddMenu = () => {
             }
             const priceToSend = selectedCategoryObject && selectedCategoryObject.special === 1 ? 0 : priceValue;
             console.log('Adding menu item with price:', priceToSend);
-            await axios.post('http://localhost:3000/api/menu', {
+            await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/menu`, {
                 categoryid: selectedCategory,
                 name: menuName,
                 price: priceToSend
@@ -124,7 +124,7 @@ const AddMenu = () => {
         if (!selectedItem) return;
 
         try {
-            await axios.put(`http://localhost:3000/api/menu/${selectedItem.menuid}`, {
+            await axios.put(`${import.meta.env.VITE_BACKEND_URL}/api/menu/${selectedItem.menuid}`, {
                 name: menuName,
                 price: parseFloat(price)
             }, {
@@ -141,7 +141,7 @@ const AddMenu = () => {
         if (!selectedItem) return;
 
         try {
-            await axios.delete(`http://localhost:3000/api/menu/${selectedItem.menuid}`, {
+            await axios.delete(`${import.meta.env.VITE_BACKEND_URL}/api/menu/${selectedItem.menuid}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             fetchMenuItems(selectedCategory);
@@ -260,7 +260,7 @@ const AddMenu = () => {
                                         try {
                                             const newStatus = Number(item.show_item) === 1 ? 0 : 1;
                                             const response = await axios.post(
-                                                'http://localhost:3000/api/menu/toggle-showitem',
+                                                `${import.meta.env.VITE_BACKEND_URL}/api/menu/toggle-showitem`,
                                                 {
                                                     menuid: item.menuid,
                                                     show_item: newStatus

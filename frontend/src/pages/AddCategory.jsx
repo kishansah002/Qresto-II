@@ -71,7 +71,7 @@ const App = () => {
         }
         try {
             console.log('Fetching user details with token:', token);
-            const response = await axios.get('http://localhost:3000/api/category/user', {
+            const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/category/user`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             const { email } = response.data;
@@ -96,7 +96,7 @@ const App = () => {
 
         try {
             console.log(`📩 Fetching categories for email: ${email}`);
-            const response = await axios.get(`http://localhost:3000/api/category/${email}`, {
+            const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/category/${email}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
 
@@ -131,7 +131,7 @@ const App = () => {
 
         try {
             const response = await axios.post(
-                'http://localhost:3000/api/category/toggle-publish',
+                `${import.meta.env.VITE_BACKEND_URL}/api/category/toggle-publish`,
                 {
                     categoryid: category.categoryid,
                     show_category: newStatus
@@ -189,7 +189,7 @@ const App = () => {
         }
 
         try {
-            const response = await axios.post('http://localhost:3000/api/category', formData, {
+            const response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/category`, formData, {
                 headers: {
                     Authorization: `Bearer ${token}`,
                     'Content-Type': 'multipart/form-data'
@@ -216,7 +216,7 @@ const App = () => {
             const requestData = { categoryid: categoryid };
             console.log('Request Data for Deleting:', requestData);
 
-            await axios.post('http://localhost:3000/api/category/delete', requestData, {
+            await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/category/delete`, requestData, {
                 headers: { Authorization: `Bearer ${token}` }
             });
 
@@ -243,7 +243,7 @@ const App = () => {
         }
 
         try {
-            await axios.post('http://localhost:3000/api/category/update', formData, {
+            await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/category/update`, formData, {
                 headers: {
                     Authorization: `Bearer ${token}`,
                     'Content-Type': 'multipart/form-data'
@@ -362,12 +362,12 @@ const App = () => {
                                     <div className="category-image-container" style={{ position: 'relative' }}>
                                         {category.category_image ? (
                                             <img
-                                                src={`http://localhost:3000/uploads/categories/${category.category_image}`}
+                                                src={`${import.meta.env.VITE_BACKEND_URL}/uploads/categories/${category.category_image}`}
                                                 alt={category.categories}
                                                 className="category-image"
                                                 onError={(e) => {
                                                     console.error('Image failed to load:', e.target.src);
-                                                    e.target.src = 'http://localhost:3000/uploads/default.png';
+                                                    e.target.src = `${import.meta.env.VITE_BACKEND_URL}/uploads/default.png`;
                                                 }}
                                                 onLoad={() => console.log('Image loaded successfully')}
                                             />

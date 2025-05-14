@@ -17,9 +17,10 @@ const menuService = require('./services/menuService');
 
 require('dotenv').config();
 const secretKey = process.env.SECRET_KEY;
+// console.log(process.env.FRONTEND_URL);
 const app = express();
 app.use(cors({
-    origin: 'http://localhost:5173',
+    origin: process.env.FRONTEND_URL,
     credentials: true
 }));
 // Serve static files from uploads directory
@@ -135,7 +136,7 @@ app.get('/verify', async (req, res) => {
         const updateQuery = 'UPDATE users SET isVerified = true WHERE email = ?';
         await con.promise().query(updateQuery, [results[0].email]);
 
-        res.redirect(`http://localhost:5173/email-verified?token=${token}`);
+        res.redirect(`${process.env.FRONTEND_URL}/email-verified?token=${token}`);
     } catch (err) {
         console.error('Error updating verification status:', err);
         res.status(500).send('Error updating verification status.');
@@ -199,7 +200,7 @@ app.post('/forgot-password', async (req, res) => {
 
         res.json({ message: 'Password reset link sent to your email.' });
 
-        const resetLink = `http://localhost:5173/reset-password?token=${verificationToken}`;
+        const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${verificationToken}`;
 
         setImmediate(() => {
             const mailOptions = {

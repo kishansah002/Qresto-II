@@ -8,7 +8,7 @@ const Username = () => {
         const fetchUsername = async () => {
             const token = localStorage.getItem('token');
             try {
-                const response = await axios.get('http://localhost:3000/user', {
+                const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/user`, {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }

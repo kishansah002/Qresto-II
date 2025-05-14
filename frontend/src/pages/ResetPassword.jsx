@@ -18,7 +18,7 @@ const ResetPassword = () => {
         }
 
         try {
-            const response = await fetch('http://localhost:3000/reset-password', { // Ensure correct URL
+            const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/reset-password`, { // Ensure correct URL
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ token, newPassword })

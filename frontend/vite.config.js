@@ -6,7 +6,11 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/api': 'http://localhost:3000'
+      '/api': {
+        target: 'http://localhost:3000', // Make sure you define this environment variable
+        changeOrigin: true, // Optional, ensures the origin is correct
+        rewrite: (path) => path.replace(/^\/api/, '') // Optional, depending on your backend API setup
+      }
     }
   }
 })

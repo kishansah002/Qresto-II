@@ -7,8 +7,8 @@ import MenuPage from './MenuPage';
 import '../css/generateQr.css';
 import '../css/menuPage.css';
 
-const API_BASE_URL = "http://localhost:3000";
-
+const API_BASE_URL = 'http://localhost:3000';
+console.log(API_BASE_URL);
 const GenerateQr = () => {
   const { verificationToken } = useParams();
   const [showMenuPopup, setShowMenuPopup] = useState(false);

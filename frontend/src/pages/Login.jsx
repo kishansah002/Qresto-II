@@ -13,7 +13,7 @@ function Login() {
         e.preventDefault();
         const user = { email, password };
         try {
-            const res = await axios.post('http://localhost:3000/login', user);
+            const res = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/login`, user);
             if (res.data.message === 'Login successful') {
                 // Store the JWT token in local storage
                 localStorage.setItem('token', res.data.token);

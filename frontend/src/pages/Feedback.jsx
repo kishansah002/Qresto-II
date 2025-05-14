@@ -23,7 +23,7 @@ const Feedback = () => {
     try {
       const token = localStorage.getItem('token');
       await axios.post(
-        'http://localhost:3000/api/feedback',
+        `${import.meta.env.VITE_BACKEND_URL}/api/feedback`,
         { stars, message },
         {
           headers: {

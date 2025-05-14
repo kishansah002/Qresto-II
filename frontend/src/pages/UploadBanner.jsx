@@ -12,14 +12,14 @@ const UploadBanner = ({ onBannerChange }) => {
         const fetchBanner = async () => {
             const token = localStorage.getItem('token');
             try {
-                const response = await axios.get('http://localhost:3000/api/banners/check', {
+                const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/banners/check`, {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }
                 });
 
                 if (response.data.exists) {
-                    const storedBannerUrl = `http://localhost:3000/${response.data.path}`;
+                    const storedBannerUrl = `${import.meta.env.VITE_BACKEND_URL}/${response.data.path}`;
                     setBannerUrl(storedBannerUrl);
                     setFilename(response.data.path);
 
@@ -52,7 +52,7 @@ const UploadBanner = ({ onBannerChange }) => {
                 let response;
                 if (filename) {
                     // Use the change-banner endpoint to update the banner
-                    response = await axios.post('http://localhost:3000/change-banner', formData, {
+                    response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/change-banner`, formData, {
                         headers: {
                             'Content-Type': 'multipart/form-data',
                             'Authorization': `Bearer ${token}`
@@ -60,7 +60,7 @@ const UploadBanner = ({ onBannerChange }) => {
                     });
                 } else {
                     // Use the upload-banner endpoint to upload a new banner
-                    response = await axios.post('http://localhost:3000/upload-banner', formData, {
+                    response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/upload-banner`, formData, {
                         headers: {
                             'Content-Type': 'multipart/form-data',
                             'Authorization': `Bearer ${token}`
@@ -68,7 +68,7 @@ const UploadBanner = ({ onBannerChange }) => {
                     });
                 }
 
-                const newBannerUrl = `http://localhost:3000/${response.data.path}`;
+                const newBannerUrl = `${import.meta.env.VITE_BACKEND_URL}/${response.data.path}`;
                 setBannerUrl(newBannerUrl); // For preview
                 setFilename(response.data.path); // Store the file path
 
@@ -91,7 +91,7 @@ const UploadBanner = ({ onBannerChange }) => {
         console.log('Removing banner:', storedBannerFilename); // Debugging log
 
         try {
-            await axios.delete('http://localhost:3000/delete-banner', {
+            await axios.delete(`${import.meta.env.VITE_BACKEND_URL}/delete-banner`, {
                 headers: {
                     'Authorization': `Bearer ${token}`
                 },
