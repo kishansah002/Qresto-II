@@ -11,6 +11,7 @@ const AddMenu = () => {
     const [menuItems, setMenuItems] = useState([]);
     const [menuName, setMenuName] = useState('');
     const [price, setPrice] = useState('');
+    const [halfPrice, setHalfPrice] = useState('');  // Added halfPrice state
     const [selectedItem, setSelectedItem] = useState(null);
     const [token, setToken] = useState(localStorage.getItem('token') || '');
     const [email, setEmail] = useState('');
@@ -92,18 +93,25 @@ const AddMenu = () => {
         }
         try {
             let priceValue = 0;
+            let halfPriceValue = 0;
             if (selectedCategoryObject && selectedCategoryObject.special !== 1) {
                 priceValue = parseFloat(price);
+                halfPriceValue = parseFloat(halfPrice);
                 if (isNaN(priceValue)) {
                     priceValue = 0;
                 }
+                if (isNaN(halfPriceValue)) {
+                    halfPriceValue = 0;
+                }
             }
             const priceToSend = selectedCategoryObject && selectedCategoryObject.special === 1 ? 0 : priceValue;
-            console.log('Adding menu item with price:', priceToSend);
+            const halfPriceToSend = selectedCategoryObject && selectedCategoryObject.special === 1 ? 0 : halfPriceValue;
+            console.log('Adding menu item with price:', priceToSend, 'and half price:', halfPriceToSend);
             await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/menu`, {
                 categoryid: selectedCategory,
                 name: menuName,
-                price: priceToSend
+                price: priceToSend,
+                half_price: halfPriceToSend
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
@@ -118,15 +126,19 @@ const AddMenu = () => {
         setSelectedItem(item);
         setMenuName(item.name);
         setPrice(item.price);
+        setHalfPrice(item.half_price || '');  // Set halfPrice when selecting item
     };
 
     const handleUpdateMenuItem = async () => {
         if (!selectedItem) return;
 
         try {
+            const priceValue = parseFloat(price);
+            const halfPriceValue = parseFloat(halfPrice);
             await axios.put(`${import.meta.env.VITE_BACKEND_URL}/api/menu/${selectedItem.menuid}`, {
                 name: menuName,
-                price: parseFloat(price)
+                price: priceValue,
+                half_price: isNaN(halfPriceValue) ? 0 : halfPriceValue
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
@@ -154,6 +166,7 @@ const AddMenu = () => {
     const resetForm = () => {
         setMenuName('');
         setPrice('');
+        setHalfPrice('');  // Reset halfPrice on form reset
         setSelectedItem(null);
     };
 
@@ -204,6 +217,7 @@ const AddMenu = () => {
                 </div>
 
                 {selectedCategoryObject && (Number(selectedCategoryObject.special) === 0 || selectedCategoryObject.special === '0') && (
+                    <>
                     <div className="form-group">
                         <label htmlFor="price">Price:</label>
                         <input
@@ -218,6 +232,20 @@ const AddMenu = () => {
                             step="0.01"
                         />
                     </div>
+                    <div className="form-group">
+                        <label htmlFor="halfPrice">Half Price:</label>
+                        <input
+                            type="number"
+                            id="halfPrice"
+                            value={halfPrice}
+                            onChange={(e) => setHalfPrice(e.target.value)}
+                            onClick={handleInputInteraction}
+                            onFocus={handleInputInteraction}
+                            min="0"
+                            step="0.01"
+                        />
+                    </div>
+                    </>
                 )}
 
                 {selectedItem ? (
@@ -250,7 +278,10 @@ const AddMenu = () => {
                                 <div className="menu-item-text">
                                     <div className="menu-item-name">{item.name}</div>
                                     {item.price > 0 ? (
-                                        <div className="menu-item-price">₹{item.price}</div>
+                                        <div className="menu-item-price">Full Price: ₹{item.price}</div>
+                                    ) : null}
+                                    {item.half_price > 0 ? (
+                                        <div className="menu-item-price">Half Price: ₹{item.half_price}</div>
                                     ) : null}
                                 </div>
                                 <button

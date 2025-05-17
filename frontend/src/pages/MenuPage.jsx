@@ -128,7 +128,12 @@ const MenuPage = () => {
                 {menuItems.map((item) => (
                   <div key={item.menuid} className="menu-item">
                     <div className="item-name">{item.name}</div>
-                    {!isSpecial && <div className="item-price">₹{Math.floor(Number(item.price))}</div>}
+                    {!isSpecial && (
+                      <div id='prices-in-menu'>
+                      {item.half_price > 0 && <div className="item-half-price">₹{Math.floor(Number(item.half_price))}</div>}
+                        {item.price > 0 && <div className="item-price">₹{Math.floor(Number(item.price))}</div>}
+                      </div>
+                    )}
                   </div>
                 ))}  
                 {isSpecial && (

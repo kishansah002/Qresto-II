@@ -216,7 +216,7 @@
   font-size: 1.2rem;
   color: #222;
   word-wrap: break-word;
-  max-width: 70%;
+  max-width: 40%;
 }
 
 /* Price Styling */
@@ -234,7 +234,23 @@
   /* Maintain consistent size */
   white-space: nowrap;
 }
-
+.item-half-price{
+  font-weight: 700;
+  color: #007BFF;
+  /* Changed to a vibrant blue for better visibility */
+  font-size: 1.1rem;
+  background: rgba(0, 123, 255, 0.1);
+  /* Light blue background */
+  padding: 4px 12px;
+  border-radius: 20px;
+  text-align: center;
+  min-width: 60px;
+  /* Maintain consistent size */
+  white-space: nowrap;
+}
+#prices-in-menu{
+  display: flex;
+}
 /* Active/Selected Item */
 .menu-page .menu-item.selected .item-name,
 .menu-page .menu-item.selected .item-price {
