@@ -3,6 +3,7 @@ import { FaUpload, FaEye, FaEyeSlash } from 'react-icons/fa';
 import '../css/addCategory.css';
 import Navbar from '../components/Navbar';
 import axios from 'axios';
+import Modal from '../components/Modal';
 
 const App = () => {
     const [categories, setCategories] = useState([]);
@@ -14,6 +15,8 @@ const App = () => {
     const [imagePreview, setImagePreview] = useState(null);
     const [email, setEmail] = useState('');
     const [token, setToken] = useState(localStorage.getItem('token') || '');
+    const [showModal, setShowModal] = useState(false);
+    const [activeStatus, setActiveStatus] = useState(null); // New state for activeStatus
     const containerRef = useRef(null);
     const categoriesListRef = useRef(null); // New ref for categories list
     const formRef = useRef(null); // New ref for form elements
@@ -22,6 +25,7 @@ const App = () => {
         console.log('Token on mount:', token);
         if (token) {
             fetchUserDetails();
+            fetchActiveStatus(); // Fetch activeStatus on mount
         } else {
             console.log('Token is missing.');
         }
@@ -81,6 +85,23 @@ const App = () => {
             console.error('Error fetching user details:', error);
         }
     };
+
+    const fetchActiveStatus = async () => {
+        if (!token) {
+            console.log('Token is missing.');
+            return;
+        }
+        try {
+            const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/profile/status`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            const { active_status } = response.data;
+            setActiveStatus(active_status);
+            console.log('Active status set to:', active_status);
+        } catch (error) {
+            console.error('Error fetching active status:', error);
+        }
+    };
     useEffect(() => {
         if (email) {
             fetchCategories(email);
@@ -126,6 +147,11 @@ const App = () => {
     };
 
     const handleTogglePublish = async (category) => {
+        if (activeStatus === 0) {
+           alert("Your Subscription Has Expired! Please Subscribe To Continue.");
+            return;
+        }
+
         const newStatus = category.show_category === 1 ? 0 : 1;
         console.log(`Toggling category ${category.categoryid} to ${newStatus === 1 ? 'published' : 'unpublished'}`);
 
@@ -157,7 +183,13 @@ const App = () => {
             }
         } catch (error) {
             console.error('Toggle error:', error);
-            alert(`Error: ${error.response?.data?.message || error.message}`);
+            if (error.response && error.response.status === 403) {
+                alert('Your subscription has expired, subscribe to continue.');
+            } else {
+                alert(`Error: ${error.response?.data?.message || error.message}`);
+            }
+            // Optionally refresh categories after toggle error
+            fetchCategories(email);
         }
     };
 

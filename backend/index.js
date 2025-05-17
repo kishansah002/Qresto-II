@@ -19,6 +19,26 @@ require('dotenv').config();
 const secretKey = process.env.SECRET_KEY;
 // console.log(process.env.FRONTEND_URL);
 const app = express();
+// Middleware to check JWT token
+const authenticateJWT = (req, res, next) => {
+    const authHeader = req.headers.authorization;
+    // console.log('Authorization Header:', authHeader);
+    if (authHeader) {
+        const token = authHeader.split(' ')[1];
+        // console.log('Received Token is:', token);
+        jwt.verify(token, secretKey, (err, user) => {
+            if (err) {
+                console.error('Token verification error:', err);
+                return res.status(403).json({ message: 'Forbidden' });
+            }
+            req.user = user;
+            next();
+        });
+    } else {
+        console.error('No Authorization Header');
+        res.status(401).json({ message: 'Unauthorized' });
+    }
+};
 app.use(cors({
     origin: process.env.FRONTEND_URL,
     credentials: true
@@ -49,7 +69,12 @@ app.use(session({
         maxAge: 1000 * 60 * 60 * 24
     }
 }));
+const checkSubscriptionStatus = require('./middleware/checkSubscriptionStatus');
 
+app.use('/api', authenticateJWT);
+
+// Apply checkSubscriptionStatus middleware globally after authenticateJWT middleware
+app.use('/api', checkSubscriptionStatus);
 // Configure Multer for file uploads
 const bannerStorage = multer.diskStorage({
     destination: (req, file, cb) => {
@@ -94,11 +119,14 @@ app.post('/signup', async (req, res) => {
     const { cafename, email, phone_number, address, password } = req.body;
     const verificationToken = uuid.v4();
     const signupDate = new Date();
+    const startDate = signupDate;
+    const endDate = new Date(startDate.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days later
+    const activeStatus = 1;
     console.log(verificationToken);
-    const sql = 'INSERT INTO users (email, cafename, phone_number, address, password, verificationToken, signupdate) VALUES (?, ?, ?, ?, ?, ?, ?)';
+    const sql = 'INSERT INTO users (email, cafename, phone_number, address, password, verificationToken, signupdate, startdate, enddate, active_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
 
     try {
-        await con.promise().query(sql, [email, cafename, phone_number, address, password, verificationToken, signupDate]);
+        await con.promise().query(sql, [email, cafename, phone_number, address, password, verificationToken, signupDate, startDate, endDate, activeStatus]);
 
         res.json({ message: 'User registered. Please verify your email.' });
 
@@ -166,27 +194,6 @@ app.post('/login', async (req, res) => {
         res.status(500).json({ message: 'Internal Server Error' });
     }
 });
-
-// Middleware to check JWT token
-const authenticateJWT = (req, res, next) => {
-    const authHeader = req.headers.authorization;
-    // console.log('Authorization Header:', authHeader);
-    if (authHeader) {
-        const token = authHeader.split(' ')[1];
-        // console.log('Received Token is:', token);
-        jwt.verify(token, secretKey, (err, user) => {
-            if (err) {
-                console.error('Token verification error:', err);
-                return res.status(403).json({ message: 'Forbidden' });
-            }
-            req.user = user;
-            next();
-        });
-    } else {
-        console.error('No Authorization Header');
-        res.status(401).json({ message: 'Unauthorized' });
-    }
-};
 app.post('/forgot-password', async (req, res) => {
     const { email } = req.body;
     const verificationToken = uuid.v4();
@@ -545,6 +552,27 @@ app.get('/api/profile', authenticateJWT, async (req, res) => {
     }
 });
 
+// New endpoint to get active_status
+app.get('/api/profile/status', authenticateJWT, async (req, res) => {
+    const email = req.user.email;
+
+    try {
+        const [rows] = await con.promise().query(
+            'SELECT active_status FROM users WHERE email = ?',
+            [email]
+        );
+
+        if (rows.length === 0) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        res.json({ active_status: rows[0].active_status });
+    } catch (err) {
+        console.error('Error fetching active_status:', err);
+        res.status(500).json({ message: 'Internal server error' });
+    }
+});
+
 app.get('/api/profile/token', authenticateJWT, async (req, res) => {
     const email = req.user.email;
 
@@ -602,19 +630,50 @@ app.post('/api/category/update', authenticateJWT, (req, res) => {
 });
 
 // Add toggle publish endpoint
-app.post('/api/category/toggle-publish', authenticateJWT, (req, res) => {
+app.post('/api/category/toggle-publish', authenticateJWT, async (req, res) => {
     const { categoryid, show_category } = req.body;
-    console.log('Toggling publish status:', { categoryid, show_category });
+    const email = req.user.email;
 
-    const sql = 'UPDATE category SET show_category = ? WHERE categoryid = ?';
-    con.query(sql, [show_category, categoryid], (err, result) => {
-        if (err) {
-            console.error('Error toggling publish status:', err);
-            return res.status(500).send('Internal server error');
+    try {
+        console.log('API called with data:', { categoryid, show_category, email });
+
+        // Fetch the user's active status
+        const [rows] = await con.promise().query(
+            'SELECT active_status FROM users WHERE email = ?',
+            [email]
+        );
+        console.log('Database response:', rows);
+
+        // Check if user is found
+        if (!rows || rows.length === 0) {
+            console.log('User not found in database.');
+            return res.status(404).json({ message: 'User not found' });
         }
-        res.json({ success: true, message: 'Publish status updated' });
-    });
+
+        // Log the fetched active_status
+        console.log('Fetched active_status:', rows[0].active_status);
+
+        // Check if the user's subscription is expired
+        if (parseInt(rows[0].active_status) === 0) {
+            console.log('Subscription expired, blocking toggle');
+            return res.status(403).json({ message: 'Your subscription has expired, subscribe to continue.' });
+        }
+
+        // Update the category publish status
+        const sql = 'UPDATE category SET show_category = ? WHERE categoryid = ?';
+        const [result] = await con.promise().query(sql, [show_category, categoryid]);
+        console.log('Update result:', result);
+        res.json({ success: true, message: 'Publish status updated successfully', show_category });
+
+    } catch (err) {
+        console.error('Error toggling publish status:', err.message);
+        res.status(500).send('Internal server error');
+    }
 });
+
+
+
+
 
 app.post('/api/menu/toggle-showitem', authenticateJWT, (req, res) => {
     const { menuid, show_item } = req.body;

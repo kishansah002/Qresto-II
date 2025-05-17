@@ -183,7 +183,10 @@ const Profile = () => {
                                     <label>Member Since:</label>
                                     <span>{new Date(userData.signupDate).toLocaleDateString()}</span>
                                 </div>
-                                
+                                <div className="profile-field">
+                                    <label>Subscription expires on:</label>
+                                    <span>{new Date(userData.enddate).toLocaleDateString()}</span>
+                                </div>
                                 <div className="profile-actions">
                                     {editMode ? (
                                         <>
