@@ -2,6 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import '../css/navbar.css';
 import '../css/navbarres.css';
+import Swal from 'sweetalert2';
+import 'sweetalert2/dist/sweetalert2.min.css';
+
 
 const Navbar = () => {
     const navigate = useNavigate();
@@ -24,12 +27,22 @@ const Navbar = () => {
     };
 
     const handleLogout = () => {
-        const confirmed = window.confirm('Are you sure you want to log out?');
-        if (confirmed) {
-            localStorage.removeItem('token');
-            navigate('/login');
-            setIsNavVisible(false);
-        }
+        Swal.fire({
+            title: 'Are you sure?',
+            text: 'You will be logged out of your account!',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Yes, log out!'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                localStorage.removeItem('token');
+                navigate('/login');
+                setIsNavVisible(false);
+                Swal.fire('Logged Out!', 'You have been successfully logged out.', 'success');
+            }
+        });
     };
 
     const handleGenerateQrNavigation = async () => {

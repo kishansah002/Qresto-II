@@ -15,7 +15,8 @@ const App = () => {
     const [imagePreview, setImagePreview] = useState(null);
     const [email, setEmail] = useState('');
     const [token, setToken] = useState(localStorage.getItem('token') || '');
-    const [showModal, setShowModal] = useState(false);
+const [showModal, setShowModal] = useState(false);
+const [modalMessage, setModalMessage] = useState('');
     const [activeStatus, setActiveStatus] = useState(null); // New state for activeStatus
     const containerRef = useRef(null);
     const categoriesListRef = useRef(null); // New ref for categories list
@@ -148,7 +149,8 @@ const App = () => {
 
     const handleTogglePublish = async (category) => {
         if (activeStatus === 0) {
-           alert("Your Subscription Has Expired! Please Subscribe To Continue.");
+            setModalMessage("Your subscription has ended ❌. Renew now to continue enjoying our services.");
+            setShowModal(true);
             return;
         }
 
@@ -184,7 +186,9 @@ const App = () => {
         } catch (error) {
             console.error('Toggle error:', error);
             if (error.response && error.response.status === 403) {
-                alert('Your subscription has expired, subscribe to continue.');
+                // alert('Your subscription has expired, subscribe to continue.');
+                setModalMessage('Your subscription has ended ❌. Renew now to continue enjoying our services.');
+                setShowModal(true);
             } else {
                 alert(`Error: ${error.response?.data?.message || error.message}`);
             }
@@ -448,6 +452,14 @@ const App = () => {
                     )}
                 </div>
             </div>
+            {showModal && (
+    <Modal
+        isVisible={showModal}
+        message={modalMessage}
+        onClose={() => setShowModal(false)}
+    />
+)}
+
         </div>
     );
 };
