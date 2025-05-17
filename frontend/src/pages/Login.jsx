@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import '../css/login.css';
 import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 function Login() {
     const navigate = useNavigate();
@@ -13,22 +15,25 @@ function Login() {
         e.preventDefault();
         const user = { email, password };
         try {
-            const res = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/login`, user);
-            if (res.data.message === 'Login successful') {
-                // Store the JWT token in local storage
-                localStorage.setItem('token', res.data.token);
-                navigate('/'); // Navigate to the dashboard page
-            } else {
-                setErrorMessage(res.data.message);
-            }
+          const res = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/login`, user);
+          if (res.data.message === 'Login successful') {
+            localStorage.setItem('token', res.data.token);
+            toast.info('Logged in successfully');
+            setTimeout(() => {
+              navigate('/');
+            }, 1000); // Delay navigation by 1 second to allow toast to show
+          } else {
+            setErrorMessage(res.data.message);
+          }
         } catch (err) {
-            if (err.response && err.response.data && err.response.data.message) {
-                setErrorMessage(err.response.data.message);
-            } else {
-                setErrorMessage('Login failed');
-            }
+          if (err.response && err.response.data && err.response.data.message) {
+            setErrorMessage(err.response.data.message);
+          } else {
+            setErrorMessage('Login failed');
+          }
         }
-    };
+      };
+      
 
     return (
         <section id='login-body'>

@@ -6,7 +6,7 @@ import Login from './pages/Login';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import PrivateRoute from './components/PrivateRoute';
-import AuthenticatedRoute from './components/AuthenticatedRoute'; // Import AuthenticatedRoute
+import AuthenticatedRoute from './components/AuthenticatedRoute';
 import UploadBanner from './pages/UploadBanner';
 import EmailVerified from './pages/EmailVerified';
 import UserName from './components/Username';
@@ -16,27 +16,32 @@ import Profile from './pages/Profile';
 import MenuPage from './pages/MenuPage';
 import GenerateQr from './pages/GenerateQr';
 import Feedback from './pages/Feedback';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 const App = () => {
   return (
-    <Router>
-      <Routes>
-        <Route path="/" element={<PrivateRoute><Home /></PrivateRoute>} />
-        <Route path="/signup" element={<AuthenticatedRoute><Signup /></AuthenticatedRoute>} />
-        <Route path="/login" element={<AuthenticatedRoute><Login /></AuthenticatedRoute>} />
-        <Route path="/forgot-password" element={<AuthenticatedRoute><ForgotPassword /></AuthenticatedRoute>} />
-        <Route path="/reset-password" element={<AuthenticatedRoute><ResetPassword /></AuthenticatedRoute>} />
-        <Route path="/upload-banner" element={<PrivateRoute><UploadBanner /></PrivateRoute>} />
-        <Route path="/email-verified" element={<AuthenticatedRoute><EmailVerified /></AuthenticatedRoute>} />
-        <Route path="/user" element={<PrivateRoute><UserName /></PrivateRoute>} />
-        <Route path="/add-categories" element={<PrivateRoute><Categories /></PrivateRoute>} />
-        <Route path="/add-menu" element={<PrivateRoute><AddMenu /></PrivateRoute>} />
-        <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
-        <Route path="/feedback" element={<PrivateRoute><Feedback /></PrivateRoute>} />
-        <Route path="/generate-qr/:verificationToken" element={<PrivateRoute><GenerateQr /></PrivateRoute>} />
-        <Route path="/menu/:verificationToken" element={<MenuPage />} />
-      </Routes>
-    </Router>
+    <>
+      <Router>
+        <Routes>
+          <Route path="/" element={<PrivateRoute><Home /></PrivateRoute>} />
+          <Route path="/signup" element={<AuthenticatedRoute><Signup /></AuthenticatedRoute>} />
+          <Route path="/login" element={<AuthenticatedRoute><Login /></AuthenticatedRoute>} />
+          <Route path="/forgot-password" element={<AuthenticatedRoute><ForgotPassword /></AuthenticatedRoute>} />
+          <Route path="/reset-password" element={<AuthenticatedRoute><ResetPassword /></AuthenticatedRoute>} />
+          <Route path="/upload-banner" element={<PrivateRoute><UploadBanner /></PrivateRoute>} />
+          <Route path="/email-verified" element={<AuthenticatedRoute><EmailVerified /></AuthenticatedRoute>} />
+          <Route path="/user" element={<PrivateRoute><UserName /></PrivateRoute>} />
+          <Route path="/add-categories" element={<PrivateRoute><Categories /></PrivateRoute>} />
+          <Route path="/add-menu" element={<PrivateRoute><AddMenu /></PrivateRoute>} />
+          <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
+          <Route path="/feedback" element={<PrivateRoute><Feedback /></PrivateRoute>} />
+          <Route path="/generate-qr/:verificationToken" element={<PrivateRoute><GenerateQr /></PrivateRoute>} />
+          <Route path="/menu/:verificationToken" element={<MenuPage />} />
+        </Routes>
+      </Router>
+      <ToastContainer />
+    </>
   );
 };
 

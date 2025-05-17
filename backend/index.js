@@ -715,6 +715,22 @@ app.get('/user', authenticateJWT, (req, res) => {
         res.json({ username: results[0].cafename });
     });
 });
+
+app.get('/api/user/subscription', authenticateJWT, (req, res) => {
+    const userEmail = req.user.email;
+    const sql = 'SELECT enddate FROM users WHERE email = ?';
+
+    con.query(sql, [userEmail], (error, results) => {
+        if (error) {
+            console.error('Error fetching subscription end date:', error);
+            return res.status(500).json({ message: 'Internal Server Error' });
+        }
+        if (results.length === 0) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+        res.json({ subscriptionEndDate: results[0].enddate });
+    });
+});
 app.listen(3000, () => {
     console.log(`Server running on port ${3000}`);
 });

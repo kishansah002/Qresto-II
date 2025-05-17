@@ -219,7 +219,7 @@ const AddMenu = () => {
                 {selectedCategoryObject && (Number(selectedCategoryObject.special) === 0 || selectedCategoryObject.special === '0') && (
                     <>
                     <div className="form-group">
-                        <label htmlFor="price">Price:</label>
+                        <label htmlFor="price">Full Price:</label>
                         <input
                             type="number"
                             id="price"
