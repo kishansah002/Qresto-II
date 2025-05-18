@@ -32,8 +32,8 @@ router.get('/public/:verificationToken', (req, res) => {
         const email = userResult[0].email;
         const cafeName = userResult[0].cafeName || '';
 
-        // Query categories by user email
-        const categorySql = 'SELECT categoryid, categories, special, category_image, show_category, total_price FROM category WHERE email = ? AND show_category = 1';
+        // Query categories by user email ordered by position
+        const categorySql = 'SELECT categoryid, categories, special, category_image, show_category, total_price FROM category WHERE email = ? AND show_category = 1 ORDER BY position ASC';
         con.query(categorySql, [email], (catErr, catResult) => {
             if (catErr) {
                 console.error('Error fetching categories:', catErr);
@@ -242,5 +242,68 @@ router.post('/delete', (req, res) => {
             res.status(200).json({ message: 'Category and image deleted successfully' });
         });
     });
+});
+/* Add new route to update category positions */
+router.post('/update-positions', (req, res) => {
+    const { email, positions } = req.body; // positions is an array of { categoryid, position }
+
+    if (!email || !Array.isArray(positions)) {
+        return res.status(400).json({ error: 'Invalid request data' });
+    }
+
+    // Build multiple update queries
+    const queries = positions.map(pos => {
+        return new Promise((resolve, reject) => {
+            const sql = 'UPDATE category SET position = ? WHERE email = ? AND categoryid = ?';
+            con.query(sql, [pos.position, email, pos.categoryid], (err, result) => {
+                if (err) {
+                    reject(err);
+                } else {
+                    resolve(result);
+                }
+            });
+        });
+    });
+
+    Promise.all(queries)
+        .then(() => {
+            res.status(200).json({ message: 'Positions updated successfully' });
+        })
+        .catch(err => {
+            console.error('Error updating positions:', err);
+            res.status(500).json({ error: 'Internal server error' });
+        });
+});
+
+/* New route to reorder categories - accepts array of {categoryid, order} */
+router.post('/reorder', (req, res) => {
+    const positions = req.body; // expecting array of { categoryid, order }
+
+    if (!Array.isArray(positions)) {
+        return res.status(400).json({ error: 'Invalid request data' });
+    }
+
+    // Build multiple update queries
+    const queries = positions.map(pos => {
+        return new Promise((resolve, reject) => {
+            const sql = 'UPDATE category SET position = ? WHERE categoryid = ?';
+            con.query(sql, [pos.order, pos.categoryid], (err, result) => {
+                if (err) {
+                    reject(err);
+                } else {
+                    resolve(result);
+                }
+            });
+        });
+    });
+
+    Promise.all(queries)
+        .then(() => {
+            res.status(200).json({ message: 'Category order updated successfully' });
+        })
+        .catch(err => {
+            console.error('Error updating category order:', err);
+            res.status(500).json({ error: 'Internal server error' });
+        });
 });
 module.exports = router;

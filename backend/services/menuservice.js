@@ -45,15 +45,15 @@ router.get('/public/:verificationToken/:categoryId', (req, res) => {
 
         const email = userResult[0].email;
 
-        // Query menu items by user email and categoryId
-        const menuSql = 'SELECT menuid, name, price, half_price FROM menu WHERE email = ? AND categoryid = ? AND show_item = 1';
-        con.query(menuSql, [email, categoryId], (menuErr, menuResult) => {
-            if (menuErr) {
-                console.error('Error fetching menu items:', menuErr);
-                return res.status(500).json({ error: 'Internal server error' });
-            }
-            res.json(menuResult);
-        });
+// Query menu items by user email and categoryId ordered by position
+const menuSql = 'SELECT menuid, name, price, half_price FROM menu WHERE email = ? AND categoryid = ? AND show_item = 1 ORDER BY position ASC';
+con.query(menuSql, [email, categoryId], (menuErr, menuResult) => {
+    if (menuErr) {
+        console.error('Error fetching menu items:', menuErr);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+    res.json(menuResult);
+});
     });
 });
 
@@ -156,6 +156,38 @@ router.post('/toggle-showitem', authenticateJWT, (req, res) => {
         }
         res.json({ message: 'show_item toggled successfully' });
     });
+});
+// New route to update menu item positions after drag-and-drop
+router.post('/update-positions', authenticateJWT, (req, res) => {
+    const email = req.user.email;
+    const { positions } = req.body; // positions is an array of { menuid, position }
+
+    if (!Array.isArray(positions)) {
+        return res.status(400).json({ error: 'Invalid request data' });
+    }
+
+    // Build multiple update queries
+    const queries = positions.map(pos => {
+        return new Promise((resolve, reject) => {
+            const sql = 'UPDATE menu SET position = ? WHERE email = ? AND menuid = ?';
+            con.query(sql, [pos.position, email, pos.menuid], (err, result) => {
+                if (err) {
+                    reject(err);
+                } else {
+                    resolve(result);
+                }
+            });
+        });
+    });
+
+    Promise.all(queries)
+        .then(() => {
+            res.status(200).json({ message: 'Positions updated successfully' });
+        })
+        .catch(err => {
+            console.error('Error updating positions:', err);
+            res.status(500).json({ error: 'Internal server error' });
+        });
 });
 
 module.exports = router;

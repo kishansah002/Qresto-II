@@ -393,7 +393,7 @@ app.get('/api/category/:email', authenticateJWT, (req, res) => {
     const email = req.params.email;
     console.log('Fetching categories for email:', email); // Debug log
 
-    const sql = 'SELECT categoryid, categories, special, category_image, show_category, total_price FROM category WHERE email = ?';
+    const sql = 'SELECT categoryid, categories, special, category_image, show_category, total_price FROM category WHERE email = ? ORDER BY position ASC';
     con.query(sql, [email], (err, result) => {
         if (err) {
             console.error('Error fetching categories:', err);
