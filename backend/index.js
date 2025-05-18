@@ -13,8 +13,8 @@ const session = require('express-session');
 const cookieParser = require('cookie-parser');
 const jwt = require('jsonwebtoken');
 const fs = require('fs');
-const menuService = require('./services/menuService');
-
+const menuService = require('./services/menuservice');
+const port = process.env.PORT;
 require('dotenv').config();
 const secretKey = process.env.SECRET_KEY;
 const app = express();
@@ -38,9 +38,17 @@ const authenticateJWT = (req, res, next) => {
         res.status(401).json({ message: 'Unauthorized' });
     }
 };
+const allowedOrigins = [process.env.FRONTEND_URL, 'http://77.37.47.232:4173'];
+
 app.use(cors({
-    origin: process.env.FRONTEND_URL,
-    credentials: true
+  origin: function (origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: true,
 }));
 // Serve static files from uploads directory
 app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
@@ -730,6 +738,6 @@ app.get('/api/user/subscription', authenticateJWT, (req, res) => {
         res.json({ subscriptionEndDate: results[0].enddate });
     });
 });
-app.listen(3000, () => {
-    console.log(`Server running on port ${3000}`);
+app.listen(port, () => {
+    console.log(`Server running on port ${port}`);
 });
