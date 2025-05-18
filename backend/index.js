@@ -526,7 +526,7 @@ app.get('/api/profile', authenticateJWT, async (req, res) => {
     try {
         // Get user data
         const [userData] = await con.promise().query(
-            'SELECT email, cafename, phone_number, address, signupDate FROM users WHERE email = ?', 
+            'SELECT email, cafename, phone_number, address, signupDate, enddate FROM users WHERE email = ?', 
             [email]
         );
         

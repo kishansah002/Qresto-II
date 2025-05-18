@@ -5,13 +5,25 @@ import { useNavigate, Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 
 const Profile = () => {
+    // Helper function to format date as DD-MM-YYYY
+    const formatDate = (dateString) => {
+        if (!dateString) return '';
+        const date = new Date(dateString);
+        if (isNaN(date)) return '';
+        const day = String(date.getDate()).padStart(2, '0');
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const year = date.getFullYear();
+        return `${day}-${month}-${year}`;
+    };
+
     const [userData, setUserData] = useState({
         email: '',
         cafename: '',
         phone_number: '',
         address: '',
         signupDate: '',
-        banner: ''
+        banner: '',
+        enddate: ''
     });
     const [editMode, setEditMode] = useState(false);
     const [tempData, setTempData] = useState({});
@@ -181,11 +193,11 @@ const Profile = () => {
                                 
                                 <div className="profile-field">
                                     <label>Member Since:</label>
-                                    <span>{new Date(userData.signupDate).toLocaleDateString()}</span>
+                                    <span>{formatDate(userData.signupDate)}</span>
                                 </div>
                                 <div className="profile-field">
                                     <label>Subscription expires on:</label>
-                                    <span>{new Date(userData.enddate).toLocaleDateString()}</span>
+                                    <span>{formatDate(userData.enddate)}</span>
                                 </div>
                                 <div className="profile-actions">
                                     {editMode ? (

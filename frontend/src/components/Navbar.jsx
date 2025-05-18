@@ -27,6 +27,7 @@ const Navbar = () => {
     };
 
     const handleLogout = () => {
+        setIsNavVisible(false);
         Swal.fire({
             title: 'Are you sure?',
             text: 'You will be logged out of your account!',
