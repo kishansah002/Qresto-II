@@ -7,7 +7,7 @@ module.exports = {
         watch: true, // Enable automatic restart on file changes
         env: {
           NODE_ENV: "production",
-          PORT: 4173, // Backend server port
+          PORT: 3000, // Backend server port
           DB_HOST: "77.37.47.232", // Update with your VPS IP
           DB_USER: "qrestoUserVps",
           DB_PASSWORD: "QrestoSqlVps@02",
