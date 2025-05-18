@@ -17,7 +17,6 @@ const menuService = require('./services/menuService');
 
 require('dotenv').config();
 const secretKey = process.env.SECRET_KEY;
-// console.log(process.env.FRONTEND_URL);
 const app = express();
 // Middleware to check JWT token
 const authenticateJWT = (req, res, next) => {

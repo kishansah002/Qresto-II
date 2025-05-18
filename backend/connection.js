@@ -1,10 +1,11 @@
 const mysql = require('mysql2');
+require('dotenv').config();
 
 const con = mysql.createConnection({
-    host: "localhost",
-    user: "qrestoUser",
-    password: "Qrestosql@02",
-    database: "qrestodatabase"
+    host: process.env.HOST,
+    user: process.env.USER,
+    password: process.env.PASSWORD,
+    database: process.env.DATABASE
 });
 
 module.exports = con;
