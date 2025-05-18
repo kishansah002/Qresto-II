@@ -312,6 +312,7 @@ const App = () => {
             </div>
             <div className="category-list" ref={categoriesListRef}>
                 <h3 style={{ color: ' rgb(255, 106, 51)' }}>Categories</h3>
+                <h5 id='drag-drop-message'>Reorder the sequence by dragging and dropping items...</h5>
                 <DragDropContext onDragEnd={onDragEnd}>
                     <Droppable droppableId="categories-droppable" direction="vertical">
                         {(provided) => (

@@ -122,11 +122,11 @@ button:hover {
 }
 
 .menu-item-name {
-    font-weight: normal;
+    font-weight: bold;
 }
 
 .menu-item-price {
-    font-weight: bold;
+    font-weight: normal;
 }
 
 .menu-items-list li:hover {
@@ -146,12 +146,24 @@ button:hover {
 .action-buttons button {
     flex: 1;
 }
-
+#Half-Price-Message{
+    color: white;
+    font-weight: 200;
+    margin-bottom: 0;
+}
+#drag-drop-message{
+    color: white;
+    font-weight: 200;
+    font-size: 1vw;
+    margin-top: 1.5vh;
+    text-align: center;
+}
 /* Responsive styles for portrait screens */
 @media (orientation: portrait) {
     .add-menu-container {
         position: static;
         width: 90vw;
+        transform: scale(0.8);
         max-width: none;
         padding: 20px;
         border-radius: 10px;
@@ -160,8 +172,15 @@ button:hover {
         margin: 20px auto;
         left: auto;
         top: auto;
+        margin-top: 0;
     }
-
+    #drag-drop-message{
+        color: white;
+        font-weight: 200;
+        font-size: 3vw;
+        margin-top: 1.5vh;
+        text-align: center;
+    }
     .menu-items-list {
         position: static;
         width: 100%;

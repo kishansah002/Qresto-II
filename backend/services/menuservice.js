@@ -91,7 +91,7 @@ router.get('/:categoryid', authenticateJWT, (req, res) => {
     const { categoryid } = req.params;
     const email = req.user.email;
 
-    const sql = 'SELECT * FROM menu WHERE email = ? AND categoryid = ?';
+    const sql = 'SELECT * FROM menu WHERE email = ? AND categoryid = ? ORDER by position ASC';
     con.query(sql, [email, categoryid], (err, result) => {
         if (err) {
             console.error('Error fetching menu items:', err);
