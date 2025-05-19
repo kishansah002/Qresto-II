@@ -15,23 +15,24 @@ const cookieParser = require('cookie-parser');
 const jwt = require('jsonwebtoken');
 const fs = require('fs');
 const menuService = require('./services/menuservice');
-// const { createClient } = require('redis'); // Redis client import
-// const RedisStore = require('connect-redis').default; // Proper RedisStore import
+const { createClient } = require('redis'); // Redis client import
+const RedisStore = require('connect-redis').default; // Proper RedisStore import
 const port = process.env.PORT;
 require('dotenv').config();
 const secretKey = process.env.SECRET_KEY;
 const app = express();
 
-// Create Redis Client
-// const redisClient = createClient({
-//     url: 'redis://localhost:6379', // Redis URL
-//     legacyMode: true, // Required for compatibility with older Redis versions
-// });
+const redisClient = createClient({
+    url: 'redis://localhost:6379', // Redis URL
+});
 
-// // Connect to Redis
-// redisClient.connect()
-//     .then(() => console.log('✅ Connected to Redis successfully!'))
-//     .catch((err) => console.error('❌ Redis Connection Error:', err));
+redisClient.on('error', (err) => {
+    console.error('❌ Redis Connection Error:', err);
+});
+
+redisClient.connect()
+    .then(() => console.log('✅ Connected to Redis successfully!'))
+    .catch((err) => console.error('❌ Redis Connection Error:', err));
 
 // Middleware to check JWT token
 const authenticateJWT = (req, res, next) => {
@@ -82,7 +83,11 @@ app.use(cookieParser());
 // Middleware for session handling
 
 app.use(session({
-    secret: 'secret',
+    store: new RedisStore({
+        client: redisClient,
+        ttl: 86400 // 1 day in seconds
+    }),
+    secret: secretKey,
     resave: false,
     saveUninitialized: false,
     cookie: {
