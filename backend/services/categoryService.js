@@ -16,7 +16,7 @@ const upload = multer({ storage: storage });
 
 // Public API to get categories by verificationToken without authentication
 router.get('/public/:verificationToken', (req, res) => {
-    console.log("aaya isme");
+    console.log("aaya isme hai");
     const verificationToken = req.params.verificationToken;
     // Query to find user email and cafeName by verificationToken
     const userSql = 'SELECT email, cafeName FROM users WHERE verificationToken = ? AND isVerified = 1';
