@@ -76,12 +76,13 @@ const redisClient = redis.createClient({
   
   app.use(session({
     store: new RedisStore({ client: redisClient }),
-    secret: 'secret',
+    secret: secretKey,
     resave: false,
     saveUninitialized: false,
     cookie: {
-      secure: false,  // production me true karo jab https ho
-      maxAge: 1000 * 60 * 60 * 24
+      secure: true,  // production me true karo jab https ho
+      maxAge: 1000 * 60 * 60 * 24,
+      sameSite: 'lax'
     }
   }));
 const checkSubscriptionStatus = require('./middleware/checkSubscriptionStatus');
