@@ -65,6 +65,7 @@ router.get('/public/:verificationToken', (req, res) => {
 
 // Endpoint to add a new category
 router.post('/', upload.single('category_image'), (req, res) => {
+    console.log("adding start....");
     try {
         let { email, categoryid, categories, special, show_category = 0, total_price } = req.body;
         special = parseInt(special);

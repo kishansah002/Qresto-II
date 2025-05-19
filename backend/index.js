@@ -353,36 +353,37 @@ app.delete('/delete-banner', authenticateJWT, async (req, res) => {
 });
 //category page...........................................................................................
 // Add or update categories for a user
-app.post('/api/category', authenticateJWT, uploadCategory.single('category_image'), (req, res) => {
-    let { email, categories, special, total_price } = req.body;
-    special = parseInt(special);
-    if (isNaN(special)) special = 0;
-    total_price = parseFloat(total_price);
-    if (isNaN(total_price)) total_price = 0;
-    const categoryid = uuid.v4();
-    const imagePath = req.file ? req.file.filename : null; // Just store filename, not full path
+// app.post('/api/category', authenticateJWT, uploadCategory.single('category_image'), (req, res) => {
+//     console.log("adding Start....");
+//     let { email, categories, special, total_price } = req.body;
+//     special = parseInt(special);
+//     if (isNaN(special)) special = 0;
+//     total_price = parseFloat(total_price);
+//     if (isNaN(total_price)) total_price = 0;
+//     const categoryid = uuid.v4();
+//     const imagePath = req.file ? req.file.filename : null; // Just store filename, not full path
 
-    console.log('Adding Category:', { email, categoryid, categories, special, total_price, imagePath });
+//     console.log('Adding Category:', { email, categoryid, categories, special, total_price, imagePath });
 
-    const sql = `INSERT INTO category (email, categories, special, categoryid, category_image, total_price) 
-                 VALUES (?, ?, ?, ?, ?, ?)`;
-    con.query(sql, [email, categories, special, categoryid, imagePath, total_price], (err, result) => {
-        if (err) {
-            console.error('Error adding category:', err);
-            // Delete the uploaded file if DB operation fails
-            if (req.file) {
-                fs.unlinkSync(req.file.path);
-            }
-            console.log("ye hai category error");
-            return res.status(500).json({ message: 'Internal server error', error: err.message });
-        }
-        res.json({ 
-            message: 'Category added successfully',
-            categoryid,
-            imagePath
-        });
-    });
-});
+//     const sql = `INSERT INTO category (email, categories, special, categoryid, category_image, total_price) 
+//                  VALUES (?, ?, ?, ?, ?, ?)`;
+//     con.query(sql, [email, categories, special, categoryid, imagePath, total_price], (err, result) => {
+//         if (err) {
+//             console.error('Error adding category:', err);
+//             // Delete the uploaded file if DB operation fails
+//             if (req.file) {
+//                 fs.unlinkSync(req.file.path);
+//             }
+//             console.log("ye hai category error");
+//             return res.status(500).json({ message: 'Internal server error', error: err.message });
+//         }
+//         res.json({ 
+//             message: 'Category added successfully',
+//             categoryid,
+//             imagePath
+//         });
+//     });
+// });
 
 
 // Get categories for a user
