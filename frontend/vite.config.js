@@ -7,10 +7,9 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:4173', // Make sure you define this environment variable
-        changeOrigin: true, // Optional, ensures the origin is correct
-        rewrite: (path) => path.replace(/^\/api/, '') // Optional, depending on your backend API setup
-      }
+        target: 'http://localhost:3000', // Make sure you define this envir>        changeOrigin: true, // Optional, ensures the origin is correct
+        rewrite: (path) => path.replace(/^\/api/, '') // Optional, dependin>      
+        }
     }
   }
 })
