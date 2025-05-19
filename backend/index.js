@@ -102,11 +102,13 @@ const categoryStorage = multer.diskStorage({
 });
 
 const upload = multer({
-    storage: bannerStorage
+    storage: bannerStorage,
+    limits: { fileSize: 10 * 1024 * 1024 }
 });
 
 const uploadCategory = multer({
-    storage: categoryStorage
+    storage: categoryStorage,
+    limits: { fileSize: 10 * 1024 * 1024 } // 50MB tak ki limit
 });
 
 con.connect(err => {
