@@ -66,41 +66,41 @@ router.get('/public/:verificationToken', (req, res) => {
 });
 
 // Endpoint to add a new category
-router.post('/', upload.single('category_image'), (req, res) => {
-    console.log("adding start....");
-    try {
-        let { email, categoryid, categories, special, show_category = 0, total_price } = req.body;
-        special = parseInt(special);
-        if (isNaN(special)) special = 0;
-        show_category = parseInt(show_category);
-        if (isNaN(show_category)) show_category = 0;
-        total_price = parseFloat(total_price);
-        if (isNaN(total_price)) total_price = 0;
-        const categoryImage = req.file ? req.file.filename : null;
+// router.post('/', upload.single('category_image'), (req, res) => {
+//     console.log("adding start....");
+//     try {
+//         let { email, categoryid, categories, special, show_category = 0, total_price } = req.body;
+//         special = parseInt(special);
+//         if (isNaN(special)) special = 0;
+//         show_category = parseInt(show_category);
+//         if (isNaN(show_category)) show_category = 0;
+//         total_price = parseFloat(total_price);
+//         if (isNaN(total_price)) total_price = 0;
+//         const categoryImage = req.file ? req.file.filename : null;
 
-        console.log('Received category data:', {
-            email, categoryid, categories, special, show_category, total_price, categoryImage
-        });
+//         console.log('Received category data:', {
+//             email, categoryid, categories, special, show_category, total_price, categoryImage
+//         });
 
-        const sql = 'INSERT INTO category (email, categoryid, categories, special, show_category, category_image, total_price) VALUES (?, ?, ?, ?, ?, ?, ?)';
-        con.query(sql, [email, categoryid, categories, special, show_category, categoryImage, total_price], (err, result) => {
-            if (err) {
-                console.error('Database error:', err);
-                return res.status(500).json({ error: err.message });
-            }
-            console.log('Category added successfully:', result);
-            res.status(201).json({ 
-                message: 'Category added successfully', 
-                categoryid,
-                categoryImage
-            });
-        });
-    } catch (error) {
-        console.log("ye hai original error");
-        console.error('Server error:', error);
-        res.status(500).json({ error: 'Internal server error' });
-    }
-});
+//         const sql = 'INSERT INTO category (email, categoryid, categories, special, show_category, category_image, total_price) VALUES (?, ?, ?, ?, ?, ?, ?)';
+//         con.query(sql, [email, categoryid, categories, special, show_category, categoryImage, total_price], (err, result) => {
+//             if (err) {
+//                 console.error('Database error:', err);
+//                 return res.status(500).json({ error: err.message });
+//             }
+//             console.log('Category added successfully:', result);
+//             res.status(201).json({ 
+//                 message: 'Category added successfully', 
+//                 categoryid,
+//                 categoryImage
+//             });
+//         });
+//     } catch (error) {
+//         console.log("ye hai original error");
+//         console.error('Server error:', error);
+//         res.status(500).json({ error: 'Internal server error' });
+//     }
+// });
 
 const fs = require('fs');
 
