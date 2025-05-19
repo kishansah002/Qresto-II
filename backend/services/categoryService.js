@@ -95,8 +95,8 @@ router.post('/', upload.single('category_image'), (req, res) => {
                 categoryImage
             });
         });
-        console.log("ye hai original error");
     } catch (error) {
+        console.log("ye hai original error");
         console.error('Server error:', error);
         res.status(500).json({ error: 'Internal server error' });
     }
