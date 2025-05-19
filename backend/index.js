@@ -1,10 +1,11 @@
+// Required Modules
 const express = require('express');
 const mysql = require('mysql2');
 const bodyParser = require('body-parser');
 const cors = require('cors');
 const con = require('./connection'); // Your database connection
-const categoryService = require('./services/categoryService'); // Import category service
-const feedbackService = require('./services/feedback'); // Import feedback service
+const categoryService = require('./services/categoryService');
+const feedbackService = require('./services/feedback');
 const nodemailer = require('nodemailer');
 const uuid = require('uuid');
 const multer = require('multer');
@@ -14,22 +15,29 @@ const cookieParser = require('cookie-parser');
 const jwt = require('jsonwebtoken');
 const fs = require('fs');
 const menuService = require('./services/menuservice');
+const { createClient } = require('redis'); // Redis client import
+const RedisStore = require('connect-redis').default; // Proper RedisStore import
 const port = process.env.PORT;
 require('dotenv').config();
 const secretKey = process.env.SECRET_KEY;
 const app = express();
-const { createClient } = require('redis');
-const RedisStore = require('connect-redis').default;
 
+// Create Redis Client
+const redisClient = createClient({
+    url: 'redis://localhost:6379', // Redis URL
+    legacyMode: true, // Required for compatibility with older Redis versions
+});
 
+// Connect to Redis
+redisClient.connect()
+    .then(() => console.log('✅ Connected to Redis successfully!'))
+    .catch((err) => console.error('❌ Redis Connection Error:', err));
 
 // Middleware to check JWT token
 const authenticateJWT = (req, res, next) => {
     const authHeader = req.headers.authorization;
-    // console.log('Authorization Header:', authHeader);
     if (authHeader) {
         const token = authHeader.split(' ')[1];
-        // console.log('Received Token is:', token);
         jwt.verify(token, secretKey, (err, user) => {
             if (err) {
                 console.error('Token verification error:', err);
@@ -43,51 +51,57 @@ const authenticateJWT = (req, res, next) => {
         res.status(401).json({ message: 'Unauthorized' });
     }
 };
-const allowedOrigins = [process.env.FRONTEND_URL, 'http://77.37.47.232:4173'];
 
+// CORS Configuration
+const allowedOrigins = [process.env.FRONTEND_URL, 'http://77.37.47.232:4173'];
 app.use(cors({
-  origin: function (origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) {
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'));
-    }
-  },
-  credentials: true,
+    origin: function (origin, callback) {
+        if (!origin || allowedOrigins.includes(origin)) {
+            callback(null, true);
+        } else {
+            callback(new Error('Not allowed by CORS'));
+        }
+    },
+    credentials: true,
 }));
+
 // Serve static files from uploads directory
 app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
-  setHeaders: (res, path) => {
-    if (path.endsWith('.jpg') || path.endsWith('.png') || path.endsWith('.jpeg')) {
-      res.set('Cache-Control', 'public, max-age=86400');
+    setHeaders: (res, path) => {
+        if (path.endsWith('.jpg') || path.endsWith('.png') || path.endsWith('.jpeg')) {
+            res.set('Cache-Control', 'public, max-age=86400');
+        }
     }
-  }
 }));
+
 app.use(bodyParser.json());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 app.use(cookieParser());
 
-// Use category service routes
-app.use('/api/category', categoryService);
-app.use('/api/menu', menuService);
-app.use('/api/feedback', feedbackService);
-redisClient.connect()
-    .then(() => console.log('Connected to Redis successfully!'))
-    .catch(console.error);
-
 // Middleware for session handling
 app.use(session({
-    store: new RedisStore({ client: redisClient }),
+    store: new RedisStore({ client: redisClient }), // Fixed RedisStore usage
     secret: secretKey,
     resave: false,
     saveUninitialized: false,
     cookie: {
-        secure: false,  // true if HTTPS
+        secure: false,  // Set to true if using HTTPS
         maxAge: 1000 * 60 * 60 * 24,  // 1 day
         sameSite: 'lax',
     }
 }));
+
+// Use category service routes
+app.use('/api/category', categoryService);
+app.use('/api/menu', menuService);
+app.use('/api/feedback', feedbackService);
+
+const serverPort = port || 3001;
+app.listen(serverPort, () => {
+    console.log(`🚀 Server running on port ${serverPort}`);
+});
+
 const checkSubscriptionStatus = require('./middleware/checkSubscriptionStatus');
 
 app.use('/api', authenticateJWT);
