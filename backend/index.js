@@ -18,6 +18,10 @@ const port = process.env.PORT;
 require('dotenv').config();
 const secretKey = process.env.SECRET_KEY;
 const app = express();
+const RedisStore = require('connect-redis').default; // ✅ Import RedisStore
+const { createClient } = require('redis');
+
+
 // Middleware to check JWT token
 const authenticateJWT = (req, res, next) => {
     const authHeader = req.headers.authorization;
