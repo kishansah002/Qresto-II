@@ -13,8 +13,7 @@ const storage = multer.diskStorage({
     }
 });
 const upload = multer({
-    storage: categoryStorage,
-    limits: { fileSize: 10 * 1024 * 1024 } // 10MB tak ki limit
+    storage: categoryStorage
 });
 
 // Public API to get categories by verificationToken without authentication
