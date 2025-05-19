@@ -13,7 +13,7 @@ const storage = multer.diskStorage({
     }
 });
 const upload = multer({
-    storage: categoryStorage
+    storage: storage
 });
 
 // Public API to get categories by verificationToken without authentication
