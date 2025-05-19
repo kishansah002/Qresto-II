@@ -18,8 +18,9 @@ const port = process.env.PORT;
 require('dotenv').config();
 const secretKey = process.env.SECRET_KEY;
 const app = express();
-const RedisStore = require('connect-redis').default; // ✅ Import RedisStore
 const { createClient } = require('redis');
+const RedisStore = require('connect-redis').default;
+
 
 
 // Middleware to check JWT token
@@ -71,24 +72,22 @@ app.use(cookieParser());
 app.use('/api/category', categoryService);
 app.use('/api/menu', menuService);
 app.use('/api/feedback', feedbackService);
-const redisClient = redis.createClient({
-    legacyMode: true, // agar redis v4+ use kar rahe ho to ye lagana padta hai for compatibility
-    url: 'redis://localhost:6379'
-  });
-  
-  redisClient.connect().catch(console.error);
-  
-  app.use(session({
+redisClient.connect()
+    .then(() => console.log('Connected to Redis successfully!'))
+    .catch(console.error);
+
+// Middleware for session handling
+app.use(session({
     store: new RedisStore({ client: redisClient }),
     secret: secretKey,
     resave: false,
     saveUninitialized: false,
     cookie: {
-      secure: true,  // production me true karo jab https ho
-      maxAge: 1000 * 60 * 60 * 24,
-      sameSite: 'lax'
+        secure: false,  // true if HTTPS
+        maxAge: 1000 * 60 * 60 * 24,  // 1 day
+        sameSite: 'lax',
     }
-  }));
+}));
 const checkSubscriptionStatus = require('./middleware/checkSubscriptionStatus');
 
 app.use('/api', authenticateJWT);
