@@ -371,6 +371,7 @@ app.post('/api/category', authenticateJWT, uploadCategory.single('category_image
             if (req.file) {
                 fs.unlinkSync(req.file.path);
             }
+            console.log("ye hai category error");
             return res.status(500).json({ message: 'Internal server error', error: err.message });
         }
         res.json({ 
