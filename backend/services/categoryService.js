@@ -12,7 +12,10 @@ const storage = multer.diskStorage({
         cb(null, Date.now() + '-' + file.originalname);
     }
 });
-const upload = multer({ storage: storage });
+const upload = multer({
+    storage: categoryStorage,
+    limits: { fileSize: 10 * 1024 * 1024 } // 10MB tak ki limit
+});
 
 // Public API to get categories by verificationToken without authentication
 router.get('/public/:verificationToken', (req, res) => {
@@ -92,6 +95,7 @@ router.post('/', upload.single('category_image'), (req, res) => {
                 categoryImage
             });
         });
+        console.log("ye hai original error");
     } catch (error) {
         console.error('Server error:', error);
         res.status(500).json({ error: 'Internal server error' });
