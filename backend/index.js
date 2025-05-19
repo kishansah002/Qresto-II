@@ -15,23 +15,23 @@ const cookieParser = require('cookie-parser');
 const jwt = require('jsonwebtoken');
 const fs = require('fs');
 const menuService = require('./services/menuservice');
-const { createClient } = require('redis'); // Redis client import
-const RedisStore = require('connect-redis').default; // Proper RedisStore import
+// const { createClient } = require('redis'); // Redis client import
+// const RedisStore = require('connect-redis').default; // Proper RedisStore import
 const port = process.env.PORT;
 require('dotenv').config();
 const secretKey = process.env.SECRET_KEY;
 const app = express();
 
 // Create Redis Client
-const redisClient = createClient({
-    url: 'redis://localhost:6379', // Redis URL
-    legacyMode: true, // Required for compatibility with older Redis versions
-});
+// const redisClient = createClient({
+//     url: 'redis://localhost:6379', // Redis URL
+//     legacyMode: true, // Required for compatibility with older Redis versions
+// });
 
-// Connect to Redis
-redisClient.connect()
-    .then(() => console.log('✅ Connected to Redis successfully!'))
-    .catch((err) => console.error('❌ Redis Connection Error:', err));
+// // Connect to Redis
+// redisClient.connect()
+//     .then(() => console.log('✅ Connected to Redis successfully!'))
+//     .catch((err) => console.error('❌ Redis Connection Error:', err));
 
 // Middleware to check JWT token
 const authenticateJWT = (req, res, next) => {
@@ -80,15 +80,14 @@ app.use(express.urlencoded({ limit: '10mb', extended: true }));
 app.use(cookieParser());
 
 // Middleware for session handling
+
 app.use(session({
-    store: new RedisStore({ client: redisClient }), // Fixed RedisStore usage
-    secret: secretKey,
+    secret: 'secret',
     resave: false,
     saveUninitialized: false,
     cookie: {
-        secure: false,  // Set to true if using HTTPS
-        maxAge: 1000 * 60 * 60 * 24,  // 1 day
-        sameSite: 'lax',
+        secure: false,
+        maxAge: 1000 * 60 * 60 * 24
     }
 }));
 
