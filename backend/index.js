@@ -96,11 +96,6 @@ app.use('/api/category', categoryService);
 app.use('/api/menu', menuService);
 app.use('/api/feedback', feedbackService);
 
-const serverPort = port || 3001;
-app.listen(serverPort, () => {
-    console.log(`🚀 Server running on port ${serverPort}`);
-});
-
 const checkSubscriptionStatus = require('./middleware/checkSubscriptionStatus');
 
 app.use('/api', authenticateJWT);
