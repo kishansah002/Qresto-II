@@ -128,6 +128,18 @@ const upload = multer({
       else cb(new Error('Only images allowed'));
     }
   });
+
+// Error handling middleware for multer errors
+app.use((err, req, res, next) => {
+    if (err instanceof multer.MulterError) {
+        console.error('Multer error:', err);
+        if (err.code === 'LIMIT_FILE_SIZE') {
+            return res.status(413).json({ message: 'File too large. Max 10MB allowed.' });
+        }
+        return res.status(400).json({ message: 'File upload error.', error: err.message });
+    }
+    next(err);
+});
 con.connect(err => {
     if (err) throw err;
     console.log('Connected to database');
