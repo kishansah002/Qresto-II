@@ -1,8 +1,10 @@
 process.on('uncaughtException', (err) => {
+    console.log("kuch toh hai");
     console.error("💣 UNCAUGHT EXCEPTION:", err);
   });
   
   process.on('unhandledRejection', (reason, promise) => {
+    console.log("kuch toh hai");
     console.error("💥 UNHANDLED PROMISE REJECTION:", reason);
   });
 
