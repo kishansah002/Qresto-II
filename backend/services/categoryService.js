@@ -132,14 +132,13 @@ router.post('/update', upload.single('category_image'), (req, res) => {
                 // Delete old image file if exists
                 if (oldImage) {
                     const oldImagePath = path.join(__dirname, '..', 'uploads', 'categories', oldImage);
-                    fs.unlink(oldImagePath, (unlinkErr) => {
-                        if (unlinkErr) {
-                            console.error('Error deleting old image file:', unlinkErr);
-                            // Not returning error here to avoid failing the whole request
-                        } else {
-                            console.log('Deleted old image file:', oldImagePath);
-                        }
-                    });
+                    try {
+                        fs.unlinkSync(oldImagePath);
+                        console.log('Deleted old image file:', oldImagePath);
+                    } catch (unlinkErr) {
+                        console.error('Error deleting old image file:', unlinkErr);
+                        // Not returning error here to avoid failing the whole request
+                    }
                 }
 
                 // Proceed with update after deleting old image

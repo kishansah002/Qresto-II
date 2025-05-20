@@ -303,9 +303,14 @@ app.get('/api/banners/check', authenticateJWT, async (req, res) => {
         res.status(500).json({ message: 'Internal Server Error' });
     }
 });
-
+app.use((req, res, next) => {
+    req.uploadStart = Date.now(); // Record start time before multer runs
+    console.log("start = "+req.upload);
+    next();
+});
 // Route to handle banner upload
 app.post('/upload-banner', authenticateJWT, upload.single('banner'), async (req, res) => {
+    console.log("end= "+Date.now());
     const email = req.user.email;
     const bannerPath = req.file.path;
 
