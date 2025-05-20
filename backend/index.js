@@ -111,6 +111,11 @@ app.use('/api', authenticateJWT);
 // Apply checkSubscriptionStatus middleware globally after authenticateJWT middleware
 app.use('/api', checkSubscriptionStatus);
 // Configure Multer for file uploads
+app.use((req, res, next) => {
+    req.setTimeout(300000); // 5 mins
+    res.setTimeout(300000);
+    next();
+  });
 const bannerStorage = multer.diskStorage({
     destination: (req, file, cb) => {
         cb(null, 'uploads/banners');

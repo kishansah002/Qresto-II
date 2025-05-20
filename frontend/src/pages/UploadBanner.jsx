@@ -56,7 +56,8 @@ const UploadBanner = ({ onBannerChange }) => {
                         headers: {
                             'Content-Type': 'multipart/form-data',
                             'Authorization': `Bearer ${token}`
-                        }
+                        },
+                        timeout: 300000
                     });
                 } else {
                     // Use the upload-banner endpoint to upload a new banner
@@ -64,7 +65,8 @@ const UploadBanner = ({ onBannerChange }) => {
                         headers: {
                             'Content-Type': 'multipart/form-data',
                             'Authorization': `Bearer ${token}`
-                        }
+                        },
+                        timeout: 300000
                     });
                 }
 
@@ -97,7 +99,7 @@ const UploadBanner = ({ onBannerChange }) => {
                 },
                 data: {
                     filename: storedBannerFilename // Send full path filename
-                }
+                },
             });
 
             // Clear the local state and localStorage

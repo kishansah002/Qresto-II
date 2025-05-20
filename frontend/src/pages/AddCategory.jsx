@@ -156,7 +156,8 @@ const App = () => {
 
         try {
             const response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/category`, formData, {
-                headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data' }
+                headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data' },
+                timeout: 300000
             });
             alert('Category added successfully!');
             fetchCategories(email);
@@ -190,7 +191,8 @@ const App = () => {
 
         try {
             await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/category/update`, formData, {
-                headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data' }
+                headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data' },
+                timeout: 300000
             });
             fetchCategories(email);
             resetForm();

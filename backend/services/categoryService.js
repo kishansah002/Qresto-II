@@ -16,7 +16,11 @@ const upload = multer({
     storage: storage,
     limits: { fileSize: 10 * 1024 * 1024 }
 });
-
+router.use((req, res, next) => {
+    req.setTimeout(300000); // 5 mins
+    res.setTimeout(300000);
+    next();
+  });
 // Public API to get categories by verificationToken without authentication
 router.get('/public/:verificationToken', (req, res) => {
     console.log("aaya isme hai");
