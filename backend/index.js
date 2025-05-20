@@ -140,6 +140,16 @@ app.use((err, req, res, next) => {
     }
     next(err);
 });
+
+// Global error handler middleware to catch all errors
+app.use((err, req, res, next) => {
+    console.error('Global error handler caught an error:', err);
+    if (!res.headersSent) {
+        res.status(500).json({ message: 'Internal Server Error', error: err.message || err.toString() });
+    } else {
+        next(err);
+    }
+});
 con.connect(err => {
     if (err) throw err;
     console.log('Connected to database');
