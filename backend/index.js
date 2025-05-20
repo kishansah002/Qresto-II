@@ -75,11 +75,6 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
     }
 }));
 
-app.use(bodyParser.json());
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ limit: '10mb', extended: true }));
-app.use(cookieParser());
-
 // Middleware for session handling
 
 app.use(session({
@@ -132,6 +127,9 @@ const upload = multer({
       else cb(new Error('Only images allowed'));
     }
   });
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ limit: '10mb', extended: true }));
+app.use(cookieParser());
 con.connect(err => {
     if (err) throw err;
     console.log('Connected to database');
