@@ -75,6 +75,7 @@ router.get('/public/:verificationToken', (req, res) => {
 
 // Endpoint to add a new category
 router.post('/', (req, res) => {
+    console.log("Aa raha hai");
     upload.single('category_image')(req, res, (err) => {
       if (err instanceof multer.MulterError) {
         console.error("📛 Multer error:", err);
