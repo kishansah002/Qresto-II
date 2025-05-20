@@ -95,7 +95,10 @@ app.use(session({
         maxAge: 1000 * 60 * 60 * 24
     }
 }));
-
+app.use((err, req, res, next) => {
+    console.error('Unhandled error:', err);
+    res.status(500).json({ message: 'Unexpected server error' });
+  });
 // Use category service routes
 app.use('/api/category', categoryService);
 app.use('/api/menu', menuService);

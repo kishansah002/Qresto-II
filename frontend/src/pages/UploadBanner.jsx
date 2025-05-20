@@ -24,13 +24,13 @@ const UploadBanner = ({ onBannerChange }) => {
                     setFilename(response.data.path);
 
                     // Save the banner URL and filename to localStorage
-                    localStorage.setItem('bannerUrl', storedBannerUrl);
-                    localStorage.setItem('bannerFilename', response.data.path);
+                    // localStorage.setItem('bannerUrl', storedBannerUrl);
+                    // localStorage.setItem('bannerFilename', response.data.path);
                 } else {
                     setBannerUrl('');
                     setFilename('');
-                    localStorage.removeItem('bannerUrl');
-                    localStorage.removeItem('bannerFilename');
+                    // localStorage.removeItem('bannerUrl');
+                    // localStorage.removeItem('bannerFilename');
                 }
             } catch (error) {
                 console.error('Error fetching banner:', error);
@@ -73,8 +73,8 @@ const UploadBanner = ({ onBannerChange }) => {
                 setFilename(response.data.path); // Store the file path
 
                 // Save the banner URL and filename to localStorage
-                localStorage.setItem('bannerUrl', newBannerUrl);
-                localStorage.setItem('bannerFilename', response.data.path);
+                // localStorage.setItem('bannerUrl', newBannerUrl);
+                // localStorage.setItem('bannerFilename', response.data.path);
                 
                 // Notify parent component of banner change
                 if (onBannerChange) onBannerChange();
@@ -87,7 +87,7 @@ const UploadBanner = ({ onBannerChange }) => {
 
     const handleRemove = async () => {
         const token = localStorage.getItem('token');
-        const storedBannerFilename = localStorage.getItem('bannerFilename');
+        const storedBannerFilename = filename;
         console.log('Removing banner:', storedBannerFilename); // Debugging log
 
         try {
@@ -103,8 +103,8 @@ const UploadBanner = ({ onBannerChange }) => {
             // Clear the local state and localStorage
             setBannerUrl('');
             setFilename('');
-            localStorage.removeItem('bannerUrl');
-            localStorage.removeItem('bannerFilename');
+            // localStorage.removeItem('bannerUrl');
+            // localStorage.removeItem('bannerFilename');
             
             // Notify parent component of banner change
             if (onBannerChange) onBannerChange();
