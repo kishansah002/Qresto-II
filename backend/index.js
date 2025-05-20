@@ -119,26 +119,10 @@ const bannerStorage = multer.diskStorage({
         cb(null, Date.now() + '-' + file.originalname);
     }
 });
-
-const categoryStorage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, 'uploads/categories');
-    },
-    filename: (req, file, cb) => {
-        cb(null, Date.now() + '-' + file.originalname);
-    }
-});
-
 const upload = multer({
     storage: bannerStorage,
     limits: { fileSize: 10 * 1024 * 1024 }
 });
-
-const uploadCategory = multer({
-    storage: categoryStorage,
-    limits: { fileSize: 10 * 1024 * 1024 } // 50MB tak ki limit
-});
-
 con.connect(err => {
     if (err) throw err;
     console.log('Connected to database');
