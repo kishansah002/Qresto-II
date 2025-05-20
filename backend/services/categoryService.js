@@ -78,11 +78,11 @@ router.post('/', (req, res) => {
     console.log("Aa raha hai");
     upload.single('category_image')(req, res, (err) => {
       if (err instanceof multer.MulterError) {
-        console.log(err);
+        console.log("ye hai error "+err);
         console.error("📛 Multer error:", err);
         return res.status(400).json({ error: "Multer error: " + err.message });
       } else if (err) {
-        console.log(err);
+        console.log("ye hai error "+err);
         console.error("📛 Unknown error during upload:", err);
         return res.status(500).json({ error: "Unknown error: " + err.message });
       }else {
