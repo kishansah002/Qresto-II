@@ -10,9 +10,8 @@ const storage = multer.diskStorage({
       cb(null, path.join(__dirname, '..', 'uploads', 'categories'));
     },
     filename: function (req, file, cb) {
-      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-      cb(null, uniqueSuffix + path.extname(file.originalname));
-    }
+        cb(null, Date.now() + '-' + file.originalname);
+      }
   });
   const upload = multer({
     storage,
@@ -74,9 +73,9 @@ router.get('/public/:verificationToken', (req, res) => {
 });
 
 // Endpoint to add a new category
-router.post('/', (req, res) => {
+router.post('/', (req, res, next) => {
     console.log("Aa raha hai");
-    upload.single('category_image')(req, res,(err) => {
+    upload.single('category_image')(req, res, (err) => {
         console.log("📥 Inside multer callback");
       if (err instanceof multer.MulterError) {
         console.log("ye hai error "+err);
