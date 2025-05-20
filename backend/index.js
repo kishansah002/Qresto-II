@@ -67,13 +67,13 @@ app.use(cors({
 }));
 
 // Serve static files from uploads directory
-// app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
-//     setHeaders: (res, path) => {
-//         if (path.endsWith('.jpg') || path.endsWith('.png') || path.endsWith('.jpeg')) {
-//             res.set('Cache-Control', 'public, max-age=86400');
-//         }
-//     }
-// }));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
+    setHeaders: (res, path) => {
+        if (path.endsWith('.jpg') || path.endsWith('.png') || path.endsWith('.jpeg')) {
+            res.set('Cache-Control', 'public, max-age=86400');
+        }
+    }
+}));
 
 app.use(bodyParser.json());
 app.use(express.json({ limit: '10mb' }));
