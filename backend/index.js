@@ -74,9 +74,11 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
         }
     }
 }));
-
+app.use('/api/category', categoryService);
 // Middleware for session handling
-
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ limit: '10mb', extended: true }));
+app.use(cookieParser());
 app.use(session({
     store: new RedisStore({
         client: redisClient,
@@ -95,7 +97,6 @@ app.use((err, req, res, next) => {
     res.status(500).json({ message: 'Unexpected server error' });
   });
 // Use category service routes
-app.use('/api/category', categoryService);
 app.use('/api/menu', menuService);
 app.use('/api/feedback', feedbackService);
 
@@ -127,9 +128,6 @@ const upload = multer({
       else cb(new Error('Only images allowed'));
     }
   });
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ limit: '10mb', extended: true }));
-app.use(cookieParser());
 con.connect(err => {
     if (err) throw err;
     console.log('Connected to database');
