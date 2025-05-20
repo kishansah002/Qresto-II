@@ -74,11 +74,6 @@ const UploadBanner = ({ onBannerChange }) => {
                 setBannerUrl(newBannerUrl); // For preview
                 setFilename(response.data.path); // Store the file path
 
-                // Save the banner URL and filename to localStorage
-                // localStorage.setItem('bannerUrl', newBannerUrl);
-                // localStorage.setItem('bannerFilename', response.data.path);
-                
-                // Notify parent component of banner change
                 if (onBannerChange) onBannerChange();
 
             } catch (error) {

@@ -81,6 +81,9 @@ router.get('/public/:verificationToken', (req, res) => {
 // Endpoint to add a new category
 router.post('/', (req, res, next) => {
   upload.single('category_image')(req, res, function (err) {
+    setTimeout(() => {
+      console.log("⏰ Timeout: Multer callback never hit");
+    }, 5000);
     if (err instanceof multer.MulterError) {
       console.error("🔥 Multer error:", err.message);
       return res.status(400).json({ error: err.message }); // For file size, field count, etc.

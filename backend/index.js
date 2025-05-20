@@ -1,3 +1,11 @@
+process.on('uncaughtException', (err) => {
+    console.error("💣 UNCAUGHT EXCEPTION:", err);
+  });
+  
+  process.on('unhandledRejection', (reason, promise) => {
+    console.error("💥 UNHANDLED PROMISE REJECTION:", reason);
+  });
+
 // Required Modules
 const express = require('express');
 const mysql = require('mysql2');
