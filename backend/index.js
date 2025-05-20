@@ -122,7 +122,7 @@ const bannerStorage = multer.diskStorage({
 const upload = multer({
     storage: bannerStorage,
     limits: { fileSize: 10 * 1024 * 1024 }
-});
+}).single("banner");
 con.connect(err => {
     if (err) throw err;
     console.log('Connected to database');
