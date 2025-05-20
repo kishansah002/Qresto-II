@@ -320,20 +320,7 @@ app.use((req, res, next) => {
     next();
 });
 // Route to handle banner upload
-app.post('/upload-banner', authenticateJWT, (req, res, next) => {
-    console.log("Before multer.single at:", Date.now());
-    upload.single('banner')(req, res, function (err) {
-        if (err) {
-            console.error('Multer error:', err.message);
-            if (err.code === 'LIMIT_FILE_SIZE') {
-                return res.status(413).json({ message: 'File too large. Max 10MB allowed.' });
-            }
-            return res.status(400).json({ message: 'File upload error.', error: err.message });
-        }
-        console.log("After multer.single at:", Date.now());
-        next();
-    });
-}, async (req, res) => {
+app.post('/upload-banner', authenticateJWT, upload.single('banner'), async (req, res) => {
     try {
         console.log("Reached after multer at:", Date.now());
         const email = req.user.email;
