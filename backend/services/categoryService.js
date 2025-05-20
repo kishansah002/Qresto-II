@@ -79,21 +79,31 @@ router.get('/public/:verificationToken', (req, res) => {
 });
 
 // Endpoint to add a new category
-router.post('/', upload.single('category_image'), (req, res) => {
+router.post('/', (req, res, next) => {
+  upload.single('category_image')(req, res, function (err) {
+    if (err instanceof multer.MulterError) {
+      console.error("🔥 Multer error:", err.message);
+      return res.status(400).json({ error: err.message }); // For file size, field count, etc.
+    } else if (err) {
+      console.error("🔥 Unknown error in Multer:", err.message);
+      return res.status(500).json({ error: 'File upload failed' });
+    }
+
     console.log("📥 Inside multer callback");
     console.log("🛠 req.file:", req.file);
     console.log("🛠 req.body:", req.body);
+
     try {
       let { email, categoryid, categories, special, show_category = 0, total_price } = req.body;
       special = parseInt(special) || 0;
       show_category = parseInt(show_category) || 0;
       total_price = parseFloat(total_price) || 0;
       const categoryImage = req.file ? req.file.filename : null;
-  
+
       console.log("📦 Request Data:", {
         email, categoryid, categories, special, show_category, total_price, categoryImage
       });
-  
+
       const sql = 'INSERT INTO category (email, categoryid, categories, special, show_category, category_image, total_price) VALUES (?, ?, ?, ?, ?, ?, ?)';
       con.query(sql, [email, categoryid, categories, special, show_category, categoryImage, total_price], (err, result) => {
         if (err) {
@@ -107,12 +117,14 @@ router.post('/', upload.single('category_image'), (req, res) => {
           categoryImage
         });
       });
-  
+
     } catch (e) {
       console.error("💥 Server error after multer:", e);
       res.status(500).json({ error: 'Internal server error' });
     }
   });
+});
+
   
 // Endpoint to update a category
 router.post('/update', (req, res) => {
