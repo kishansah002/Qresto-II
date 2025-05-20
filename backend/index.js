@@ -305,28 +305,38 @@ app.get('/api/banners/check', authenticateJWT, async (req, res) => {
 });
 app.use((req, res, next) => {
     req.uploadStart = Date.now(); // Record start time before multer runs
-    console.log("start = "+req.upload);
+    console.log("start = "+req.uploadStart);
     next();
 });
 // Route to handle banner upload
-app.post('/upload-banner', authenticateJWT, upload.single('banner'), async (req, res) => {
-    console.log("end= "+Date.now());
+app.post('/upload-banner', authenticateJWT, (req, res, next) => {
+    // 👇 Wrap upload.single() to catch multer errors
+    upload.single('banner')(req, res, function (err) {
+        if (err) {
+            console.error('Multer error:', err.message);
+            if (err.code === 'LIMIT_FILE_SIZE') {
+                return res.status(413).json({ message: 'File too large. Max 10MB allowed.' });
+            }
+            return res.status(400).json({ message: 'File upload error.', error: err.message });
+        }
+        next();
+    });
+}, async (req, res) => {
+    console.log("Reached after multer at:", Date.now());
     const email = req.user.email;
-    const bannerPath = req.file.path;
+    const bannerPath = req.file?.path;
+
+    if (!bannerPath) {
+        return res.status(400).json({ message: 'No file uploaded.' });
+    }
 
     try {
-        // Check if user already has a banner
         const [existing] = await con.promise().query('SELECT path FROM banners WHERE email = ?', [email]);
-        
-        if (existing.length > 0) {
-            // Delete existing banner file if it exists
-            if (fs.existsSync(existing[0].path)) {
-                fs.unlinkSync(existing[0].path);
-            }
-            // Update existing record
+
+        if (existing.length > 0 && fs.existsSync(existing[0].path)) {
+            fs.unlinkSync(existing[0].path);
             await con.promise().query('UPDATE banners SET path = ? WHERE email = ?', [bannerPath, email]);
         } else {
-            // Create new record
             await con.promise().query('INSERT INTO banners (email, path) VALUES (?, ?)', [email, bannerPath]);
         }
 
