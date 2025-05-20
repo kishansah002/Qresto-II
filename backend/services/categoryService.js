@@ -83,6 +83,8 @@ router.post('/', (req, res) => {
       } else if (err) {
         console.error("📛 Unknown error during upload:", err);
         return res.status(500).json({ error: "Unknown error: " + err.message });
+      }else {
+        console.log("koi error nahi");
       }
   
       // ✅ Yaha tabhi aayega jab upload successful ho
