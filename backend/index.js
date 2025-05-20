@@ -774,6 +774,10 @@ app.get('/api/user/subscription', authenticateJWT, (req, res) => {
         res.json({ subscriptionEndDate: results[0].enddate });
     });
 });
+app.use((err, req, res, next) => {
+    console.error('🔥 Unhandled error:', err);
+    res.status(500).json({ error: 'Something broke!' });
+  });
 app.listen(port, () => {
     console.log(`Server running on port ${port}`);
 });
