@@ -15,7 +15,7 @@ const storage = multer.diskStorage({
 const upload = multer({
     storage: storage,
     limits: { fileSize: 10 * 1024 * 1024 }
-}).single("category_image");
+});
 
 // Public API to get categories by verificationToken without authentication
 router.get('/public/:verificationToken', (req, res) => {
