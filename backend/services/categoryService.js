@@ -2,8 +2,9 @@ const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const con = require('../connection');
-
+const fs = require('fs');
 const router = express.Router();
+
 const storage = multer.diskStorage({
     destination: function (req, file, cb) {
       cb(null, path.join(__dirname, '..', 'uploads', 'categories'));
@@ -15,8 +16,8 @@ const storage = multer.diskStorage({
   });
   const upload = multer({
     storage,
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
-  }).single('category_image');
+    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  });
 
 router.use((req, res, next) => {
     req.setTimeout(300000); // 5 mins
@@ -74,52 +75,50 @@ router.get('/public/:verificationToken', (req, res) => {
 
 // Endpoint to add a new category
 router.post('/', (req, res) => {
-  upload(req, res, (err) => {
-    if (err instanceof multer.MulterError) {
-      console.error("Multer error:", err);
-      return res.status(400).json({ error: "Multer error: " + err.message });
-    } else if (err) {
-      console.error("Unknown error:", err);
-      return res.status(500).json({ error: "Upload failed: " + err.message });
-    }
-
-    console.log("adding start...."); // ✅ Ab ye print hoga!
-
-    try {
-      let { email, categoryid, categories, special, show_category = 0, total_price } = req.body;
-      special = parseInt(special) || 0;
-      show_category = parseInt(show_category) || 0;
-      total_price = parseFloat(total_price) || 0;
-
-      const categoryImage = req.file ? req.file.filename : null;
-
-      console.log('Received data:', {
-        email, categoryid, categories, special, show_category, total_price, categoryImage
-      });
-
-      const sql = 'INSERT INTO category (email, categoryid, categories, special, show_category, category_image, total_price) VALUES (?, ?, ?, ?, ?, ?, ?)';
-      con.query(sql, [email, categoryid, categories, special, show_category, categoryImage, total_price], (err, result) => {
-        if (err) {
-          console.error('Database error:', err);
-          return res.status(500).json({ error: err.message });
-        }
-        console.log('Category added successfully:', result);
-        res.status(201).json({
-          message: 'Category added successfully',
-          categoryid,
-          categoryImage
-        });
-      });
-    } catch (error) {
-      console.error('Server error:', error);
-      res.status(500).json({ error: 'Internal server error' });
-    }
-  });
-});
+    upload.single('category_image')(req, res, (err) => {
+      if (err instanceof multer.MulterError) {
+        console.error("📛 Multer error:", err);
+        return res.status(400).json({ error: "Multer error: " + err.message });
+      } else if (err) {
+        console.error("📛 Unknown error during upload:", err);
+        return res.status(500).json({ error: "Unknown error: " + err.message });
+      }
   
-
-const fs = require('fs');
-
+      // ✅ Yaha tabhi aayega jab upload successful ho
+      console.log("✅ adding start....");
+  
+      try {
+        let { email, categoryid, categories, special, show_category = 0, total_price } = req.body;
+        special = parseInt(special) || 0;
+        show_category = parseInt(show_category) || 0;
+        total_price = parseFloat(total_price) || 0;
+        const categoryImage = req.file ? req.file.filename : null;
+  
+        console.log("📦 Request Data:", {
+          email, categoryid, categories, special, show_category, total_price, categoryImage
+        });
+  
+        const sql = 'INSERT INTO category (email, categoryid, categories, special, show_category, category_image, total_price) VALUES (?, ?, ?, ?, ?, ?, ?)';
+        con.query(sql, [email, categoryid, categories, special, show_category, categoryImage, total_price], (err, result) => {
+          if (err) {
+            console.error("🧨 DB Error:", err);
+            return res.status(500).json({ error: err.message });
+          }
+          console.log("✅ Category inserted:", result);
+          return res.status(201).json({
+            message: 'Category added successfully',
+            categoryid,
+            categoryImage
+          });
+        });
+  
+      } catch (e) {
+        console.error("💥 Server error after multer:", e);
+        res.status(500).json({ error: 'Internal server error' });
+      }
+    });
+  });
+  
 // Endpoint to update a category
 router.post('/update', (req, res) => {
     upload.single('category_image')(req, res, (err) => {
