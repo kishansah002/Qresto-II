@@ -122,7 +122,7 @@ const bannerStorage = multer.diskStorage({
 });
 const upload = multer({
     storage: bannerStorage,
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
+    limits: { fileSize: 10 * 1024 * 1024 }, // 10MB increased limit
     fileFilter: (req, file, cb) => {
       if (file.mimetype.startsWith('image/')) cb(null, true);
       else cb(new Error('Only images allowed'));
@@ -299,7 +299,7 @@ app.use((req, res, next) => {
 });
 // Route to handle banner upload
 app.post('/upload-banner', authenticateJWT, (req, res, next) => {
-    // 👇 Wrap upload.single() to catch multer errors
+    console.log("Before multer.single at:", Date.now());
     upload.single('banner')(req, res, function (err) {
         if (err) {
             console.error('Multer error:', err.message);
@@ -308,22 +308,30 @@ app.post('/upload-banner', authenticateJWT, (req, res, next) => {
             }
             return res.status(400).json({ message: 'File upload error.', error: err.message });
         }
+        console.log("After multer.single at:", Date.now());
         next();
     });
 }, async (req, res) => {
-    console.log("Reached after multer at:", Date.now());
-    const email = req.user.email;
-    const bannerPath = req.file?.path;
-
-    if (!bannerPath) {
-        return res.status(400).json({ message: 'No file uploaded.' });
-    }
-
     try {
+        console.log("Reached after multer at:", Date.now());
+        const email = req.user.email;
+        const bannerPath = req.file?.path;
+
+        if (!bannerPath) {
+            return res.status(400).json({ message: 'No file uploaded.' });
+        }
+
         const [existing] = await con.promise().query('SELECT path FROM banners WHERE email = ?', [email]);
 
-        if (existing.length > 0 && fs.existsSync(existing[0].path)) {
-            fs.unlinkSync(existing[0].path);
+        if (existing.length > 0) {
+            try {
+                if (fs.existsSync(existing[0].path)) {
+                    fs.unlinkSync(existing[0].path);
+                    console.log('Deleted old banner file:', existing[0].path);
+                }
+            } catch (unlinkErr) {
+                console.error('Error deleting old banner file:', unlinkErr);
+            }
             await con.promise().query('UPDATE banners SET path = ? WHERE email = ?', [bannerPath, email]);
         } else {
             await con.promise().query('INSERT INTO banners (email, path) VALUES (?, ?)', [email, bannerPath]);
@@ -777,6 +785,7 @@ app.get('/api/user/subscription', authenticateJWT, (req, res) => {
 app.use((err, req, res, next) => {
     console.error('🔥 Unhandled error:', err);
     res.status(500).json({ error: 'Something broke!' });
+    
   });
 app.listen(port, () => {
     console.log(`Server running on port ${port}`);
