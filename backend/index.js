@@ -88,6 +88,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 app.use(cookieParser());
+//server
 app.use(session({
     store: new RedisStore({
         client: redisClient,
@@ -101,6 +102,16 @@ app.use(session({
         maxAge: 1000 * 60 * 60 * 24
     }
 }));
+//local
+// app.use(session({
+//     secret: 'secret',
+//     resave: false,
+//     saveUninitialized: false,
+//     cookie: {
+//         secure: false,
+//         maxAge: 1000 * 60 * 60 * 24
+//     }
+// }));
 app.use((err, req, res, next) => {
     console.error('Unhandled error:', err);
     res.status(500).json({ message: 'Unexpected server error' });
@@ -186,7 +197,7 @@ app.post('/signup', async (req, res) => {
     try {
         await con.promise().query(sql, [email, cafename, phone_number, address, password, verificationToken, signupDate, startDate, endDate, activeStatus]);
 
-        res.json({ message: 'User registered. Please verify your email.' });
+        res.json({ message: 'Registration successful! Please check your email to verify your account before logging in.' });
 
         const emailService = require('./services/emailService');
         const emailResult = await emailService.sendVerificationEmail(email, verificationToken);

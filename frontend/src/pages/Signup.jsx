@@ -24,7 +24,7 @@ function Signup() {
         try {
             const res = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/signup`, user);
             setMessage(res.data.message); // Set the message
-            if (res.data.message === 'User registered. Please verify your email.') {
+            if (res.data.message === 'Registration successful! Please check your email to verify your account before logging in.') {
                 // navigate('/login');
             }
         } catch (err) {

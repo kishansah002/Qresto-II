@@ -122,7 +122,7 @@ const Navbar = () => {
                         </svg>
                         Home
                     </li>
-                    <li
+                    {/* <li
                         onClick={() => handleNavigation('/upload-banner')}
                         className={isActive('/upload-banner') ? 'active' : ''}
                         style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}
@@ -144,7 +144,7 @@ const Navbar = () => {
                             <line x1="2" y1="17" x2="22" y2="17" />
                         </svg>
                         Upload Banner
-                    </li>
+                    </li> */}
                     <li
                         onClick={() => handleNavigation('/add-categories')}
                         className={isActive('/add-categories') ? 'active' : ''}

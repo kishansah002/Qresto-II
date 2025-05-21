@@ -9,7 +9,7 @@ import '../css/MenuPage.css';
 
 
 const API_BASE_URL = 'http://77.37.47.232:4173';
-// const API_BASE_URL = 'http://localhost:5173/';
+// const API_BASE_URL = 'http://localhost:5173';
 
 const GenerateQr = () => {
   const { verificationToken } = useParams();

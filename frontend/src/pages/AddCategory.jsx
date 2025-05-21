@@ -132,9 +132,14 @@ const App = () => {
         }
     };
 
-    const handleImageUpload = (e) => {
+const handleImageUpload = (e) => {
         const file = e.target.files[0];
         if (file) {
+            if (file.size > 3 * 1024 * 1024) { // 2MB size limit
+                setModalMessage('Size limit exceeded: Please select an image smaller than 3MB.');
+                setShowModal(true);
+                return;
+            }
             setCategoryImage(file);
             setImagePreview(URL.createObjectURL(file));
         }
