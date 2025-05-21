@@ -204,11 +204,11 @@
 }
 
 /* Active/Selected Item */
-.menu-page .menu-item.selected {
-  background: linear-gradient(145deg, #007BFF, #0056b3);
-  color: #fff;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-}
+/* .menu-page .menu-item.selected {
+  /* background: linear-gradient(145deg, #007BFF, #0056b3); */
+  /* color: #fff; */
+  /* box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); */
+/* }  */
 
 /* Item Name Styling */
 .menu-page .item-name {
