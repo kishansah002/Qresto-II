@@ -31,7 +31,14 @@ const port = process.env.PORT;
 require('dotenv').config();
 const secretKey = process.env.SECRET_KEY;
 const app = express();
-
+const sslOptions = {
+    key: fs.readFileSync('/etc/letsencrypt/live/app.qresto.in/privkey.pem'),
+    cert: fs.readFileSync('/etc/letsencrypt/live/app.qresto.in/fullchain.pem')
+  };
+  
+  https.createServer(sslOptions, app).listen(3000, () => {
+    console.log('Backend HTTPS server running on port 3000');
+  });
 const redisClient = createClient({
     url: 'redis://localhost:6379', // Redis URL
 });
