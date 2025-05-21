@@ -64,7 +64,7 @@ const authenticateJWT = (req, res, next) => {
 };
 
 // CORS Configuration
-const allowedOrigins = [process.env.FRONTEND_URL, 'http://77.37.47.232:4173'];
+const allowedOrigins = [process.env.FRONTEND_URL];
 app.use(cors({
     origin: function (origin, callback) {
         if (!origin || allowedOrigins.includes(origin)) {
