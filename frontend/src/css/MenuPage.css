@@ -258,9 +258,9 @@
 }
 
 /* Subtle Border on Active */
-.menu-page .menu-item.selected {
+/* .menu-page .menu-item.selected {
   border: 1px solid #0056b3;
-}
+} */
 
 /* Smooth Transition for Visuals */
 .menu-page .menu-item,
