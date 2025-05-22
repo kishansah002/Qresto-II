@@ -123,9 +123,25 @@ const Profile = () => {
                         
                         <div className="profile-content">
                             <div className="profile-banner">
-                                <div className="banner-circle" style={{display: 'flex', justifyContent: 'center', alignItems: 'center', color: 'white', fontSize: '1.2em', fontWeight: 'bold'}}>
-                                    {userData.cafename || 'No Cafe Name'}
-                                </div>
+                            {userData.banner ? (
+                                    <img 
+                                        src={`${import.meta.env.VITE_BACKEND_URL}/${userData.banner}`} 
+                                        alt="Profile Banner" 
+                                        className="banner-circle"
+                                        onError={(e) => {
+                                            e.target.style.display = 'none';
+                                        }}
+                                    />
+                                ) : (
+                                    <>
+                                        <div className="banner-circle placeholder-banner">
+                                            No Banner
+                                            <Link to="/upload-banner" className="upload-link">
+                                                Upload Banner
+                                            </Link>
+                                        </div>
+                                    </>
+                                )}
                             </div>
                             <div className="profile-details">
                                 <div className="profile-field">
