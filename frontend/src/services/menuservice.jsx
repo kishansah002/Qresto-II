@@ -4,12 +4,12 @@ import axios from "axios";
 // const API_BASE_URL = 'http://localhost:3000';
 const API_BASE_URL = 'https://server.qresto.in';
 
-const getCategoriesPublic = (verificationToken) => {
-  return axios.get(`${API_BASE_URL}/api/category/public/${verificationToken}`);
+const getCategoriesPublic = (email) => {
+  return axios.get(`${API_BASE_URL}/api/category/public/${email}`);
 };
 
-const getMenuItemsPublic = (verificationToken, categoryId) => {
-  return axios.get(`${API_BASE_URL}/api/menu/public/${verificationToken}/${categoryId}`);
+const getMenuItemsPublic = (email, categoryId) => {
+  return axios.get(`${API_BASE_URL}/api/menu/public/${email}/${categoryId}`);
 };
 
 // New API call to update category positions

@@ -36,8 +36,8 @@ const App = () => {
           <Route path="/add-menu" element={<PrivateRoute><AddMenu /></PrivateRoute>} />
           <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
           <Route path="/feedback" element={<PrivateRoute><Feedback /></PrivateRoute>} />
-          <Route path="/generate-qr/:verificationToken" element={<PrivateRoute><GenerateQr /></PrivateRoute>} />
-          <Route path="/menu/:verificationToken" element={<MenuPage />} />
+          <Route path="/generate-qr/:email" element={<PrivateRoute><GenerateQr /></PrivateRoute>} />
+          <Route path="/menu/:email" element={<MenuPage />} />
         </Routes>
       </Router>
       <ToastContainer />

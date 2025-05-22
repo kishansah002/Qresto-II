@@ -30,14 +30,14 @@ router.use((req, res, next) => {
     next();
   });
 // Public API to get categories by verificationToken without authentication
-router.get('/public/:verificationToken', (req, res) => {
+router.get('/public/:email', (req, res) => {
     console.log("aaya isme hai");
-    const verificationToken = req.params.verificationToken;
+    const email = req.params.email;
     // Query to find user email and cafeName by verificationToken
-    const userSql = 'SELECT email, cafeName FROM users WHERE verificationToken = ? AND isVerified = 1';
-    con.query(userSql, [verificationToken], (userErr, userResult) => {
+    const userSql = 'SELECT cafeName FROM users WHERE email = ? AND isVerified = 1';
+    con.query(userSql, [email], (userErr, userResult) => {
         if (userErr) {
-            console.error('Error fetching user by verificationToken:', userErr);
+            console.error('Error fetching user by email:', userErr);
             return res.status(500).json({ error: 'Internal server error' });
         }
         if (userResult.length === 0) {
@@ -45,7 +45,6 @@ router.get('/public/:verificationToken', (req, res) => {
             return res.json([]);
         }
 
-        const email = userResult[0].email;
         const cafeName = userResult[0].cafeName || '';
 
         // Query categories by user email ordered by position

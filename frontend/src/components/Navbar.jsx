@@ -55,21 +55,22 @@ const Navbar = () => {
                 setIsNavVisible(false);
                 return;
             }
-            const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/profile/token`, {
+            const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/profile`, {
                 headers: {
                     'Authorization': `Bearer ${token}`,
                 },
             });
             if (!response.ok) {
-                throw new Error('Failed to fetch verification token');
+                throw new Error('Failed to fetch profile');
             }
             const data = await response.json();
-            const verificationToken = data.verificationToken;
-            navigate(`/generate-qr/${verificationToken}`);
+            const email = data.email;
+            
+            navigate(`/generate-qr/${email}`);
             setIsNavVisible(false);
         } catch (error) {
             console.error(error);
-            alert('Error fetching verification token. Please try again.');
+            alert('Error fetching profile. Please try again.');
         }
     };
 

@@ -7,7 +7,7 @@ const secretKey = process.env.SECRET_KEY;
 
 // Middleware to check JWT token
 const authenticateJWT = (req, res, next) => {
-    console.log('Secret Key:', secretKey);
+    // console.log('Secret Key:', secretKey);
     const authHeader = req.headers.authorization;
     if (authHeader) {
         const token = authHeader.split(' ')[1];
@@ -27,23 +27,10 @@ const authenticateJWT = (req, res, next) => {
 };
 
 // Public API to get menu items by verificationToken and categoryId without authentication
-router.get('/public/:verificationToken/:categoryId', (req, res) => {
-    const { verificationToken, categoryId } = req.params;
-    console.log(verificationToken);
+router.get('/public/:email/:categoryId', (req, res) => {
+    const { email, categoryId } = req.params;
+    console.log(email);
     console.log(categoryId);
-    // Query to find user email by verificationToken
-    const userSql = 'SELECT email FROM users WHERE verificationToken = ? AND isVerified = 1';
-    con.query(userSql, [verificationToken], (userErr, userResult) => {
-        if (userErr) {
-            console.error('Error fetching user by verificationToken:', userErr);
-            return res.status(500).json({ error: 'Internal server error' });
-        }
-        if (userResult.length === 0) {
-            // Return empty array instead of 404 to avoid frontend errors
-            return res.json([]);
-        }
-
-        const email = userResult[0].email;
 
 // Query menu items by user email and categoryId ordered by position
 const menuSql = 'SELECT menuid, name, price, half_price FROM menu WHERE email = ? AND categoryid = ? AND show_item = 1 ORDER BY position ASC';
@@ -55,7 +42,6 @@ con.query(menuSql, [email, categoryId], (menuErr, menuResult) => {
     res.json(menuResult);
 });
     });
-});
 
 // Add a menu item
 router.post('/', authenticateJWT, (req, res) => {

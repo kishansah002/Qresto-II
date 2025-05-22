@@ -12,10 +12,10 @@ const API_BASE_URL = 'https://app.qresto.in';
 // const API_BASE_URL = 'http://localhost:5173';
 
 const GenerateQr = () => {
-  const { verificationToken } = useParams();
+  const { email } = useParams();
   const [showMenuPopup, setShowMenuPopup] = useState(false);
 
-  const qrValue = `${API_BASE_URL}/menu/${verificationToken}`;
+  const qrValue = `${API_BASE_URL}/menu/${email}`;
 
   const downloadQRCode = () => {
     const svg = document.getElementById('qrCodeCanvas');
@@ -165,7 +165,7 @@ const GenerateQr = () => {
 
 
 
-  if (!verificationToken) {
+  if (!email) {
     return (
       <section id="generate-qr-section" className="generate-qr-container">
         <Navbar />
@@ -175,7 +175,7 @@ const GenerateQr = () => {
             <h1>Generate Your QR Code</h1>
           </div>
           <div className="generateqr-content" style={{ textAlign: 'center' }}>
-            <p>Verification token not found in URL.</p>
+            <p>Email not found in URL.</p>
           </div>
         </div>
       </section>
@@ -225,7 +225,7 @@ const GenerateQr = () => {
             <div className="modal-overlay" onClick={() => setShowMenuPopup(false)}>
               <div className="modal-content" onClick={(e) => e.stopPropagation()}>
                 <button onClick={() => setShowMenuPopup(false)} className="close-button">X</button>
-                <MenuPage verificationToken={verificationToken} />
+                <MenuPage email={email} />
               </div>
             </div>
           )}

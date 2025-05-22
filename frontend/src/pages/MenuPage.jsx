@@ -4,7 +4,7 @@ import menuservice from '../services/menuservice';
 import '../css/MenuPage.css';
 
 const MenuPage = () => {
-  const { verificationToken } = useParams();
+  const { email } = useParams();
   const [categories, setCategories] = useState([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
   const [menuItems, setMenuItems] = useState([]);
@@ -12,18 +12,18 @@ const MenuPage = () => {
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [loadingMenu, setLoadingMenu] = useState(false);
   const [error, setError] = useState(null);
-
+  console.log(email);
   // Fetch categories on mount
   useEffect(() => {
     const fetchCategories = async () => {
       setLoadingCategories(true);
       setError(null);
       try {
-        const res = await menuservice.getCategoriesPublic(verificationToken);
+        const res = await menuservice.getCategoriesPublic(email);
         console.log('Categories API response:', res.data);
         if (!res.data || res.data.length === 0) {
-          console.log("yeh hai dushman :" + verificationToken);// 
-          setError('Invalid verification token or no categories found.');
+          // console.log("yeh hai dushman :" + email);// 
+          setError('Invalid email or no categories found.');
           setCategories([]);
           setCafeName('');
           setLoadingCategories(false);
@@ -42,7 +42,7 @@ const MenuPage = () => {
       }
     };
     fetchCategories();
-  }, [verificationToken]);
+  }, [email]);
 
   // Fetch menu items when selectedCategoryId changes
   useEffect(() => {
@@ -54,7 +54,7 @@ const MenuPage = () => {
       setLoadingMenu(true);
       setError(null);
       try {
-        const res = await menuservice.getMenuItemsPublic(verificationToken, selectedCategoryId);
+        const res = await menuservice.getMenuItemsPublic(email, selectedCategoryId);
         setMenuItems(res.data || []);
       } catch (err) {
         setError('Failed to load menu items.');
@@ -64,7 +64,7 @@ const MenuPage = () => {
       }
     };
     fetchMenuItems();
-  }, [selectedCategoryId, verificationToken]);
+  }, [selectedCategoryId, email]);
 
   if (loadingCategories) {
     return <div className="loading">Loading categories...</div>;
