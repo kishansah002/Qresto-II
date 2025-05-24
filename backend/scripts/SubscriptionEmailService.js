@@ -67,10 +67,10 @@ class SubscriptionEmailService {
       const today = new Date().toISOString().split('T')[0];
 
       // 1 day before today (i.e. yesterday)
-      const oneDayBefore = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      const oneDayBefore = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0];
       
       // 2 days before today (day before yesterday)
-      const twoDaysBefore = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      const twoDaysBefore = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
       
 
       console.log('📅 Dates:', { today, oneDayBefore, twoDaysBefore });
