@@ -22,7 +22,7 @@ const checkSubscriptionStatus = async (req, res, next) => {
         const enddate = new Date(userData[0].enddate);
 
         // Calculate correct active status
-        let calculatedStatus = (today >= startdate && today < enddate) ? 1 : 0;
+        let calculatedStatus = (today < enddate) ? 1 : 0;
 
         // Log current and calculated active status
         console.log(`Current active_status in DB: ${userData[0].active_status}, Calculated active_status: ${calculatedStatus}`);
