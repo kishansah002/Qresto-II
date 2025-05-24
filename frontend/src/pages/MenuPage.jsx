@@ -86,7 +86,13 @@ const MenuPage = () => {
             <div
               key={category.categoryid}
               className={`category-item ${selectedCategoryId === category.categoryid ? 'selected' : ''}`}
-              onClick={() => setSelectedCategoryId(category.categoryid)}
+              onClick={() => {
+                if (selectedCategoryId === category.categoryid) {
+                  setSelectedCategoryId(null);
+                } else {
+                  setSelectedCategoryId(category.categoryid);
+                }
+              }}
             >
             {category.category_image ? (
               <img

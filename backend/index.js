@@ -182,7 +182,7 @@ app.use((err, req, res, next) => {
         next(err);
     }
 });
-con.connect(err => {
+con.getConnection(err => {
     if (err) throw err;
     console.log('Connected to database');
 });
