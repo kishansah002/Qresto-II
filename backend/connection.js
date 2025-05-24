@@ -1,10 +1,10 @@
 const mysql = require('mysql2');
 require('dotenv').config();
 
-console.log('HOST:', process.env.HOST);
-console.log('USERNAME:', process.env.DB_USER);
-console.log('PASSWORD:', process.env.PASSWORD);
-console.log('DATABASE:', process.env.DATABASE);
+// console.log('HOST:', process.env.HOST);
+// console.log('USERNAME:', process.env.DB_USER);
+// console.log('PASSWORD:', process.env.PASSWORD);
+// console.log('DATABASE:', process.env.DATABASE);
 
 // Create a MySQL connection pool
 const pool = mysql.createPool({
