@@ -76,17 +76,17 @@ class SubscriptionEmailService {
       console.log('📅 Dates:', { today, oneDayBefore, twoDaysBefore });
 
       const [twoDaysData] = await con.promise().query(`
-        SELECT email FROM users WHERE enddate = ? AND active_status = 1
+        SELECT email FROM users WHERE DATE(enddate) = ? AND active_status = 1
       `, [twoDaysBefore]);
       console.log('👥 twoDaysData:', twoDaysData);
 
       const [oneDayData] = await con.promise().query(`
-        SELECT email FROM users WHERE enddate = ? AND active_status = 1
+        SELECT email FROM users WHERE DATE(enddate) = ? AND active_status = 1
       `, [oneDayBefore]);
       console.log('👥 oneDayData:', oneDayData);
 
       const [expiredData] = await con.promise().query(`
-        SELECT email FROM users WHERE enddate <= ? AND active_status = 0
+        SELECT email FROM users WHERE DATE(enddate) <= ? AND active_status = 0
       `, [today]);
       console.log('👥 expiredData:', expiredData);
 
