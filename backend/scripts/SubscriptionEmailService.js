@@ -65,8 +65,13 @@ class SubscriptionEmailService {
       console.log('🔔 Starting subscription email notifications');
 
       const today = new Date().toISOString().split('T')[0];
-      const oneDayBefore = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-      const twoDaysBefore = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+
+      // 1 day before today (i.e. yesterday)
+      const oneDayBefore = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      
+      // 2 days before today (day before yesterday)
+      const twoDaysBefore = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      
 
       console.log('📅 Dates:', { today, oneDayBefore, twoDaysBefore });
 
@@ -81,7 +86,7 @@ class SubscriptionEmailService {
       console.log('👥 oneDayData:', oneDayData);
 
       const [expiredData] = await con.promise().query(`
-        SELECT email FROM users WHERE enddate = ? AND active_status = 0
+        SELECT email FROM users WHERE enddate <= ? AND active_status = 0
       `, [today]);
       console.log('👥 expiredData:', expiredData);
 
