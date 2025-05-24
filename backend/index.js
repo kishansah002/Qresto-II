@@ -200,7 +200,7 @@ app.post('/signup', async (req, res) => {
     const verificationToken = uuid.v4();
     const signupDate = new Date();
     const startDate = signupDate;
-    const endDate = new Date(startDate.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days later
+    const endDate = new Date(startDate.getTime() + 60 * 24 * 60 * 60 * 1000); // 30 days later
     const activeStatus = 1;
     console.log(verificationToken);
     const sql = 'INSERT INTO users (email, cafename, phone_number, address, password, verificationToken, signupdate, startdate, enddate, active_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
