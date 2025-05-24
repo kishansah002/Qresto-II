@@ -51,6 +51,7 @@ class SubscriptionEmailService {
       await this.transporter.sendMail(mailOptions);
       console.log(`📧 Bulk email sent to ${emails.length} recipients`);
     } catch (error) {
+      console.log("error aa raha hai");
       console.error(`❌ Error sending bulk email:`, error.message);
     }
   }
