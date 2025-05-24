@@ -16,19 +16,24 @@ class SubscriptionEmailService {
         user: 'qresto00@gmail.com',
         pass: process.env.EMAIL_PASS,
       },
-      pool: true,               // Connection pooling
-      maxConnections: 5,        // Max 5 simultaneous connections
-      maxMessages: 100,         // Max 100 messages per connection
+      pool: true,
+      maxConnections: 5,
+      maxMessages: 100,
     });
   }
 
   // Bulk email sending function
   async sendBulkEmails(emails, subject, message) {
-    if (emails.length === 0) return;
+    console.log(`🚀 Preparing to send bulk email. Recipients count: ${emails.length}`);
+
+    if (emails.length === 0) {
+      console.log('⚠️ No recipients found. Skipping email send.');
+      return;
+    }
 
     const mailOptions = {
       from: 'qresto00@gmail.com',
-      to: emails.join(', '),    // Multiple recipients in one go
+      to: emails.join(', '),
       subject,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -51,7 +56,6 @@ class SubscriptionEmailService {
       await this.transporter.sendMail(mailOptions);
       console.log(`📧 Bulk email sent to ${emails.length} recipients`);
     } catch (error) {
-      console.log("error aa raha hai");
       console.error(`❌ Error sending bulk email:`, error.message);
     }
   }
@@ -64,18 +68,22 @@ class SubscriptionEmailService {
       const oneDayBefore = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0];
       const twoDaysBefore = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
-      // Fetch user emails in batches
+      console.log('📅 Dates:', { today, oneDayBefore, twoDaysBefore });
+
       const [twoDaysData] = await con.promise().query(`
         SELECT email FROM users WHERE enddate = ? AND active_status = 1
       `, [twoDaysBefore]);
+      console.log('👥 twoDaysData:', twoDaysData);
 
       const [oneDayData] = await con.promise().query(`
         SELECT email FROM users WHERE enddate = ? AND active_status = 1
       `, [oneDayBefore]);
+      console.log('👥 oneDayData:', oneDayData);
 
       const [expiredData] = await con.promise().query(`
         SELECT email FROM users WHERE enddate = ? AND active_status = 0
       `, [today]);
+      console.log('👥 expiredData:', expiredData);
 
       // Send emails in batches
       await Promise.all([
