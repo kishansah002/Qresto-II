@@ -21,14 +21,14 @@ const NewMenuTheme = ({ email }) => {
           });
           const bannerData = await bannerRes.json();
           if (bannerData.exists) {
-            setBannerImage(`${import.meta.env.VITE_BACKEND_URL}/${bannerData.path}`);
+            setBannerImage(`${import.meta.env.VITE_BACKEND_URL}/${bannerData.path}?t=${Date.now()}`);
           }
         } else {
           // Fetch banner publicly without token
           const bannerRes = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/banners/public/${email}`);
           const bannerData = await bannerRes.json();
           if (bannerData.exists) {
-            setBannerImage(`${import.meta.env.VITE_BACKEND_URL}/${bannerData.path}`);
+            setBannerImage(`${import.meta.env.VITE_BACKEND_URL}/${bannerData.path}?t=${Date.now()}`);
           }
         }
         const res = await menuservice.getCategoriesPublic(email);
