@@ -48,11 +48,11 @@
     transition: transform 0.3s ease;
 }
 
-.banner-preview img:hover {
+.banner-preview-banner img:hover {
     transform: scale(1.05);
 }
 
-.banner-preview p {
+.banner-preview-banner p {
     color: #bbb;
     font-size: 1.1rem;
     margin: 0 auto;
