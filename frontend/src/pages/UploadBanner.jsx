@@ -120,7 +120,7 @@ const UploadBanner = ({ onBannerChange }) => {
             <Username />
             <div className="upload-banner-container">
                 <h2>Upload Banner</h2>
-                <div className="banner-preview">
+                <div className="banner-preview-benner">
                     {bannerUrl ? (
                         <img src={bannerUrl} alt="Banner" className="banner-image" />
                     ) : (
