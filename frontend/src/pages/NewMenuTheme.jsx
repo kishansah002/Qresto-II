@@ -15,22 +15,24 @@ const NewMenuTheme = ({ email }) => {
     const fetchBannerAndCategories = async () => {
       try {
         const token = localStorage.getItem('token');
-        if (token) {
-          const bannerRes = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/banners/check`, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          const bannerData = await bannerRes.json();
-          if (bannerData.exists) {
-            setBannerImage(`${import.meta.env.VITE_BACKEND_URL}/${bannerData.path}?t=${Date.now()}`);
-          }
-        } else {
+        // if (token) {
+        //   const bannerRes = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/banners/check`, {
+        //     headers: { Authorization: `Bearer ${token}` },
+        //   });
+        //   const bannerData = await bannerRes.json();
+        //   if (bannerData.exists) {
+        //     setBannerImage(`${import.meta.env.VITE_BACKEND_URL}/${bannerData.path}?t=${Date.now()}`);
+        //     console.log(bannerData.path);
+        //   }
+        // } else {
           // Fetch banner publicly without token
           const bannerRes = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/banners/public/${email}`);
           const bannerData = await bannerRes.json();
           if (bannerData.exists) {
+            console.log(bannerData.path);
             setBannerImage(`${import.meta.env.VITE_BACKEND_URL}/${bannerData.path}?t=${Date.now()}`);
           }
-        }
+        // }
         const res = await menuservice.getCategoriesPublic(email);
         if (!res.data || res.data.length === 0) {
           setError('Invalid email or no categories found.');
