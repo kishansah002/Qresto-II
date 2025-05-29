@@ -128,6 +128,36 @@ app.use((err, req, res, next) => {
     res.status(500).json({ message: 'Unexpected server error' });
   });
 // Use category service routes
+app.get('/api/user/theme/public/:email', async (req, res) => {
+    const email = req.params.email;
+    try {
+        const [rows] = await con.promise().query('SELECT theme_id FROM user_theme WHERE email = ?', [email]);
+        if (rows.length === 0) {
+            // If no theme set, default to 1
+            return res.json({ theme_id: 1 });
+        }
+        res.json({ theme_id: rows[0].theme_id });
+    } catch (err) {
+        console.error('Error fetching public user theme:', err);
+        res.status(500).json({ message: 'Internal Server Error' });
+    }
+});
+
+app.get('/api/banners/public/:email', async (req, res) => {
+    const email = req.params.email;
+    try {
+        const [results] = await con.promise().query('SELECT path FROM banners WHERE email = ?', [email]);
+        if (results.length > 0) {
+            res.json({ exists: true, path: results[0].path });
+        } else {
+            res.json({ exists: false });
+        }
+    } catch (err) {
+        console.error('Error fetching public banner:', err);
+        res.status(500).json({ message: 'Internal Server Error' });
+    }
+});
+
 app.use('/api/category', categoryService);
 app.use('/api/menu', menuService);
 app.use('/api/feedback', feedbackService);
@@ -836,6 +866,22 @@ app.get('/api/user/theme', authenticateJWT, async (req, res) => {
         res.json({ theme_id: rows[0].theme_id });
     } catch (err) {
         console.error('Error fetching user theme:', err);
+        res.status(500).json({ message: 'Internal Server Error' });
+    }
+});
+
+// Public API to get theme_id by email without authentication
+app.get('/api/user/theme/public/:email', async (req, res) => {
+    const email = req.params.email;
+    try {
+        const [rows] = await con.promise().query('SELECT theme_id FROM user_theme WHERE email = ?', [email]);
+        if (rows.length === 0) {
+            // If no theme set, default to 1
+            return res.json({ theme_id: 1 });
+        }
+        res.json({ theme_id: rows[0].theme_id });
+    } catch (err) {
+        console.error('Error fetching public user theme:', err);
         res.status(500).json({ message: 'Internal Server Error' });
     }
 });

@@ -23,6 +23,13 @@ const NewMenuTheme = ({ email }) => {
           if (bannerData.exists) {
             setBannerImage(`${import.meta.env.VITE_BACKEND_URL}/${bannerData.path}`);
           }
+        } else {
+          // Fetch banner publicly without token
+          const bannerRes = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/banners/public/${email}`);
+          const bannerData = await bannerRes.json();
+          if (bannerData.exists) {
+            setBannerImage(`${import.meta.env.VITE_BACKEND_URL}/${bannerData.path}`);
+          }
         }
         const res = await menuservice.getCategoriesPublic(email);
         if (!res.data || res.data.length === 0) {

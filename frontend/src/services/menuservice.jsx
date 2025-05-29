@@ -36,6 +36,11 @@ const getUserTheme = (token) => {
   });
 };
 
+// New API call to get user's theme publicly by email
+const getUserThemePublic = (email) => {
+  return axios.get(`${API_BASE_URL}/api/user/theme/public/${email}`);
+};
+
 // New API call to update user's theme
 const updateUserTheme = (themeId, token) => {
   return axios.post(
@@ -51,5 +56,6 @@ export default {
   updateCategoryPositions,
   updateMenuPositions,
   getUserTheme,
+  getUserThemePublic,
   updateUserTheme,
 };
