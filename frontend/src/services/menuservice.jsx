@@ -1,8 +1,7 @@
 import axios from "axios";
 
 // Correct way to access the environment variable
-// const API_BASE_URL = 'http://localhost:3000';
-const API_BASE_URL = 'https://server.qresto.in';
+const API_BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
 const getCategoriesPublic = (email) => {
   return axios.get(`${API_BASE_URL}/api/category/public/${email}`);
@@ -30,9 +29,27 @@ const updateMenuPositions = (positions, token) => {
   );
 };
 
+// New API call to get user's theme
+const getUserTheme = (token) => {
+  return axios.get(`${API_BASE_URL}/api/user/theme`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+};
+
+// New API call to update user's theme
+const updateUserTheme = (themeId, token) => {
+  return axios.post(
+    `${API_BASE_URL}/api/user/theme`,
+    { theme_id: themeId },
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+};
+
 export default {
   getCategoriesPublic,
   getMenuItemsPublic,
   updateCategoryPositions,
   updateMenuPositions,
+  getUserTheme,
+  updateUserTheme,
 };

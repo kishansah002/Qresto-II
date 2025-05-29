@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import QRCode from 'react-qr-code';
 import { useParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
@@ -6,14 +6,45 @@ import Username from '../components/Username';
 import MenuPage from './MenuPage';
 import '../css/generateQr.css';
 import '../css/MenuPage.css';
+import menuservice from '../services/menuservice';
 
-
-const API_BASE_URL = 'https://app.qresto.in';
-// const API_BASE_URL = 'http://localhost:5173';
+const API_BASE_URL = import.meta.env.VITE_FRONTEND_URL;
 
 const GenerateQr = () => {
   const { email } = useParams();
   const [showMenuPopup, setShowMenuPopup] = useState(false);
+  const [themeId, setThemeId] = useState(1);
+
+  useEffect(() => {
+    // Fetch current user theme from backend on component mount
+    const fetchUserTheme = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        if (token) {
+          const response = await menuservice.getUserTheme(token);
+          if (response && response.data && response.data.theme_id) {
+            setThemeId(response.data.theme_id);
+          }
+        }
+      } catch (error) {
+        console.error('Failed to fetch user theme:', error);
+      }
+    };
+    fetchUserTheme();
+  }, []);
+
+  const handleThemeChange = async (event) => {
+    const selectedThemeId = parseInt(event.target.value, 10);
+    setThemeId(selectedThemeId);
+    try {
+      const token = localStorage.getItem('token');
+      if (token) {
+        await menuservice.updateUserTheme(selectedThemeId, token);
+      }
+    } catch (error) {
+      console.error('Failed to update user theme:', error);
+    }
+  };
 
   const qrValue = `${API_BASE_URL}/menu/${email}`;
 
@@ -163,8 +194,6 @@ const GenerateQr = () => {
     }
   };
 
-
-
   if (!email) {
     return (
       <section id="generate-qr-section" className="generate-qr-container">
@@ -191,6 +220,28 @@ const GenerateQr = () => {
           <h1>Generate Your QR Code</h1>
         </div>
         <div className="generateqr-content" style={{ textAlign: 'center' }}>
+          <div style={{ marginBottom: '20px' }}>
+            <label>
+              <input
+                type="radio"
+                name="theme"
+                value="1"
+                checked={themeId === 1}
+                onChange={handleThemeChange}
+              />
+              Theme 1
+            </label>
+            <label style={{ marginLeft: '20px' }}>
+              <input
+                type="radio"
+                name="theme"
+                value="2"
+                checked={themeId === 2}
+                onChange={handleThemeChange}
+              />
+              Theme 2
+            </label>
+          </div>
           <div style={{ position: 'relative', display: 'inline-block' }}>
             <QRCode id="qrCodeCanvas" value={qrValue} size={256} level="H" />
             <div

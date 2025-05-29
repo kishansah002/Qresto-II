@@ -823,6 +823,45 @@ app.get('/api/user/subscription', authenticateJWT, (req, res) => {
         res.json({ subscriptionEndDate: results[0].enddate });
     });
 });
+
+// Get user's theme_id
+app.get('/api/user/theme', authenticateJWT, async (req, res) => {
+    const email = req.user.email;
+    try {
+        const [rows] = await con.promise().query('SELECT theme_id FROM user_theme WHERE email = ?', [email]);
+        if (rows.length === 0) {
+            // If no theme set, default to 1
+            return res.json({ theme_id: 1 });
+        }
+        res.json({ theme_id: rows[0].theme_id });
+    } catch (err) {
+        console.error('Error fetching user theme:', err);
+        res.status(500).json({ message: 'Internal Server Error' });
+    }
+});
+
+// Update or insert user's theme_id
+app.post('/api/user/theme', authenticateJWT, async (req, res) => {
+    const email = req.user.email;
+    const { theme_id } = req.body;
+    if (![1, 2].includes(theme_id)) {
+        return res.status(400).json({ message: 'Invalid theme_id' });
+    }
+    try {
+        const [rows] = await con.promise().query('SELECT * FROM user_theme WHERE email = ?', [email]);
+        if (rows.length === 0) {
+            // Insert new record
+            await con.promise().query('INSERT INTO user_theme (email, theme_id) VALUES (?, ?)', [email, theme_id]);
+        } else {
+            // Update existing record
+            await con.promise().query('UPDATE user_theme SET theme_id = ? WHERE email = ?', [theme_id, email]);
+        }
+        res.json({ message: 'Theme updated successfully' });
+    } catch (err) {
+        console.error('Error updating user theme:', err);
+        res.status(500).json({ message: 'Internal Server Error' });
+    }
+});
 app.use((err, req, res, next) => {
     console.error('🔥 Unhandled error:', err);
     res.status(500).json({ error: 'Something broke!' });
