@@ -31,8 +31,8 @@ router.use((req, res, next) => {
   });
 // Public API to get categories by verificationToken without authentication
 router.get('/public/:email', (req, res) => {
-    console.log("aaya isme hai");
-    const email = req.params.email;
+  const email = req.params.email;
+  console.log("aaya isme hai "+email);
     // Query to find user email and cafeName by verificationToken
     const userSql = 'SELECT cafeName FROM users WHERE email = ? AND isVerified = 1';
     con.query(userSql, [email], (userErr, userResult) => {
