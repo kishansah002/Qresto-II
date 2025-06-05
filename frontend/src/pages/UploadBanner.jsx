@@ -120,9 +120,9 @@ const UploadBanner = ({ onBannerChange }) => {
             <Username />
             <div className="upload-banner-container">
                 <h2>Upload Banner</h2>
-                <div className="banner-preview-banner">
+                <div className="banner-preview">
                     {bannerUrl ? (
-                        <img src={bannerUrl} alt="Banner" className="banner-image" />
+                        <img src={bannerUrl} alt="Banner" className="upload-banner-image" />
                     ) : (
                         <p>No banner uploaded<p>please use 3:1 image ratio..</p></p>
                     )}

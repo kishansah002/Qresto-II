@@ -1,5 +1,5 @@
 #generate-qr-section {
-  background-image: url("/Graphics/Main Background.jpg");
+  background-image: url("/Graphics/bgimage1.png");
     background-size: cover;
     background-position: center;
     margin: 0;
@@ -83,6 +83,11 @@
   -ms-overflow-style: none;  /* IE and Edge */
   scrollbar-width: none;  /* Firefox */
 }
+#dpButton{
+  display: flex;
+  justify-content: center;
+  gap: 2vw;
+}
 .modal-content::-webkit-scrollbar {
   display: none;  /* Chrome, Safari and Opera */
 }
@@ -98,6 +103,16 @@
   border: 8px solid white;
   box-shadow: 0 0 15px rgba(0,0,0,0.5);
   margin-bottom: 25px;
+  box-shadow: 0 0 15px rgba(255, 158, 122, 0.603);
+  border-radius: 5px;
+}
+#menuthemeselector{
+  display: flex;
+  flex-direction: column;
+  select {
+    width: 30%;
+    align-self: center;
+  }
 }
 .modal-content button {
   position: absolute;

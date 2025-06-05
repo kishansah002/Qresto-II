@@ -13,7 +13,7 @@ const API_BASE_URL = import.meta.env.VITE_FRONTEND_URL;
 const GenerateQr = () => {
   const { email } = useParams();
   const [showMenuPopup, setShowMenuPopup] = useState(false);
-  const [themeId, setThemeId] = useState(1);
+const [themeId, setThemeId] = useState(2);
 
   useEffect(() => {
     // Fetch current user theme from backend on component mount
@@ -214,34 +214,11 @@ const GenerateQr = () => {
   return (
     <section id="generate-qr-section">
       <Navbar />
-      <Username />
       <div className="generateqr-container">
         <div className="generateqr-header">
           <h1>Generate Your QR Code</h1>
         </div>
         <div className="generateqr-content" style={{ textAlign: 'center' }}>
-          <div style={{ marginBottom: '20px' }}>
-            <label>
-              <input
-                type="radio"
-                name="theme"
-                value="1"
-                checked={themeId === 1}
-                onChange={handleThemeChange}
-              />
-              Theme 1
-            </label>
-            <label style={{ marginLeft: '20px' }}>
-              <input
-                type="radio"
-                name="theme"
-                value="2"
-                checked={themeId === 2}
-                onChange={handleThemeChange}
-              />
-              Theme 2
-            </label>
-          </div>
           <div style={{ position: 'relative', display: 'inline-block' }}>
             <QRCode id="qrCodeCanvas" value={qrValue} size={256} level="H" />
             <div
@@ -261,15 +238,22 @@ const GenerateQr = () => {
             </div>
           </div>
           <div className="qr-functions qr-buttons-container">
-            <div>
+            {/* <div>
               <button onClick={() => setShowMenuPopup(true)}>Show Menu Preview</button>
+            </div> */}
+            <div style={{ marginBottom: '20px' }} id='menuthemeselector'>
+              <p id="design-mssg">Select Menu Theme : </p>
+              <select value={themeId} onChange={handleThemeChange} style={{ fontSize: '16px', padding: '5px' }} >
+                <option value={1}>Theme 1</option>
+                <option value={2}>Theme 2</option>
+              </select>
             </div>
-            <div>
+            <div id='dpButton'>
               <button onClick={downloadQRCode}>Download QR Code</button>
               <button onClick={printQRCode}>Print QR Code</button>
             </div>
             <div>
-              <p id="design-mssg">Download this QR code and customize it using Canva.</p>
+              <p id="design-mssg">Scan this QR to see your Menu.</p>
             </div>
           </div>
           {showMenuPopup && (

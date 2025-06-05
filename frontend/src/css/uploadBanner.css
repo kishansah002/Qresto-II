@@ -1,5 +1,5 @@
 #uploadBanner-page {
-    background-image: url("/Graphics/Main Background.jpg");
+    background-image: url("/Graphics/bgimage1.png");
     background-size: cover;
     background-position: center;
     margin: 0;
@@ -33,103 +33,6 @@
     font-weight: 700;
 }
 
-.banner-preview-banner {
-    margin-bottom: 25px;
-    width: 100%;
-    display: flex;
-    justify-content: center;
-}
-
-.banner-preview-banner img {
-    max-width: 100%;
-    height: auto;
-    border-radius: 12px;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
-    transition: transform 0.3s ease;
-}
-
-.banner-preview-banner img:hover {
-    transform: scale(1.05);
-}
-
-.banner-preview-banner p {
-    color: #bbb;
-    font-size: 1.1rem;
-    margin: 0 auto;
-    max-width: 300px;
-}
-
-input[type="file"] {
-    display: none;
-}
-
-.upload-banner-container button {
-    padding: 12px 20px;
-    background-color: rgb(255, 106, 51);
-    color: white;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    margin-top: 15px;
-    font-size: 1.1rem;
-    font-weight: 600;
-    transition: background-color 0.3s ease, box-shadow 0.3s ease;
-    width: 100%;
-    max-width: 300px;
-}
-
-button:hover{
-    background-color: orangered;
-}
-
-/* Responsive styles for portrait orientation */
-@media (orientation: portrait) {
-    .upload-banner-container {
-        max-width: 90%;
-        padding: 20px 15px;
-    }
-
-    .upload-banner-container h2 {
-        font-size: 2rem;
-    }
-
-    .banner-preview p {
-        font-size: 1rem;
-    }
-#uploadBanner-page {
-    background-image: url("/Graphics/Main Background.jpg");
-    background-size: cover;
-    margin: 0;
-    padding: 0;
-    margin-top: 0;
-    height: 100vh;
-    /* Ensure the element has height */
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.upload-banner-container {
-    background: linear-gradient(145deg, rgba(0, 0, 0, 0.85), rgba(14, 14, 14, 0.85));
-    padding: 30px 25px;
-    border-radius: 12px;
-    box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
-    width: 90%;
-    max-width: 500px;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    transition: all 0.3s ease;
-}
-
-.upload-banner-container h2 {
-    margin-bottom: 25px;
-    color: rgb(255, 106, 51);
-    font-size: 2.5rem;
-    font-weight: 700;
-}
-
 .banner-preview {
     margin-bottom: 25px;
     width: 100%;
@@ -137,7 +40,7 @@ button:hover{
     justify-content: center;
 }
 
-.banner-preview img {
+#uploadBanner-page .banner-preview .upload-banner-image {
     max-width: 100%;
     height: auto;
     border-radius: 12px;
@@ -202,7 +105,7 @@ button:hover{
         max-width: 100%;
     }
 }
-}
+
 @media (orientation: landscape) {
     .upload-banner-container {
         margin-left: 38%; 
