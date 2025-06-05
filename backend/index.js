@@ -26,8 +26,8 @@ const cookieParser = require('cookie-parser');
 const jwt = require('jsonwebtoken');
 const fs = require('fs');
 const menuService = require('./services/menuservice');
-// const { createClient } = require('redis'); // Redis client import
-// const RedisStore = require('connect-redis').default; // Proper RedisStore import
+const { createClient } = require('redis'); // Redis client import
+const RedisStore = require('connect-redis').default; // Proper RedisStore import
 const port = process.env.PORT;
 require('dotenv').config();
 const secretKey = process.env.SECRET_KEY;
@@ -43,17 +43,17 @@ app.options('*', cors({
     credentials: true,
   }));
   
-// const redisClient = createClient({
-//     url: 'redis://localhost:6379', // Redis URL
-// });
+const redisClient = createClient({
+    url: 'redis://localhost:6379', // Redis URL
+});
 
-// redisClient.on('error', (err) => {
-//     console.error('❌ Redis Connection Error:', err);
-// });
+redisClient.on('error', (err) => {
+    console.error('❌ Redis Connection Error:', err);
+});
 
-// redisClient.connect()
-//     .then(() => console.log('✅ Connected to Redis successfully!'))
-//     .catch((err) => console.error('❌ Redis Connection Error:', err));
+redisClient.connect()
+    .then(() => console.log('✅ Connected to Redis successfully!'))
+    .catch((err) => console.error('❌ Redis Connection Error:', err));
 
 // Middleware to check JWT token
 const authenticateJWT = (req, res, next) => {
@@ -100,22 +100,12 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 app.use(cookieParser());
 //server
-// app.use(session({
-//     store: new RedisStore({
-//         client: redisClient,
-//         ttl: 86400 // 1 day in seconds
-//     }),
-//     secret: secretKey,
-//     resave: false,
-//     saveUninitialized: false,
-//     cookie: {
-//         secure: false,
-//         maxAge: 1000 * 60 * 60 * 24
-//     }
-// }));
-//local
 app.use(session({
-    secret: 'secret',
+    store: new RedisStore({
+        client: redisClient,
+        ttl: 86400 // 1 day in seconds
+    }),
+    secret: secretKey,
     resave: false,
     saveUninitialized: false,
     cookie: {
@@ -123,6 +113,16 @@ app.use(session({
         maxAge: 1000 * 60 * 60 * 24
     }
 }));
+//local
+// app.use(session({
+//     secret: 'secret',
+//     resave: false,
+//     saveUninitialized: false,
+//     cookie: {
+//         secure: false,
+//         maxAge: 1000 * 60 * 60 * 24
+//     }
+// }));
 app.use((err, req, res, next) => {
     console.error('Unhandled error:', err);
     res.status(500).json({ message: 'Unexpected server error' });
