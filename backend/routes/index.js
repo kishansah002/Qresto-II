@@ -1,0 +1,28 @@
+const express = require('express');
+const router = express.Router();
+
+// Import route modules
+const authRoutes = require('./auth');
+const bannerRoutes = require('./banner');
+const profileRoutes = require('./profile');
+const themeRoutes = require('./theme');
+const categoryRoutes = require('./category');
+const menuRoutes = require('./menu');
+const feedbackRoutes = require('../services/feedback');
+const categoryServiceRoutes = require('../services/categoryService');
+const menuServiceRoutes = require('../services/menuservice');
+
+// Mount routes
+router.use('/auth', authRoutes);
+router.use('/banners', bannerRoutes);
+router.use('/profile', profileRoutes);
+router.use('/user/theme', themeRoutes);
+router.use('/category', categoryRoutes);
+router.use('/menu', menuRoutes);
+router.use('/feedback', feedbackRoutes);
+
+// Legacy service routes (keeping for backward compatibility)
+router.use('/category', categoryServiceRoutes);
+router.use('/menu', menuServiceRoutes);
+
+module.exports = router;
