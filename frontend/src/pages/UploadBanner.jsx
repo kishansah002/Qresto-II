@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { Upload, Trash2, Image as ImageIcon, Check, AlertCircle } from 'lucide-react';
 import Navbar from '../components/Navbar';
+import Username from '../components/Username';
 import '../css/uploadBanner.css';
-import Username from '../components/Username'
 
 const UploadBanner = ({ onBannerChange }) => {
     const [bannerUrl, setBannerUrl] = useState('');
     const [filename, setFilename] = useState('');
+    const [isUploading, setIsUploading] = useState(false);
+    const [message, setMessage] = useState({ type: '', text: '' });
 
     useEffect(() => {
         const fetchBanner = async () => {
@@ -22,18 +25,10 @@ const UploadBanner = ({ onBannerChange }) => {
                     const storedBannerUrl = `${import.meta.env.VITE_BACKEND_URL}/${response.data.path}`;
                     setBannerUrl(storedBannerUrl);
                     setFilename(response.data.path);
-
-                    // Save the banner URL and filename to localStorage
-                    // localStorage.setItem('bannerUrl', storedBannerUrl);
-                    // localStorage.setItem('bannerFilename', response.data.path);
-                } else {
-                    setBannerUrl('');
-                    setFilename('');
-                    // localStorage.removeItem('bannerUrl');
-                    // localStorage.removeItem('bannerFilename');
                 }
             } catch (error) {
                 console.error('Error fetching banner:', error);
+                setMessage({ type: 'error', text: 'Failed to load banner' });
             }
         };
 
@@ -42,50 +37,67 @@ const UploadBanner = ({ onBannerChange }) => {
 
     const handleUpload = async (event) => {
         const file = event.target.files[0];
-        if (file) {
-            const formData = new FormData();
-            formData.append('banner', file);
+        if (!file) return;
 
-            const token = localStorage.getItem('token');
+        // Validate file type
+        if (!file.type.startsWith('image/')) {
+            setMessage({ type: 'error', text: 'Please upload an image file' });
+            return;
+        }
 
-            try {
-                let response;
-                if (filename) {
-                    // Use the change-banner endpoint to update the banner
-                    response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/change-banner`, formData, {
-                        headers: {
-                            'Content-Type': 'multipart/form-data',
-                            'Authorization': `Bearer ${token}`
-                        },
-                        timeout: 300000
-                    });
-                } else {
-                    // Use the upload-banner endpoint to upload a new banner
-                    response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/upload-banner`, formData, {
-                        headers: {
-                            'Content-Type': 'multipart/form-data',
-                            'Authorization': `Bearer ${token}`
-                        },
-                        timeout: 300000
-                    });
-                }
+        // Validate file size (max 5MB)
+        if (file.size > 5 * 1024 * 1024) {
+            setMessage({ type: 'error', text: 'Image size should be less than 5MB' });
+            return;
+        }
 
-                const newBannerUrl = `${import.meta.env.VITE_BACKEND_URL}/${response.data.path}`;
-                setBannerUrl(newBannerUrl); // For preview
-                setFilename(response.data.path); // Store the file path
+        const formData = new FormData();
+        formData.append('banner', file);
 
-                if (onBannerChange) onBannerChange();
+        const token = localStorage.getItem('token');
+        setIsUploading(true);
+        setMessage({ type: '', text: '' });
 
-            } catch (error) {
-                console.error('Error uploading file:', error);
+        try {
+            let response;
+            if (filename) {
+                response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/change-banner`, formData, {
+                    headers: {
+                        'Content-Type': 'multipart/form-data',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    timeout: 300000
+                });
+            } else {
+                response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/upload-banner`, formData, {
+                    headers: {
+                        'Content-Type': 'multipart/form-data',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    timeout: 300000
+                });
             }
+
+            const newBannerUrl = `${import.meta.env.VITE_BACKEND_URL}/${response.data.path}`;
+            setBannerUrl(newBannerUrl);
+            setFilename(response.data.path);
+            setMessage({ type: 'success', text: 'Banner uploaded successfully!' });
+
+            if (onBannerChange) onBannerChange();
+
+        } catch (error) {
+            console.error('Error uploading file:', error);
+            setMessage({ type: 'error', text: 'Failed to upload banner. Please try again.' });
+        } finally {
+            setIsUploading(false);
         }
     };
 
     const handleRemove = async () => {
         const token = localStorage.getItem('token');
         const storedBannerFilename = filename;
-        console.log('Removing banner:', storedBannerFilename); // Debugging log
+        setIsUploading(true);
+        setMessage({ type: '', text: '' });
 
         try {
             await axios.delete(`${import.meta.env.VITE_BACKEND_URL}/delete-banner`, {
@@ -93,60 +105,132 @@ const UploadBanner = ({ onBannerChange }) => {
                     'Authorization': `Bearer ${token}`
                 },
                 data: {
-                    filename: storedBannerFilename // Send full path filename
+                    filename: storedBannerFilename
                 },
             });
 
-            // Clear the local state and localStorage
             setBannerUrl('');
             setFilename('');
-            // localStorage.removeItem('bannerUrl');
-            // localStorage.removeItem('bannerFilename');
+            setMessage({ type: 'success', text: 'Banner removed successfully!' });
             
-            // Notify parent component of banner change
             if (onBannerChange) onBannerChange();
         } catch (error) {
             console.error('Error removing banner:', error);
+            setMessage({ type: 'error', text: 'Failed to remove banner. Please try again.' });
+        } finally {
+            setIsUploading(false);
         }
     };
 
-    const handleChange = () => {
-        document.getElementById('bannerInput').click();
+    const triggerFileInput = () => {
+        const input = document.getElementById('bannerInput');
+        if (input) {
+            input.value = '';
+            input.click();
+        }
     };
 
     return (
-        <section id='uploadBanner-page'>
-            <Navbar />
-            <Username />
-            <div className="upload-banner-container">
-                <h2>Upload Banner</h2>
-                <div className="banner-preview">
-                    {bannerUrl ? (
-                        <img src={bannerUrl} alt="Banner" className="upload-banner-image" />
-                    ) : (
-                        <p>No banner uploaded<p>please use 3:1 image ratio..</p></p>
-                    )}
+        <>
+            <div className="upload-banner-wrapper">
+                <div className="upload-banner-container">
+                    {/* Left Section - Banner Preview */}
+                    <div className="upload-banner-left">
+                        <div className="banner-preview-section">
+                            <div className="banner-preview-header">
+                                <h2 className="preview-title">Your Banner Preview</h2>
+                                <p className="preview-subtitle">How your banner will appear</p>
+                            </div>
+                            <div className="banner-preview-wrapper">
+                                <div className="banner-preview-display">
+                                    {bannerUrl ? (
+                                        <img src={bannerUrl} alt="Restaurant Banner" className="banner-image" />
+                                    ) : (
+                                        <div className="banner-placeholder">
+                                            <ImageIcon className="placeholder-icon" />
+                                            <p className="placeholder-text">No banner uploaded</p>
+                                            <span className="placeholder-hint">Upload to see preview</span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Right Section - Actions */}
+                    <div className="upload-banner-right">
+                        <div className="upload-banner-content">
+                            <div className="upload-banner-header">
+                                <h1>Manage Banner</h1>
+                                <p className="upload-description">
+                                    Upload or change your restaurant banner image. This will be displayed on your digital menu.
+                                </p>
+                            </div>
+
+                            {/* Status Message */}
+                            {message.text && (
+                                <div className={`status-message ${message.type}`}>
+                                    {message.type === 'success' ? (
+                                        <Check className="message-icon" />
+                                    ) : (
+                                        <AlertCircle className="message-icon" />
+                                    )}
+                                    <span>{message.text}</span>
+                                </div>
+                            )}
+
+                            {/* Action Buttons */}
+                            <div className="banner-actions">
+                                <input 
+                                    type="file" 
+                                    id="bannerInput" 
+                                    accept="image/*" 
+                                    onChange={handleUpload}
+                                    style={{ display: 'none' }}
+                                    disabled={isUploading}
+                                />
+                                
+                                <button 
+                                    className="action-button upload-btn"
+                                    onClick={triggerFileInput}
+                                    disabled={isUploading}
+                                >
+                                    <Upload className="button-icon" />
+                                    {isUploading ? 'Processing...' : (bannerUrl ? 'Change Banner' : 'Upload Banner')}
+                                </button>
+
+                                {bannerUrl && (
+                                    <button 
+                                        className="action-button remove-btn"
+                                        onClick={handleRemove}
+                                        disabled={isUploading}
+                                    >
+                                        <Trash2 className="button-icon" />
+                                        Remove Banner
+                                    </button>
+                                )}
+                            </div>
+
+                            {/* Info Box */}
+                            <div className="info-box">
+                                <div className="info-header">
+                                    <AlertCircle className="info-icon" />
+                                    <h4 className="info-title">Banner Guidelines</h4>
+                                </div>
+                                <div className="info-content">
+                                    <ul className="info-list">
+                                        <li>Use 3:1 aspect ratio for best results</li>
+                                        <li>Maximum file size: 5MB</li>
+                                        <li>Supported formats: JPG, PNG, WebP</li>
+                                        <li>Recommended size: 1920x640px</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                {!bannerUrl && (
-                    <>
-                <input 
-                    type="file" 
-                    id="bannerInput" 
-                    accept="image/*" 
-                    onChange={handleUpload}
-                    style={{ display: 'none' }}
-                />
-                <button onClick={() => {
-                    document.getElementById('bannerInput').value = ''; // Reset to allow same file re-upload
-                    document.getElementById('bannerInput').click();
-                }}>Upload Banner</button>
-                    </>
-                )}
-                {bannerUrl && (
-                    <button onClick={handleRemove}>Remove Banner</button>
-                )}
             </div>
-        </section>
+        </>
     );
 };
 

@@ -38,7 +38,7 @@ const Profile = () => {
                         Authorization: `Bearer ${token}`
                     }
                 });
-                console.log('API Response:', response.data); // Debug response
+                console.log('API Response:', response.data);
                 
                 setUserData(response.data);
                 setTempData(response.data);
@@ -56,7 +56,7 @@ const Profile = () => {
             }
         };
         fetchProfile();
-    }, []);
+    }, [navigate]);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -95,123 +95,309 @@ const Profile = () => {
         setEditMode(false);
     };
 
-    const refreshProfile = async () => {
-        try {
-            const token = localStorage.getItem('token');
-            const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/profile`, {
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            });
-            setUserData(response.data);
-        } catch (error) {
-            console.error('Error refreshing profile:', error);
-        }
-    };
-
     return (
-        <section id="profile-section">
+        <section className="profile-section">
             <Navbar />
-            <div className="profile-container">
-                {!userData.email ? (
-                    <p>Loading profile...</p>
-                ) : (
-                    <>
-                        <div className="profile-header">
-                            <h1>Your Profile</h1>
-                        </div>
-                        
-                        <div className="profile-content">
-                            <div className="profile-banner">
-                            {userData.banner ? (
+            <div className="profile-wrapper">
+                <div className="profile-container">
+                    {/* Left Section - Branding & Banner */}
+                    <div className="profile-left">
+                        <div className="profile-branding">
+                            <h2 className="profile-branding-title">Your Profile</h2>
+                            <p className="profile-branding-subtitle">
+                                Manage your QResto account settings
+                            </p>
+
+                            {/* Banner Preview */}
+                            <div className="banner-preview">
+                                {userData.banner ? (
                                     <img 
                                         src={`${import.meta.env.VITE_BACKEND_URL}/${userData.banner}`} 
                                         alt="Profile Banner" 
                                         className="banner-circle"
                                         onError={(e) => {
                                             e.target.style.display = 'none';
+                                            e.target.nextSibling.style.display = 'flex';
                                         }}
                                     />
-                                ) : (
-                                    <>
-                                        <div className="banner-circle placeholder-banner">
-                                            No Banner
-                                            <Link to="/upload-banner" className="upload-link">
-                                                Upload Banner
-                                            </Link>
-                                        </div>
-                                    </>
-                                )}
-                            </div>
-                            <div className="profile-details">
-                                <div className="profile-field">
-                                    <label>Email:</label>
-                                    <span>{userData.email}</span>
-                                </div>
-                                
-                                <div className="profile-field">
-                                    <label>Cafe Name:</label>
-                                    {editMode ? (
-                                        <input
-                                            type="text"
-                                            name="cafename"
-                                            value={tempData.cafename}
-                                            onChange={handleInputChange}
+                                ) : null}
+                                <div className={`banner-placeholder ${userData.banner ? 'hidden' : ''}`}>
+                                    <svg
+                                        className="banner-placeholder-icon"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={2}
+                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
                                         />
-                                    ) : (
-                                        <span>{userData.cafename}</span>
-                                    )}
+                                    </svg>
+                                    <p>No Banner</p>
                                 </div>
-                                
-                                <div className="profile-field">
-                                    <label>Phone Number:</label>
-                                    {editMode ? (
-                                        <input
-                                            type="text"
-                                            name="phone_number"
-                                            value={tempData.phone_number}
-                                            onChange={handleInputChange}
+                                <Link to="/upload-banner" className="upload-banner-btn">
+                                    <svg
+                                        className="upload-icon"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={2}
+                                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
                                         />
-                                    ) : (
-                                        <span>{userData.phone_number}</span>
-                                    )}
-                                </div>
-                                
-                                <div className="profile-field">
-                                    <label>Address:</label>
-                                    {editMode ? (
-                                        <textarea
-                                            name="address"
-                                            value={tempData.address}
-                                            onChange={handleInputChange}
-                                        />
-                                    ) : (
-                                        <span>{userData.address}</span>
-                                    )}
-                                </div>
-                                
-                                <div className="profile-field">
-                                    <label>Member Since:</label>
-                                    <span>{formatDate(userData.signupDate)}</span>
-                                </div>
-                                <div className="profile-field">
-                                    <label>Subscription expires on:</label>
-                                    <span>{formatDate(userData.enddate)}</span>
-                                </div>
-                                <div className="profile-actions">
-                                    {editMode ? (
-                                        <>
-                                            <button onClick={handleSave}>Save</button>
-                                            <button onClick={handleCancel}>Cancel</button>
-                                        </>
-                                    ) : (
-                                        <button onClick={() => setEditMode(true)}>Edit Profile</button>
-                                    )}
-                                </div>
+                                    </svg>
+                                    Upload Banner
+                                </Link>
                             </div>
                         </div>
-                    </>
-                )}
+                    </div>
+
+                    {/* Right Section - Profile Details */}
+                    <div className="profile-right">
+                        <div className="profile-form-wrapper">
+                            {!userData.email ? (
+                                <div className="loading-state">
+                                    <div className="spinner-large"></div>
+                                    <p>Loading profile...</p>
+                                </div>
+                            ) : (
+                                <>
+                                    <div className="profile-header">
+                                        <h1>{userData.cafename || 'Your Cafe'}</h1>
+                                        <p className="profile-subtitle">Account Information</p>
+                                    </div>
+
+                                    <div className="profile-form">
+                                        {/* Email Field (Read-only) */}
+                                        <div className="form-group">
+                                            <label className="form-label">
+                                                <svg
+                                                    className="label-icon"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                >
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        strokeWidth={2}
+                                                        d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                                                    />
+                                                </svg>
+                                                Email Address
+                                            </label>
+                                            <div className="form-input readonly">{userData.email}</div>
+                                        </div>
+
+                                        {/* Cafe Name Field */}
+                                        <div className="form-group">
+                                            <label className="form-label">
+                                                <svg
+                                                    className="label-icon"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                >
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        strokeWidth={2}
+                                                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                                                    />
+                                                </svg>
+                                                Cafe Name
+                                            </label>
+                                            {editMode ? (
+                                                <input
+                                                    type="text"
+                                                    name="cafename"
+                                                    className="form-input"
+                                                    value={tempData.cafename}
+                                                    onChange={handleInputChange}
+                                                />
+                                            ) : (
+                                                <div className="form-input readonly">{userData.cafename}</div>
+                                            )}
+                                        </div>
+
+                                        {/* Phone Number Field */}
+                                        <div className="form-group">
+                                            <label className="form-label">
+                                                <svg
+                                                    className="label-icon"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                >
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        strokeWidth={2}
+                                                        d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+                                                    />
+                                                </svg>
+                                                Phone Number
+                                            </label>
+                                            {editMode ? (
+                                                <input
+                                                    type="text"
+                                                    name="phone_number"
+                                                    className="form-input"
+                                                    value={tempData.phone_number}
+                                                    onChange={handleInputChange}
+                                                />
+                                            ) : (
+                                                <div className="form-input readonly">{userData.phone_number}</div>
+                                            )}
+                                        </div>
+
+                                        {/* Address Field */}
+                                        <div className="form-group">
+                                            <label className="form-label">
+                                                <svg
+                                                    className="label-icon"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                >
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        strokeWidth={2}
+                                                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                                                    />
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        strokeWidth={2}
+                                                        d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                                                    />
+                                                </svg>
+                                                Address
+                                            </label>
+                                            {editMode ? (
+                                                <textarea
+                                                    name="address"
+                                                    className="form-textarea"
+                                                    value={tempData.address}
+                                                    onChange={handleInputChange}
+                                                    rows="3"
+                                                />
+                                            ) : (
+                                                <div className="form-input readonly address">{userData.address}</div>
+                                            )}
+                                        </div>
+
+                                        {/* Info Cards Row */}
+                                        <div className="info-cards-row">
+                                            <div className="info-card">
+                                                <svg
+                                                    className="info-card-icon"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                >
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        strokeWidth={2}
+                                                        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                                    />
+                                                </svg>
+                                                <div className="info-card-content">
+                                                    <p className="info-card-label">Member Since</p>
+                                                    <p className="info-card-value">{formatDate(userData.signupDate)}</p>
+                                                </div>
+                                            </div>
+
+                                            <div className="info-card">
+                                                <svg
+                                                    className="info-card-icon"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                >
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        strokeWidth={2}
+                                                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                                                    />
+                                                </svg>
+                                                <div className="info-card-content">
+                                                    <p className="info-card-label">Subscription Expires</p>
+                                                    <p className="info-card-value">{formatDate(userData.enddate)}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Action Buttons */}
+                                        <div className="profile-actions">
+                                            {editMode ? (
+                                                <>
+                                                    <button className="btn-save" onClick={handleSave}>
+                                                        <svg
+                                                            className="button-icon"
+                                                            fill="none"
+                                                            stroke="currentColor"
+                                                            viewBox="0 0 24 24"
+                                                        >
+                                                            <path
+                                                                strokeLinecap="round"
+                                                                strokeLinejoin="round"
+                                                                strokeWidth={2}
+                                                                d="M5 13l4 4L19 7"
+                                                            />
+                                                        </svg>
+                                                        Save Changes
+                                                    </button>
+                                                    <button className="btn-cancel" onClick={handleCancel}>
+                                                        <svg
+                                                            className="button-icon"
+                                                            fill="none"
+                                                            stroke="currentColor"
+                                                            viewBox="0 0 24 24"
+                                                        >
+                                                            <path
+                                                                strokeLinecap="round"
+                                                                strokeLinejoin="round"
+                                                                strokeWidth={2}
+                                                                d="M6 18L18 6M6 6l12 12"
+                                                            />
+                                                        </svg>
+                                                        Cancel
+                                                    </button>
+                                                </>
+                                            ) : (
+                                                <button className="btn-edit" onClick={() => setEditMode(true)}>
+                                                    <svg
+                                                        className="button-icon"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        viewBox="0 0 24 24"
+                                                    >
+                                                        <path
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                            strokeWidth={2}
+                                                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                                                        />
+                                                    </svg>
+                                                    Edit Profile
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
     );

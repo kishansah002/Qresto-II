@@ -1,0 +1,461 @@
+/* Navbar - Desktop Styles */
+.navbar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    height: 100vh;
+    width: 280px;
+    background: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
+    box-shadow: 2px 0 20px rgba(0, 0, 0, 0.08);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow-y: auto;
+}
+
+.navbar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.navbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.navbar::-webkit-scrollbar-thumb {
+    background: #e5e7eb;
+    border-radius: 3px;
+}
+
+.navbar::-webkit-scrollbar-thumb:hover {
+    background: #d1d5db;
+}
+
+/* Navbar Header */
+.navbarHeader {
+    padding: 2rem 1.5rem 1rem;
+    border-bottom: 1px solid #f3f4f6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.logoContainer {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.logoIcon {
+    width: 45px;
+    height: 45px;
+    background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(255, 107, 53, 0.25);
+}
+
+.logoSvg {
+    width: 24px !important;
+    height: 24px !important;
+    color: white !important;
+    stroke: white !important;
+    stroke-width: 2 !important;
+    fill: none !important;
+}
+
+.brandName {
+    font-size: 1.5rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.5px;
+    margin: 0;
+}
+
+.closeButton {
+    display: none;
+    background: none;
+    border: none;
+    color: #6b7280;
+    cursor: pointer;
+    padding: 0.5rem;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+.closeButton:hover {
+    background: #f3f4f6;
+    color: #ff6b35;
+}
+
+/* Navbar Content */
+.navbarContent {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 0.5rem 0 0 0;
+}
+
+.navMenu {
+    list-style: none;
+    padding: 0 1rem;
+    margin: 0;
+    flex: 1;
+}
+
+.navItem {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.875rem 1rem;
+    margin-bottom: 0.5rem;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    color: #434750;
+    font-weight: 550;
+    font-size: 0.95rem;
+    position: relative;
+    overflow: visible;
+}
+
+.navItem::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    width: 3px;
+    background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+    transform: scaleY(0);
+    transition: transform 0.3s ease;
+    border-radius: 12px 0 0 12px;
+}
+
+.navItem:hover {
+    background: #fff7ed;
+    color: #ff6b35;
+}
+
+.navItem:hover::before {
+    transform: scaleY(1);
+}
+
+.navItem.active {
+    background: linear-gradient(135deg, rgba(255, 107, 53, 0.1) 0%, rgba(247, 147, 30, 0.1) 100%);
+    color: #ff6b35;
+    font-weight: 600;
+}
+
+.navItem.active::before {
+    transform: scaleY(1);
+}
+
+.navItem.active .navIcon {
+    transform: translateX(0);
+}
+
+.navIcon {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    transition: transform 0.3s ease;
+}
+
+.navItem:hover .navIcon {
+    transform: translateX(3px);
+}
+
+.navLabel {
+    flex: 1;
+}
+
+/* Navbar Footer */
+.navbarFooter {
+    padding: 0 1rem 1.5rem;
+}
+
+.divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent 0%, #e5e7eb 50%, transparent 100%);
+    margin-bottom: 1rem;
+}
+
+.logoutButton {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.875rem 1rem;
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    color: #dc2626;
+    font-weight: 500;
+    font-size: 0.95rem;
+    background: transparent;
+    position: relative;
+    overflow: hidden;
+}
+
+.logoutButton::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    width: 3px;
+    background: #dc2626;
+    transform: scaleY(0);
+    transition: transform 0.3s ease;
+}
+
+.logoutButton:hover {
+    background: #fef2f2;
+}
+
+.logoutButton:hover::before {
+    transform: scaleY(1);
+}
+
+.logoutButton:hover .navIcon {
+    transform: translateX(3px);
+}
+
+/* Menu Button - Hidden on Desktop */
+.menuBarButton {
+    display: none;
+}
+
+.menuBarButton.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.8);
+}
+
+@media (max-width: 768px) {
+    .menuBarButton {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        width: 28px;
+        height: 22px;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        padding: 0;
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 1000;
+        transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+}
+
+/* Overlay - Hidden on Desktop */
+.overlay {
+    display: none;
+}
+
+/* Responsive Navbar Styles */
+
+/* Tablet and Mobile */
+@media (max-width: 1024px) {
+    /* Hide navbar by default on mobile */
+    .navbar {
+        transform: translateX(-100%);
+    }
+
+    .navbar.visible {
+        transform: translateX(0);
+    }
+
+    .navbar.hidden {
+        transform: translateX(-100%);
+    }
+
+    /* Show menu button on mobile */
+    .menuBarButton {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-around;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 48px;
+        height: 48px;
+        background: white;
+        border: none;
+        border-radius: 0;
+        cursor: pointer;
+        padding: 12px 10px;
+        z-index: 1001;
+        box-shadow: 2px 2px 12px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+    }
+
+    .menuBarButton:hover {
+        box-shadow: 2px 2px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    .menuBarButton:active {
+        transform: scale(0.95);
+    }
+
+    .bar {
+        width: 100%;
+        height: 3px;
+        background: #374151;
+        border-radius: 3px;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        transform-origin: center;
+    }
+
+    /* Animated hamburger to X */
+    .menuBarButton.open .topBar {
+        transform: translateY(8px) rotate(45deg);
+    }
+
+    .menuBarButton.open .middleBar {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+
+    .menuBarButton.open .bottomBar {
+        transform: translateY(-8px) rotate(-45deg);
+    }
+
+    /* Overlay */
+    .overlay {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 999;
+        backdrop-filter: blur(4px);
+        animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+
+    /* Show close button on mobile */
+    .closeButton {
+        display: flex;
+    }
+
+    /* Adjust navbar for mobile */
+    .navbar {
+        width: 300px;
+        max-width: 85vw;
+    }
+}
+
+/* Small Mobile */
+@media (max-width: 640px) {
+    .menuBarButton {
+        top: 0;
+        left: 0;
+        width: 44px;
+        height: 44px;
+    }
+
+    .navbar {
+        width: 280px;
+    }
+
+    .navbarHeader {
+        padding: 1.5rem 1.25rem 1.25rem;
+    }
+
+    .brandName {
+        font-size: 1.35rem;
+    }
+
+    .logoIcon {
+        width: 40px;
+        height: 40px;
+    }
+
+    .logoSvg {
+        width: 22px !important;
+        height: 22px !important;
+    }
+
+    .navItem,
+    .logoutButton {
+        padding: 0.75rem 0.875rem;
+        font-size: 0.9rem;
+    }
+
+    .navIcon {
+        width: 18px;
+        height: 18px;
+    }
+}
+
+/* Extra Small Mobile */
+@media (max-width: 480px) {
+    .navbar {
+        width: 260px;
+    }
+
+    .navbarHeader {
+        padding: 1.25rem 1rem 1rem;
+    }
+
+    .brandName {
+        font-size: 1.25rem;
+    }
+
+    .navMenu {
+        padding: 0 0.75rem;
+    }
+
+    .navbarFooter {
+        padding: 0 0.75rem 1.25rem;
+    }
+}
+
+/* Landscape Mobile */
+@media (max-height: 600px) and (orientation: landscape) {
+    .navbarHeader {
+        padding: 1rem 1.25rem 0.75rem;
+    }
+
+    .navItem,
+    .logoutButton {
+        padding: 0.625rem 0.875rem;
+        margin-bottom: 0.375rem;
+    }
+
+    .navbarFooter {
+        padding: 0 1rem 1rem;
+    }
+}
+
+/* Desktop - Ensure navbar is always visible */
+@media (min-width: 1025px) {
+    .navbar {
+        transform: translateX(0) !important;
+    }
+
+    .navbar.hidden {
+        transform: translateX(0) !important;
+    }
+}

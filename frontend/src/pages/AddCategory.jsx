@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { FaUpload, FaEye, FaEyeSlash } from 'react-icons/fa';
+import { Upload, Trash2, Check, AlertCircle, Eye, EyeOff, Image as ImageIcon, Info } from 'lucide-react';
 import '../css/addCategory.css';
 import Navbar from '../components/Navbar';
 import axios from 'axios';
 import Modal from '../components/Modal';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
-const App = () => {
+const AddCategory = () => {
     const [categories, setCategories] = useState([]);
     const [selectedCategory, setSelectedCategory] = useState(null);
     const [categoryName, setCategoryName] = useState('');
@@ -19,9 +19,7 @@ const App = () => {
     const [showModal, setShowModal] = useState(false);
     const [modalMessage, setModalMessage] = useState('');
     const [activeStatus, setActiveStatus] = useState(null);
-    const containerRef = useRef(null);
-    const categoriesListRef = useRef(null);
-    const formRef = useRef(null);
+    const [message, setMessage] = useState({ type: '', text: '' });
 
     useEffect(() => {
         if (token) {
@@ -29,27 +27,6 @@ const App = () => {
             fetchActiveStatus();
         }
     }, [token]);
-
-    useEffect(() => {
-        const handleClickOutside = (event) => {
-            const target = event.target;
-            const clickedInsideForm = formRef.current && formRef.current.contains(target);
-            const clickedInsideList = categoriesListRef.current && categoriesListRef.current.contains(target);
-            const isNavbarOrButtonOrLink =
-                target.closest('nav') ||
-                target.tagName === 'BUTTON' ||
-                target.tagName === 'A';
-
-            if (!(clickedInsideForm || clickedInsideList || isNavbarOrButtonOrLink)) {
-                resetForm();
-            }
-        };
-
-        document.addEventListener('click', handleClickOutside);
-        return () => {
-            document.removeEventListener('click', handleClickOutside);
-        };
-    }, []);
 
     const fetchUserDetails = async () => {
         if (!token) return;
@@ -97,7 +74,7 @@ const App = () => {
             setCategories(normalizedCategories);
         } catch (error) {
             console.error('Error fetching categories:', error);
-            alert('Failed to load categories. Check console for details.');
+            setMessage({ type: 'error', text: 'Failed to load categories' });
         }
     };
 
@@ -126,16 +103,16 @@ const App = () => {
                 setModalMessage('Your subscription has ended ❌. Renew now to continue enjoying our services.');
                 setShowModal(true);
             } else {
-                alert(`Error: ${error.response?.data?.message || error.message}`);
+                setMessage({ type: 'error', text: `Error: ${error.response?.data?.message || error.message}` });
             }
             fetchCategories(email);
         }
     };
 
-const handleImageUpload = (e) => {
+    const handleImageUpload = (e) => {
         const file = e.target.files[0];
         if (file) {
-            if (file.size > 3 * 1024 * 1024) { // 2MB size limit
+            if (file.size > 3 * 1024 * 1024) {
                 setModalMessage('Size limit exceeded: Please select an image smaller than 3MB.');
                 setShowModal(true);
                 return;
@@ -147,7 +124,7 @@ const handleImageUpload = (e) => {
 
     const handleAddCategory = async () => {
         if (!categoryName) {
-            alert('Category name is required.');
+            setMessage({ type: 'error', text: 'Category name is required' });
             return;
         }
         const formData = new FormData();
@@ -164,11 +141,11 @@ const handleImageUpload = (e) => {
                 headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data' },
                 timeout: 300000
             });
-            alert('Category added successfully!');
+            setMessage({ type: 'success', text: 'Category added successfully!' });
             fetchCategories(email);
             resetForm();
         } catch (error) {
-            alert('Failed to add category. Check console for details.');
+            setMessage({ type: 'error', text: 'Failed to add category' });
             console.error('Error adding category:', error);
         }
     };
@@ -178,10 +155,12 @@ const handleImageUpload = (e) => {
             await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/category/delete`, { categoryid }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
+            setMessage({ type: 'success', text: 'Category deleted successfully!' });
             fetchCategories(email);
             resetForm();
         } catch (error) {
             console.error('Error deleting category:', error);
+            setMessage({ type: 'error', text: 'Failed to delete category' });
         }
     };
 
@@ -199,10 +178,12 @@ const handleImageUpload = (e) => {
                 headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data' },
                 timeout: 300000
             });
+            setMessage({ type: 'success', text: 'Category updated successfully!' });
             fetchCategories(email);
             resetForm();
         } catch (error) {
             console.error('Error updating category:', error);
+            setMessage({ type: 'error', text: 'Failed to update category' });
         }
     };
 
@@ -211,6 +192,11 @@ const handleImageUpload = (e) => {
         setCategoryName(category.categories);
         setSpecial(Boolean(Number(category.special)));
         setSpecialPrice(category.special === 1 ? category.total_price || '' : '');
+        if (category.category_image) {
+            setImagePreview(`${import.meta.env.VITE_BACKEND_URL}/uploads/categories/${category.category_image}`);
+        } else {
+            setImagePreview(null);
+        }
     };
 
     const resetForm = () => {
@@ -219,9 +205,9 @@ const handleImageUpload = (e) => {
         setSpecial(false);
         setCategoryImage(null);
         setSpecialPrice('');
+        setImagePreview(null);
     };
 
-    // Drag and Drop handlers
     const onDragEnd = async (result) => {
         if (!result.destination) return;
 
@@ -231,7 +217,6 @@ const handleImageUpload = (e) => {
 
         setCategories(reordered);
 
-        // Prepare order data to send to backend
         const orderData = reordered.map((cat, index) => ({
             categoryid: cat.categoryid,
             order: index + 1
@@ -241,171 +226,263 @@ const handleImageUpload = (e) => {
             await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/category/reorder`, orderData, {
                 headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
             });
-            console.log("Categories reordered successfully");
         } catch (error) {
             console.error('Error updating category order:', error);
-            alert('Failed to update category order. Please try again.');
-            fetchCategories(email); // revert to server order on failure
+            setMessage({ type: 'error', text: 'Failed to update category order' });
+            fetchCategories(email);
         }
     };
 
+    const triggerFileInput = () => {
+        document.getElementById('categoryImageInput').click();
+    };
+
     return (
-        <div id="addcategory-section" ref={containerRef}>
+        <>
             <Navbar />
-            <div className="add-category-container" ref={formRef}>
-                <h2>Add New Category</h2>
-                <div className="form-group">
-                    <label htmlFor="categoryName">Category Name:</label>
-                    <input
-                        type="text"
-                        id="categoryName"
-                        value={categoryName}
-                        onChange={(e) => setCategoryName(e.target.value)}
-                        required
-                    />
-                </div>
-                <div className="special-group">
-                    <label htmlFor="special" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                        Special:
-                        <input
-                            type="checkbox"
-                            id="special"
-                            checked={!!special}
-                            onChange={(e) => setSpecial(e.target.checked)}
-                        />
-                    </label>
-                </div>
-                {special && (
-                    <div className="form-group">
-                        <label htmlFor="specialPrice">Special Price:</label>
-                        <input
-                            type="number"
-                            id="specialPrice"
-                            value={specialPrice}
-                            onChange={(e) => setSpecialPrice(e.target.value)}
-                            min="0"
-                            step="0.01"
-                            required
-                        />
-                    </div>
-                )}
-                <div className="image-upload-group">
-                    <label htmlFor="categoryImage">Category Image:</label>
-                    <div className="image-upload-container">
-                        {!categoryImage ? (
-                            <label className="upload-btn" htmlFor="categoryImage" style={{ cursor: 'pointer' }}>
-                                Choose Image
-                                <input
-                                    type="file"
-                                    id="categoryImage"
-                                    accept="image/*"
-                                    onChange={handleImageUpload}
-                                    style={{ display: 'none' }}
-                                />
-                            </label>
-                        ) : (
-                            <div className="uploaded-image-name">{categoryImage.name}</div>
-                        )}
-                    </div>
-                </div>
-                {selectedCategory ? (
-                    <>
-                        <button onClick={handleUpdateCategory}>Update</button>
-                        <button onClick={() => handleDeleteCategory(selectedCategory.categoryid)}>Delete</button>
-                    </>
-                ) : (
-                    <button onClick={handleAddCategory}>Add</button>
-                )}
-            </div>
-            <div className="category-list" ref={categoriesListRef}>
-                <h3 style={{ color: ' rgb(255, 106, 51)' }}>Categories</h3>
-                <h5 id='drag-drop-message'>Reorder the sequence by dragging and dropping items...</h5>
-                <DragDropContext onDragEnd={onDragEnd}>
-                    <Droppable droppableId="categories-droppable" direction="vertical">
-                        {(provided) => (
-                            <div
-                                ref={provided.innerRef}
-                                {...provided.droppableProps}
-                                // style={{ display: 'flex', flexWrap: 'wrap', gap: '20px' }}
-                            >
-                                {categories.map((category, index) => (
-                                    <Draggable
-                                        key={String(category.categoryid)}
-                                        draggableId={String(category.categoryid)}
-                                        index={index}
-                                    >
-                                        {(provided, snapshot) => (
+            <div className="add-category-wrapper">
+                <div className="add-category-container">
+                    {/* Left Section - Categories List */}
+                    <div className="add-category-left">
+                        <div className="categories-list-section">
+                            <div className="categories-header">
+                                <h2 className="categories-title">Your Categories</h2>
+                                <p className="categories-subtitle">Drag to reorder • Click to edit</p>
+                            </div>
+                            
+                            <div className="categories-scroll">
+                                <DragDropContext onDragEnd={onDragEnd}>
+                                    <Droppable droppableId="categories-droppable" direction="vertical">
+                                        {(provided) => (
                                             <div
                                                 ref={provided.innerRef}
-                                                {...provided.draggableProps}
-                                                {...provided.dragHandleProps}
-                                                className={`category-item ${selectedCategory && selectedCategory.categoryid === category.categoryid ? 'selected' : ''} ${category.special === 1 ? 'special' : ''}`}
-                                                onClick={() => handleSelectCategory(category)}
-                                                style={{
-                                                    userSelect: 'none',
-                                                    boxShadow: snapshot.isDragging ? "0 0 10px rgba(0,0,0,0.5)" : "none",
-                                                    cursor: 'grab',
-                                                    OverflowY: 'auto',
-                                                    ...provided.draggableProps.style,
-                                                }}
+                                                {...provided.droppableProps}
+                                                className="categories-droppable"
                                             >
-                                                <div className="category-image-container" style={{ position: 'relative' }}>
-                                                    {category.category_image ? (
-                                                        <img
-                                                            src={`${import.meta.env.VITE_BACKEND_URL}/uploads/categories/${category.category_image}`}
-                                                            alt={category.categories}
-                                                            className="category-image"
-                                                            onError={(e) => {
-                                                                e.target.src = `${import.meta.env.VITE_BACKEND_URL}/uploads/default.png`;
-                                                            }}
-                                                        />
-                                                    ) : (
-                                                        <div className="category-image-placeholder">No Image</div>
-                                                    )}
-                                                    {category.special === 1 && category.total_price > 0 && (
-                                                        <div
-                                                            className="category-price"
-                                                            style={{
-                                                                color: 'black',
-                                                                fontSize: '0.9em',
-                                                                marginTop: '4px',
-                                                                position: 'absolute',
-                                                                bottom: '-5px',
-                                                                left: '50%',
-                                                                transform: 'translateX(-50%)',
-                                                                backgroundColor: 'white',
-                                                                padding: '2px 6px',
-                                                                borderRadius: '4px',
-                                                                boxShadow: '0 0 3px rgba(0,0,0,0.3)',
-                                                            }}
+                                                {categories.length === 0 ? (
+                                                    <div className="empty-state">
+                                                        <ImageIcon className="empty-icon" />
+                                                        <p className="empty-text">No categories yet</p>
+                                                        <span className="empty-hint">Add your first category →</span>
+                                                    </div>
+                                                ) : (
+                                                    categories.map((category, index) => (
+                                                        <Draggable
+                                                            key={String(category.categoryid)}
+                                                            draggableId={String(category.categoryid)}
+                                                            index={index}
                                                         >
-                                                            {'₹' + category.total_price}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                                <div className="category-item-content">
-                                                    <div className="category-name">{category.categories}</div>
-                                                    <button
-                                                        className={`publish-btn ${Number(category.show_category) === 1 ? 'published' : ''}`}
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            handleTogglePublish(category);
-                                                        }}
-                                                    >
-                                                        {Number(category.show_category) === 1 ? 'Unpublish' : 'Publish'}
-                                                    </button>
-                                                </div>
+                                                            {(provided, snapshot) => (
+                                                                <div
+                                                                    ref={provided.innerRef}
+                                                                    {...provided.draggableProps}
+                                                                    {...provided.dragHandleProps}
+                                                                    className={`category-item ${selectedCategory && selectedCategory.categoryid === category.categoryid ? 'selected' : ''} ${category.special === 1 ? 'special' : ''}`}
+                                                                    onClick={() => handleSelectCategory(category)}
+                                                                    style={{
+                                                                        ...provided.draggableProps.style,
+                                                                        boxShadow: snapshot.isDragging ? "0 8px 24px rgba(255, 107, 53, 0.3)" : ""
+                                                                    }}
+                                                                >
+                                                                    <div className="category-image-container">
+                                                                        {category.category_image ? (
+                                                                            <img
+                                                                                src={`${import.meta.env.VITE_BACKEND_URL}/uploads/categories/${category.category_image}`}
+                                                                                alt={category.categories}
+                                                                                className="category-image"
+                                                                                onError={(e) => {
+                                                                                    e.target.src = `${import.meta.env.VITE_BACKEND_URL}/uploads/default.png`;
+                                                                                }}
+                                                                            />
+                                                                        ) : (
+                                                                            <div className="category-image-placeholder">
+                                                                                <ImageIcon />
+                                                                            </div>
+                                                                        )}
+                                                                        {category.special === 1 && category.total_price > 0 && (
+                                                                            <div className="category-price-badge">
+                                                                                ₹{category.total_price}
+                                                                            </div>
+                                                                        )}
+                                                                    </div>
+                                                                    <div className="category-item-content">
+                                                                        <div className="category-name">{category.categories}</div>
+                                                                        <button
+                                                                            className={`publish-toggle ${Number(category.show_category) === 1 ? 'published' : ''}`}
+                                                                            onClick={(e) => {
+                                                                                e.stopPropagation();
+                                                                                handleTogglePublish(category);
+                                                                            }}
+                                                                        >
+                                                                            {Number(category.show_category) === 1 ? (
+                                                                                <>
+                                                                                    <Eye className="toggle-icon" />
+                                                                                    Published
+                                                                                </>
+                                                                            ) : (
+                                                                                <>
+                                                                                    <EyeOff className="toggle-icon" />
+                                                                                    Unpublished
+                                                                                </>
+                                                                            )}
+                                                                        </button>
+                                                                    </div>
+                                                                </div>
+                                                            )}
+                                                        </Draggable>
+                                                    ))
+                                                )}
+                                                {provided.placeholder}
                                             </div>
                                         )}
-                                    </Draggable>
-                                ))}
-                                {provided.placeholder}
+                                    </Droppable>
+                                </DragDropContext>
                             </div>
-                        )}
-                    </Droppable>
-                </DragDropContext>
+                        </div>
+                    </div>
 
+                    {/* Right Section - Form */}
+                    <div className="add-category-right">
+                        <div className="form-wrapper">
+                            <div className="form-header">
+                                <h1>{selectedCategory ? 'Edit Category' : 'Add Category'}</h1>
+                                <p className="form-description">
+                                    {selectedCategory ? 'Update category details or delete it' : 'Create a new category for your menu'}
+                                </p>
+                            </div>
+
+                            {/* Status Message */}
+                            {message.text && (
+                                <div className={`status-message ${message.type}`}>
+                                    {message.type === 'success' ? (
+                                        <Check className="message-icon" />
+                                    ) : (
+                                        <AlertCircle className="message-icon" />
+                                    )}
+                                    <span>{message.text}</span>
+                                </div>
+                            )}
+
+                            {/* Form Fields */}
+                            <div className="form-fields">
+                                <div className="form-group">
+                                    <label htmlFor="categoryName">Category Name</label>
+                                    <input
+                                        type="text"
+                                        id="categoryName"
+                                        value={categoryName}
+                                        onChange={(e) => setCategoryName(e.target.value)}
+                                        placeholder="e.g., Appetizers, Main Course"
+                                        className="form-input"
+                                    />
+                                </div>
+
+                                <div className="checkbox-group">
+                                    <label className="checkbox-label">
+                                        <input
+                                            type="checkbox"
+                                            checked={!!special}
+                                            onChange={(e) => setSpecial(e.target.checked)}
+                                            className="checkbox-input"
+                                        />
+                                        <span>Mark as Special Category</span>
+                                    </label>
+                                </div>
+
+                                {special && (
+                                    <div className="form-group">
+                                        <label htmlFor="specialPrice">Special Price</label>
+                                        <input
+                                            type="number"
+                                            id="specialPrice"
+                                            value={specialPrice}
+                                            onChange={(e) => setSpecialPrice(e.target.value)}
+                                            placeholder="Enter price"
+                                            min="0"
+                                            step="0.01"
+                                            className="form-input"
+                                        />
+                                    </div>
+                                )}
+
+                                <div className="form-group">
+                                    <label>Category Image</label>
+                                    <input
+                                        type="file"
+                                        id="categoryImageInput"
+                                        accept="image/*"
+                                        onChange={handleImageUpload}
+                                        style={{ display: 'none' }}
+                                    />
+                                    
+                                    {imagePreview ? (
+                                        <div className="image-preview-wrapper">
+                                            <img src={imagePreview} alt="Preview" className="image-preview" />
+                                            <button 
+                                                className="change-image-btn" 
+                                                onClick={triggerFileInput}
+                                                type="button"
+                                            >
+                                                Change Image
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <button 
+                                            className="upload-image-btn" 
+                                            onClick={triggerFileInput}
+                                            type="button"
+                                        >
+                                            <Upload className="button-icon" />
+                                            Choose Image
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Action Buttons */}
+                            <div className="form-actions">
+                                {selectedCategory ? (
+                                    <>
+                                        <button className="action-btn primary-btn" onClick={handleUpdateCategory}>
+                                            <Check className="button-icon" />
+                                            Update Category
+                                        </button>
+                                        <button className="action-btn delete-btn" onClick={() => handleDeleteCategory(selectedCategory.categoryid)}>
+                                            <Trash2 className="button-icon" />
+                                            Delete
+                                        </button>
+                                        <button className="action-btn secondary-btn" onClick={resetForm}>
+                                            Cancel
+                                        </button>
+                                    </>
+                                ) : (
+                                    <button className="action-btn primary-btn" onClick={handleAddCategory}>
+                                        <Check className="button-icon" />
+                                        Add Category
+                                    </button>
+                                )}
+                            </div>
+
+                            {/* Info Box */}
+                            <div className="info-box">
+                                <div className="info-header">
+                                    <Info className="info-icon" />
+                                    <h4 className="info-title">Tips</h4>
+                                </div>
+                                <div className="info-content">
+                                    <ul className="info-list">
+                                        <li>Drag categories to reorder them</li>
+                                        <li>Click a category to edit its details</li>
+                                        <li>Image size limit: 3MB</li>
+                                        <li>Use special categories for combos</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
+
             {showModal && (
                 <Modal
                     isVisible={showModal}
@@ -413,8 +490,8 @@ const handleImageUpload = (e) => {
                     onClose={() => setShowModal(false)}
                 />
             )}
-        </div>
+        </>
     );
 };
 
-export default App;
+export default AddCategory;

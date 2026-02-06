@@ -8,7 +8,7 @@ const timeoutMiddleware = (req, res, next) => {
 // Upload timing middleware
 const uploadTimingMiddleware = (req, res, next) => {
     req.uploadStart = Date.now();
-    console.log("Upload start time:", req.uploadStart);
+    // console.log("Upload start time:", req.uploadStart);
     next();
 };
 

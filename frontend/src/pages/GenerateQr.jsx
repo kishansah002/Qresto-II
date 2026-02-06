@@ -7,13 +7,14 @@ import MenuPage from './MenuPage';
 import '../css/generateQr.css';
 import '../css/MenuPage.css';
 import menuservice from '../services/menuservice';
+import { Download, Printer, Eye, Palette } from 'lucide-react';
 
 const API_BASE_URL = import.meta.env.VITE_FRONTEND_URL;
 
 const GenerateQr = () => {
   const { email } = useParams();
   const [showMenuPopup, setShowMenuPopup] = useState(false);
-const [themeId, setThemeId] = useState(2);
+  const [themeId, setThemeId] = useState(2);
 
   useEffect(() => {
     // Fetch current user theme from backend on component mount
@@ -196,15 +197,15 @@ const [themeId, setThemeId] = useState(2);
 
   if (!email) {
     return (
-      <section id="generate-qr-section" className="generate-qr-container">
+      <section id="generate-qr-section" className="generate-qr-wrapper">
         <Navbar />
         <Username />
         <div className="generateqr-container">
           <div className="generateqr-header">
             <h1>Generate Your QR Code</h1>
           </div>
-          <div className="generateqr-content" style={{ textAlign: 'center' }}>
-            <p>Email not found in URL.</p>
+          <div className="generateqr-content">
+            <p className="error-text">Email not found in URL.</p>
           </div>
         </div>
       </section>
@@ -212,60 +213,100 @@ const [themeId, setThemeId] = useState(2);
   }
 
   return (
-    <section id="generate-qr-section">
+    <section id="generate-qr-section" className="generate-qr-wrapper">
       <Navbar />
       <div className="generateqr-container">
-        <div className="generateqr-header">
-          <h1>Generate Your QR Code</h1>
-        </div>
-        <div className="generateqr-content" style={{ textAlign: 'center' }}>
-          <div style={{ position: 'relative', display: 'inline-block' }}>
-            <QRCode id="qrCodeCanvas" value={qrValue} size={256} level="H" />
-            <div
-              style={{
-                position: 'absolute',
-                top: '45%',
-                left: '50%',
-                transform: 'translate(-50%, -50%)',
-                backgroundColor: 'white',
-                padding: '7px 10px',
-                fontWeight: 'bold',
-                fontSize: '14px',
-                color: 'black',
-              }}
-            >
-              QResto.in
-            </div>
-          </div>
-          <div className="qr-functions qr-buttons-container">
-            {/* <div>
-              <button onClick={() => setShowMenuPopup(true)}>Show Menu Preview</button>
-            </div> */}
-            <div style={{ marginBottom: '20px' }} id='menuthemeselector'>
-              <p id="design-mssg">Select Menu Theme : </p>
-              <select value={themeId} onChange={handleThemeChange} style={{ fontSize: '16px', padding: '5px' }} >
-                <option value={1}>Theme 1</option>
-                <option value={2}>Theme 2</option>
-              </select>
-            </div>
-            <div id='dpButton'>
-              <button onClick={downloadQRCode}>Download QR Code</button>
-              <button onClick={printQRCode}>Print QR Code</button>
-            </div>
-            <div>
-              <p id="design-mssg">Scan this QR to see your Menu.</p>
-            </div>
-          </div>
-          {showMenuPopup && (
-            <div className="modal-overlay" onClick={() => setShowMenuPopup(false)}>
-              <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-                <button onClick={() => setShowMenuPopup(false)} className="close-button">X</button>
-                <MenuPage email={email} />
+        {/* Left Section - QR Code Display */}
+        <div className="generateqr-left">
+          <div className="qr-display-section">
+            <div className="qr-code-wrapper">
+              <QRCode id="qrCodeCanvas" value={qrValue} size={256} level="H" />
+              <div className="qr-branding-overlay">
+                QResto.in
               </div>
             </div>
-          )}
+            <h2 className="qr-title">Your Menu QR Code</h2>
+            <p className="qr-scan-message">Scan to view your digital menu</p>
+          </div>
+        </div>
+
+        {/* Right Section - Controls */}
+        <div className="generateqr-right">
+          <div className="controls-wrapper">
+            <div className="generateqr-header">
+              <h1>QR Code Manager</h1>
+              <p className="generateqr-subtitle">Customize and download your restaurant's QR code</p>
+            </div>
+
+            {/* Theme Selector */}
+            <div className="control-section">
+              <div className="section-header">
+                <Palette className="section-icon" />
+                <h3>Menu Theme</h3>
+              </div>
+              <select 
+                value={themeId} 
+                onChange={handleThemeChange} 
+                className="theme-select"
+              >
+                <option value={1}>Theme 1 - Classic</option>
+                <option value={2}>Theme 2 - Modern</option>
+              </select>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="control-section">
+              <div className="section-header">
+                <Download className="section-icon" />
+                <h3>Actions</h3>
+              </div>
+              <div className="actions-group">
+                <button onClick={downloadQRCode} className="action-button action-button-primary">
+                  <Download className="button-icon" />
+                  <span>Download QR Code</span>
+                </button>
+                <button onClick={printQRCode} className="action-button action-button-secondary">
+                  <Printer className="button-icon" />
+                  <span>Print QR Code</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Info Section */}
+            <div className="control-section">
+              <div className="info-box">
+                <div className="info-header">
+                  <svg className="info-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <h4>Quick Guide</h4>
+                </div>
+                <ul className="info-list">
+                  <li>Choose your preferred menu theme</li>
+                  <li>Download or print your QR code</li>
+                  <li>Place it on restaurant tables</li>
+                  <li>Customers scan to view menu</li>
+                </ul>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
+
+      {/* Menu Preview Modal */}
+      {showMenuPopup && (
+        <div className="modal-overlay" onClick={() => setShowMenuPopup(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <button onClick={() => setShowMenuPopup(false)} className="modal-close-button">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+            <MenuPage email={email} />
+          </div>
+        </div>
+      )}
     </section>
   );
 };

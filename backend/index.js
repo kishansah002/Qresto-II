@@ -120,7 +120,9 @@ app.get('/user', authenticateJWT, require('./controllers/profileController').get
 app.get('/', authenticateJWT, (req, res) => {
     res.json({ message: 'Welcome to the dashboard!' });
 });
-
+app.get('/create-menu', authenticateJWT, (req, res) => {
+    res.json({ message: 'Welcome to the create menu page!' });
+});
 // Global error handler (must be last)
 app.use(globalErrorHandler);
 

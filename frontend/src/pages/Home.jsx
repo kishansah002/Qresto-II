@@ -30,7 +30,6 @@ const Home = () => {
     <div>
       <section id='home-Area'>
         <Navbar />
-        <Username />
         <div id="welcome-page">
           <h1>WELCOME</h1>
           <h2>To QResto..</h2>

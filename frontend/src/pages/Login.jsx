@@ -1,61 +1,207 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import axios from 'axios';
-import '../css/login.css';
-import { Link, useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
+import { Link, useNavigate } from 'react-router';
+import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import '../css/login.css';
+import { Eye, EyeOff, Mail, Lock, Utensils, AlertCircle } from 'lucide-react';
 
 function Login() {
     const navigate = useNavigate();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [errorMessage, setErrorMessage] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setErrorMessage('');
+        setIsLoading(true);
+        
         const user = { email, password };
         try {
-          const res = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/login`, user);
-          if (res.data.message === 'Login successful') {
-            localStorage.setItem('token', res.data.token);
-            toast.info('Logged in successfully');
-            setTimeout(() => {
-              navigate('/');
-            }, 1000); // Delay navigation by 1 second to allow toast to show
-          } else {
-            setErrorMessage(res.data.message);
-          }
+            const res = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/login`, user);
+            if (res.data.message === 'Login successful') {
+                localStorage.setItem('token', res.data.token);
+                toast.info('Logged in successfully');
+                setTimeout(() => {
+                    navigate('/');
+                }, 1000);
+            } else {
+                setErrorMessage(res.data.message);
+            }
         } catch (err) {
-          if (err.response && err.response.data && err.response.data.message) {
-            setErrorMessage(err.response.data.message);
-          } else {
-            setErrorMessage('Login failed');
-          }
+            if (err.response && err.response.data && err.response.data.message) {
+                setErrorMessage(err.response.data.message);
+            } else {
+                setErrorMessage('Login failed');
+            }
+        } finally {
+            setIsLoading(false);
         }
-      };
-      
+    };
 
     return (
-        <section id='login-body'>
-            <div id='namedes-box'>
-                <h1 id='name'>QResto</h1>
-                <p id='des'>Redefining the art of dining with top-notch service, gourmet dishes, and a seamless digital touch. Taste the difference!</p>
-            </div>
-            <div id='login-page'>
-                <h2>Login</h2>
-                <form onSubmit={handleSubmit} id='login-form'>
-                    <label htmlFor="email">Email:</label>
-                    <input type="email" id="email" name="email" placeholder='Enter Email' value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <div className="login-container">
+            <ToastContainer position="top-right" autoClose={3000} className="toast-container" />
+            
+            {/* Left Section - Branding */}
+            <div className="login-branding">
+                <div className="branding-content">
+                    {/* Logo */}
+                    <div className="logo-section">
+                        <div className="logo-icon">
+                            <Utensils />
+                        </div>
+                        <h1 className="brand-name">QResto</h1>
+                    </div>
+                    {/* Mobile Branding Description */}
+                    <div className="mobile-branding">
+                        <p className="mobile-branding-text">
+                            Redefining the art of dining with top-notch service, gourmet dishes, and a seamless digital touch.
+                        </p>
+                    </div>
+                    {/* Description */}
+                    <div className="description-section">
+                        <h2>Welcome Back!</h2>
+                        <p className="description-text">
+                            Redefining the art of dining with top-notch service, gourmet dishes, and a seamless digital touch. Taste the difference!
+                        </p>
+                        
+                        {/* Features */}
+                        <div className="features-list">
+                            <div className="feature-item">
+                                <div className="feature-dot"></div>
+                                <span className="feature-text">Digital menu management</span>
+                            </div>
+                            <div className="feature-item">
+                                <div className="feature-dot"></div>
+                                <span className="feature-text">Seamless ordering experience</span>
+                            </div>
+                            <div className="feature-item">
+                                <div className="feature-dot"></div>
+                                <span className="feature-text">Real-time order tracking</span>
+                            </div>
+                        </div>
+                    </div>
 
-                    <label htmlFor="password">Password:</label>
-                    <input type="password" id="password" name="password" placeholder='Enter Password' value={password} onChange={(e) => setPassword(e.target.value)} required />
-                    <p id='forgot-password'><Link to="/forgot-password">Forgot Password?</Link></p>
-                    {errorMessage && <p className="error-message">{errorMessage}</p>}
-                    <button type="submit">Login</button>
-                </form>
-                <p id='createAcc'>Don't have an account? <Link to="/signup">Create Now!</Link></p>
+                    {/* Decorative Circles */}
+                    <div className="decorative-elements">
+                        <div className="decorative-circle circle-1"></div>
+                        <div className="decorative-circle circle-2"></div>
+                        <div className="decorative-circle circle-3"></div>
+                    </div>
+                </div>
             </div>
-        </section>
+
+            {/* Right Section - Login Form */}
+            <div className="login-form-section">
+                <div className="form-wrapper">
+                    <div className="form-card">
+                        {/* Header */}
+                        <div className="form-header">
+                            <h2 className="form-title">Login</h2>
+                            <p className="form-subtitle">Enter your credentials to access your account</p>
+                        </div>
+
+                        {/* Error Message */}
+                        {errorMessage && (
+                            <div className="error-message-box">
+                                <AlertCircle className="error-icon" />
+                                <p className="error-text">{errorMessage}</p>
+                            </div>
+                        )}
+
+                        {/* Form */}
+                        <form onSubmit={handleSubmit} className="login-form">
+                            {/* Email Field */}
+                            <div className="form-group">
+                                <label htmlFor="email" className="form-label">
+                                    Email
+                                </label>
+                                <div className="input-wrapper">
+                                    <Mail className="input-icon" />
+                                    <input
+                                        type="email"
+                                        id="email"
+                                        name="email"
+                                        placeholder="Enter Email"
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                        className="form-input"
+                                        required
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Password Field */}
+                            <div className="form-group">
+                                <label htmlFor="password" className="form-label">
+                                    Password
+                                </label>
+                                <div className="input-wrapper">
+                                    <Lock className="input-icon" />
+                                    <input
+                                        type={showPassword ? 'text' : 'password'}
+                                        id="password"
+                                        name="password"
+                                        placeholder="Enter Password"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        className="form-input password-input"
+                                        required
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                        className="password-toggle"
+                                    >
+                                        {showPassword ? <EyeOff /> : <Eye />}
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Forgot Password */}
+                            <div className="forgot-password-wrapper">
+                                <Link to="/forgot-password" className="forgot-password-link">
+                                    Forgot Password?
+                                </Link>
+                            </div>
+
+                            {/* Submit Button */}
+                            <button
+                                type="submit"
+                                disabled={isLoading}
+                                className="submit-button"
+                            >
+                                {isLoading ? (
+                                    <span className="loading-content">
+                                        <svg className="spinner" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                            <circle className="spinner-circle" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                            <path className="spinner-path" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                        </svg>
+                                        Logging in...
+                                    </span>
+                                ) : (
+                                    'Login'
+                                )}
+                            </button>
+                        </form>
+
+                        {/* Sign Up Link */}
+                        <div className="signup-section">
+                            <p className="signup-text">
+                                Don't have an account?{' '}
+                                <Link to="/signup" className="signup-link">
+                                    Create Now!
+                                </Link>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     );
 }
 
