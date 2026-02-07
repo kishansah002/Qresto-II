@@ -242,6 +242,14 @@
     height: 20px;
     color: #9ca3af;
     pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 1;
+}
+
+/* Hide icon when typing or focused */
+.form-input:not(:placeholder-shown) ~ .input-icon,
+.form-input:focus ~ .input-icon {
+    opacity: 0;
 }
 
 .form-input {
@@ -255,6 +263,12 @@
     outline: none;
 }
 
+/* Reduce padding when typing or focused (icon disappears) */
+.form-input:not(:placeholder-shown),
+.form-input:focus {
+    padding-left: 1rem;
+} 
+
 .form-input:focus {
     border-color: #ff6b35;
     box-shadow: 0 0 0 4px rgba(255, 107, 53, 0.1);
@@ -262,6 +276,7 @@
 
 .form-input::placeholder {
     color: #9ca3af;
+    padding-left: 1.5rem;
 }
 
 /* Password Input */
@@ -282,6 +297,7 @@
     display: flex;
     align-items: center;
     transition: color 0.3s ease;
+    z-index: 2;
 }
 
 .password-toggle:hover {
@@ -406,7 +422,7 @@
 }
 
 .mobile-branding-text {
-    color: #c6cbd4;
+    color: #6b7280;
     font-size: 0.875rem;
     line-height: 1.5;
     margin: 0;

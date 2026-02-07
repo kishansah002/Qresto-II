@@ -24,6 +24,30 @@ const bannerUpload = multer({
     }
 });
 
+// Category storage configuration
+const categoryStorage = multer.diskStorage({
+    destination: (req, file, cb) => {
+        cb(null, 'uploads/categories');
+    },
+    filename: (req, file, cb) => {
+        cb(null, Date.now() + '-' + file.originalname);
+    }
+});
+
+// Category upload configuration
+const categoryUpload = multer({
+    storage: categoryStorage,
+    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+    fileFilter: (req, file, cb) => {
+        if (file.mimetype.startsWith('image/')) {
+            cb(null, true);
+        } else {
+            cb(new Error('Only images allowed'));
+        }
+    }
+});
+
 module.exports = {
-    bannerUpload
+    bannerUpload,
+    categoryUpload
 };

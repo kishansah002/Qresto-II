@@ -56,12 +56,7 @@ function Login() {
                         </div>
                         <h1 className="brand-name">QResto</h1>
                     </div>
-                    {/* Mobile Branding Description */}
-                    <div className="mobile-branding">
-                        <p className="mobile-branding-text">
-                            Redefining the art of dining with top-notch service, gourmet dishes, and a seamless digital touch.
-                        </p>
-                    </div>
+
                     {/* Description */}
                     <div className="description-section">
                         <h2>Welcome Back!</h2>
@@ -121,7 +116,6 @@ function Login() {
                                     Email
                                 </label>
                                 <div className="input-wrapper">
-                                    <Mail className="input-icon" />
                                     <input
                                         type="email"
                                         id="email"
@@ -132,6 +126,7 @@ function Login() {
                                         className="form-input"
                                         required
                                     />
+                                    <Mail className="input-icon" />
                                 </div>
                             </div>
 
@@ -141,7 +136,6 @@ function Login() {
                                     Password
                                 </label>
                                 <div className="input-wrapper">
-                                    <Lock className="input-icon" />
                                     <input
                                         type={showPassword ? 'text' : 'password'}
                                         id="password"
@@ -152,6 +146,7 @@ function Login() {
                                         className="form-input password-input"
                                         required
                                     />
+                                    <Lock className="input-icon" />
                                     <button
                                         type="button"
                                         onClick={() => setShowPassword(!showPassword)}
@@ -198,6 +193,13 @@ function Login() {
                                 </Link>
                             </p>
                         </div>
+                    </div>
+
+                    {/* Mobile Branding Description */}
+                    <div className="mobile-branding">
+                        <p className="mobile-branding-text">
+                            Redefining the art of dining with top-notch service, gourmet dishes, and a seamless digital touch.
+                        </p>
                     </div>
                 </div>
             </div>

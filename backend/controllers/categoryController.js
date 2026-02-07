@@ -1,4 +1,6 @@
 const con = require('../config/database');
+const path = require('path');
+const fs = require('fs');
 
 class CategoryController {
     // Get user email
@@ -71,17 +73,59 @@ class CategoryController {
         if (isNaN(special)) special = 0;
         total_price = parseFloat(total_price);
         if (isNaN(total_price)) total_price = 0;
+        const newImage = req.file ? req.file.filename : null;
         
-        console.log('Updating Category:', { categoryid, categories, special, total_price });
+        if (!categoryid) {
+            return res.status(400).json({ error: 'categoryid is required' });
+        }
 
-        const sql = 'UPDATE category SET categories = ?, special = ?, total_price = ? WHERE categoryid = ?';
-        
-        con.query(sql, [categories, special, total_price, categoryid], (err, result) => {
-            if (err) {
-                console.error('Error updating category:', err);
+        console.log('Updating Category:', { categoryid, categories, special, total_price, newImage });
+
+        if (!newImage) {
+            const sql = 'UPDATE category SET categories = ?, special = ?, total_price = ? WHERE categoryid = ?';
+            return con.query(sql, [categories, special, total_price, categoryid], (err, result) => {
+                if (err) {
+                    console.error('Error updating category:', err);
+                    return res.status(500).send('Internal server error');
+                }
+                if (result.affectedRows === 0) {
+                    return res.status(404).json({ error: 'Category not found' });
+                }
+                res.send('Category updated...');
+            });
+        }
+
+        const selectSql = 'SELECT category_image FROM category WHERE categoryid = ?';
+        con.query(selectSql, [categoryid], (selectErr, selectResult) => {
+            if (selectErr) {
+                console.error('Error fetching existing image:', selectErr);
                 return res.status(500).send('Internal server error');
             }
-            res.send('Category updated...');
+            if (selectResult.length === 0) {
+                return res.status(404).json({ error: 'Category not found' });
+            }
+
+            const oldImage = selectResult[0].category_image;
+            if (oldImage) {
+                const oldImagePath = path.join(__dirname, '..', 'uploads', 'categories', oldImage);
+                fs.unlink(oldImagePath, (unlinkErr) => {
+                    if (unlinkErr) {
+                        console.error('Error deleting old image file:', unlinkErr);
+                    }
+                });
+            }
+
+            const updateSql = 'UPDATE category SET categories = ?, special = ?, total_price = ?, category_image = ? WHERE categoryid = ?';
+            con.query(updateSql, [categories, special, total_price, newImage, categoryid], (err, result) => {
+                if (err) {
+                    console.error('Error updating category with image:', err);
+                    return res.status(500).send('Internal server error');
+                }
+                if (result.affectedRows === 0) {
+                    return res.status(404).json({ error: 'Category not found' });
+                }
+                res.send('Category updated...');
+            });
         });
     }
 

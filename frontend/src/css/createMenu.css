@@ -12,7 +12,7 @@
     display: flex;
     align-items: flex-start;
     justify-content: center;
-    padding: 100px 20px 40px 300px;
+    padding: 5vh 0px 5vh 18vw;
 }
 
 /* Main Container */
@@ -125,12 +125,14 @@
 /* Content Area */
 .create-menu-content {
     /* Content area styling */
+    padding: 0 !important;
+    margin: 0 !important;
 }
 
 /* Responsive Design - Tablet */
 @media (max-width: 1024px) {
     .create-menu-page {
-        padding: 90px 15px 30px 15px;
+        padding: 10px 15px 30px 15px;
     }
 
     .create-menu-container {
@@ -156,7 +158,8 @@
 /* Responsive Design - Mobile */
 @media (max-width: 768px) {
     .create-menu-page {
-        padding: 80px 10px 20px 10px;
+        padding: 2vh 10px 20px 10px !important;
+        height: 60vh;
     }
 
     .create-menu-container {
@@ -196,7 +199,7 @@
 /* Small Mobile */
 @media (max-width: 480px) {
     .create-menu-page {
-        padding: 75px 8px 15px 8px;
+        padding: 2vh 8px 15px 8px;
     }
 
     .create-menu-container {
