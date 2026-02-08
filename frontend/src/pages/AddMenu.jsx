@@ -2,8 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Trash2, Check, AlertCircle, Eye, EyeOff, UtensilsCrossed, Info, Edit3 } from 'lucide-react';
 import '../css/addMenu.css';
 import Navbar from '../components/Navbar';
-import axios from 'axios';
+import api from '../services/api';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
+
+const axios = api;
 
 const AddMenu = () => {
     const [categories, setCategories] = useState([]);
@@ -14,7 +16,7 @@ const AddMenu = () => {
     const [price, setPrice] = useState('');
     const [halfPrice, setHalfPrice] = useState('');
     const [selectedItem, setSelectedItem] = useState(null);
-    const [token, setToken] = useState(localStorage.getItem('token') || '');
+    const [token, setToken] = useState(localStorage.getItem('accessToken') || '');
     const [email, setEmail] = useState('');
     const [message, setMessage] = useState({ type: '', text: '' });
 

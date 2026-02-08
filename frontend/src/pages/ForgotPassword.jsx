@@ -17,7 +17,7 @@ const ForgotPassword = () => {
         setIsSuccess(false);
         
         try {
-            const response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/forgot-password`, { email });
+            const response = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/auth/forgot-password`, { email });
             setMessage(response.data.message);
             setIsSuccess(true);
             setIsLoading(false);

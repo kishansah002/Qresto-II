@@ -2,9 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { Upload, Trash2, Check, AlertCircle, Eye, EyeOff, Image as ImageIcon, Info, ChevronLeft, Edit2, Plus } from 'lucide-react';
 import '../css/addCategory.css';
 import Navbar from '../components/Navbar';
-import axios from 'axios';
+import api from '../services/api';
 import Modal from '../components/Modal';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
+
+const axios = api;
 
 const AddCategory = () => {
     const [categories, setCategories] = useState([]);
@@ -15,7 +17,7 @@ const AddCategory = () => {
     const [categoryImage, setCategoryImage] = useState(null);
     const [imagePreview, setImagePreview] = useState(null);
     const [email, setEmail] = useState('');
-    const [token, setToken] = useState(localStorage.getItem('token') || '');
+    const [token, setToken] = useState(localStorage.getItem('accessToken') || '');
     const [showModal, setShowModal] = useState(false);
     const [modalMessage, setModalMessage] = useState('');
     const [activeStatus, setActiveStatus] = useState(null);

@@ -14,7 +14,7 @@ const NewMenuTheme = ({ email }) => {
   useEffect(() => {
     const fetchBannerAndCategories = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = localStorage.getItem('accessToken');
         // if (token) {
         //   const bannerRes = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/banners/check`, {
         //     headers: { Authorization: `Bearer ${token}` },

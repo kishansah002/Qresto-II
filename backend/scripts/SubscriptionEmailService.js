@@ -66,27 +66,33 @@ class SubscriptionEmailService {
 
       const today = new Date().toISOString().split('T')[0];
 
-      // 1 day before today (i.e. yesterday)
+      // 1 day from now (tomorrow)
       const oneDayBefore = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0];
       
-      // 2 days before today (day before yesterday)
+      // 2 days from now
       const twoDaysBefore = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
       
 
       console.log('📅 Dates:', { today, oneDayBefore, twoDaysBefore });
 
       const [twoDaysData] = await con.promise().query(`
-        SELECT email FROM users WHERE DATE(enddate) = ? AND active_status = 1
+        SELECT u.email FROM users u 
+        INNER JOIN subscriptions s ON u.restaurant_id = s.restaurant_id
+        WHERE DATE(s.end_date) = ? AND s.status = 'active'
       `, [twoDaysBefore]);
       console.log('👥 twoDaysData:', twoDaysData);
 
       const [oneDayData] = await con.promise().query(`
-        SELECT email FROM users WHERE DATE(enddate) = ? AND active_status = 1
+        SELECT u.email FROM users u 
+        INNER JOIN subscriptions s ON u.restaurant_id = s.restaurant_id
+        WHERE DATE(s.end_date) = ? AND s.status = 'active'
       `, [oneDayBefore]);
       console.log('👥 oneDayData:', oneDayData);
 
       const [expiredData] = await con.promise().query(`
-        SELECT email FROM users WHERE DATE(enddate) <= ? AND active_status = 0
+        SELECT u.email FROM users u 
+        INNER JOIN subscriptions s ON u.restaurant_id = s.restaurant_id
+        WHERE DATE(s.end_date) <= ? AND s.status = 'expired'
       `, [today]);
       console.log('👥 expiredData:', expiredData);
 

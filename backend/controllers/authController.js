@@ -3,6 +3,7 @@ const uuid = require('uuid');
 const nodemailer = require('nodemailer');
 const con = require('../config/database');
 const emailService = require('../services/emailService');
+const TokenService = require('../services/tokenService');
 require('dotenv').config();
 
 const secretKey = process.env.SECRET_KEY;
@@ -26,12 +27,21 @@ class AuthController {
         const endDate = new Date(startDate.getTime() + 60 * 24 * 60 * 60 * 1000); // 60 days later
         const activeStatus = 1;
         
-        console.log('Verification token:', verificationToken);
+        // Generate a unique restaurant_id
+        const restaurantId = Math.floor(Math.random() * 1000000000);
         
-        const sql = 'INSERT INTO users (email, cafename, phone_number, address, password, verificationToken, signupdate, startdate, enddate, active_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+        console.log('Verification token:', verificationToken);
+        console.log('Generated restaurant_id:', restaurantId);
+        
+        const userSql = 'INSERT INTO users (email, cafename, phone_number, address, password, verificationToken, signupdate, startdate, enddate, active_status, restaurant_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
 
         try {
-            await con.promise().query(sql, [email, cafename, phone_number, address, password, verificationToken, signupDate, startDate, endDate, activeStatus]);
+            // Insert user with generated restaurant_id
+            await con.promise().query(userSql, [email, cafename, phone_number, address, password, verificationToken, signupDate, startDate, endDate, activeStatus, restaurantId]);
+
+            // Create subscription record using restaurant_id
+            const subscriptionSql = 'INSERT INTO subscriptions (restaurant_id, plan, status, start_date, end_date) VALUES (?, ?, ?, ?, ?)';
+            await con.promise().query(subscriptionSql, [restaurantId, 'base', 'active', startDate, endDate]);
 
             res.json({ message: 'Registration successful! Please check your email to verify your account before logging in.' });
 
@@ -75,7 +85,7 @@ class AuthController {
         }
     }
 
-    // User login
+    // User login with Access and Refresh Tokens
     static async login(req, res) {
         const { email, password } = req.body;
         const sql = 'SELECT * FROM users WHERE email = ? AND password = ?';
@@ -88,14 +98,94 @@ class AuthController {
                     return res.status(401).json({ message: 'Please verify your email before logging in.' });
                 }
 
-                // Generate JWT token
-                const token = jwt.sign({ id: user.id, email: user.email }, secretKey);
-                res.json({ message: 'Login successful', token });
+                // Generate access and refresh tokens
+                const tokens = await TokenService.generateTokenPair(user);
+                
+                res.json({
+                    message: 'Login successful',
+                    accessToken: tokens.accessToken,
+                    refreshToken: tokens.refreshToken,
+                    expiresIn: tokens.expiresIn,
+                    user: {
+                        email: user.email,
+                        cafename: user.cafename,
+                        restaurantId: user.restaurant_id
+                    }
+                });
             } else {
                 res.status(401).json({ message: 'Invalid email or password' });
             }
         } catch (err) {
             console.error('Error executing query:', err);
+            res.status(500).json({ message: 'Internal Server Error' });
+        }
+    }
+
+    // Refresh access token
+    static async refreshToken(req, res) {
+        try {
+            const { refreshToken } = req.body;
+
+            if (!refreshToken) {
+                return res.status(400).json({ message: 'Refresh token is required' });
+            }
+
+            // Verify refresh token signature
+            const verification = TokenService.verifyRefreshToken(refreshToken);
+            if (!verification.valid) {
+                return res.status(401).json({ message: 'Invalid or expired refresh token' });
+            }
+
+            const restaurantId = verification.user.restaurantId;
+
+            // Verify refresh token exists in database and is not revoked
+            const isValidInDb = await TokenService.validateRefreshTokenInDb(restaurantId, refreshToken);
+            if (!isValidInDb) {
+                return res.status(401).json({ message: 'Refresh token has been revoked or expired' });
+            }
+
+            // Get user details using restaurant_id
+            const [userResult] = await con.promise().query(
+                'SELECT * FROM users WHERE restaurant_id = ?',
+                [restaurantId]
+            );
+
+            if (userResult.length === 0) {
+                return res.status(404).json({ message: 'User not found' });
+            }
+
+            const user = userResult[0];
+
+            // Generate new access token
+            const newAccessToken = TokenService.generateAccessToken(user);
+
+            res.json({
+                accessToken: newAccessToken,
+                expiresIn: '15m',
+                user: {
+                    email: user.email,
+                    cafename: user.cafename,
+                    restaurantId: user.restaurant_id
+                }
+            });
+
+        } catch (err) {
+            console.error('Error refreshing token:', err);
+            res.status(500).json({ message: 'Internal Server Error' });
+        }
+    }
+
+    // Logout
+    static async logout(req, res) {
+        try {
+            const restaurantId = req.user.restaurantId;
+
+            // Revoke refresh token
+            await TokenService.revokeRefreshToken(restaurantId);
+
+            res.json({ message: 'Logout successful' });
+        } catch (err) {
+            console.error('Error during logout:', err);
             res.status(500).json({ message: 'Internal Server Error' });
         }
     }
@@ -165,5 +255,7 @@ module.exports = AuthController;
 module.exports.signup = AuthController.signup;
 module.exports.verify = AuthController.verify;
 module.exports.login = AuthController.login;
+module.exports.refreshToken = AuthController.refreshToken;
+module.exports.logout = AuthController.logout;
 module.exports.forgotPassword = AuthController.forgotPassword;
 module.exports.resetPassword = AuthController.resetPassword;

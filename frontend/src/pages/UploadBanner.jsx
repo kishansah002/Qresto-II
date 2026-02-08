@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import api from '../services/api';
 import { Upload, Trash2, Image as ImageIcon, Check, AlertCircle } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Username from '../components/Username';
 import '../css/uploadBanner.css';
+
+const axios = api;
 
 const UploadBanner = ({ onBannerChange }) => {
     const [bannerUrl, setBannerUrl] = useState('');
@@ -13,7 +15,7 @@ const UploadBanner = ({ onBannerChange }) => {
 
     useEffect(() => {
         const fetchBanner = async () => {
-            const token = localStorage.getItem('token');
+            const token = localStorage.getItem('accessToken');
             try {
                 const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/banners/check`, {
                     headers: {
@@ -54,7 +56,7 @@ const UploadBanner = ({ onBannerChange }) => {
         const formData = new FormData();
         formData.append('banner', file);
 
-        const token = localStorage.getItem('token');
+        const token = localStorage.getItem('accessToken');
         setIsUploading(true);
         setMessage({ type: '', text: '' });
 
@@ -94,7 +96,7 @@ const UploadBanner = ({ onBannerChange }) => {
     };
 
     const handleRemove = async () => {
-        const token = localStorage.getItem('token');
+        const token = localStorage.getItem('accessToken');
         const storedBannerFilename = filename;
         setIsUploading(true);
         setMessage({ type: '', text: '' });

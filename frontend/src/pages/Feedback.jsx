@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import axios from 'axios';
+import api from '../services/api';
 import Navbar from '../components/Navbar';
 import '../css/feedback.css';
+
+const axios = api;
 
 const Feedback = () => {
   const [stars, setStars] = useState(0);
@@ -21,7 +23,7 @@ const Feedback = () => {
     }
     setSubmitting(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('accessToken');
       await axios.post(
         `${import.meta.env.VITE_BACKEND_URL}/api/feedback`,
         { stars, message },

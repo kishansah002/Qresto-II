@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import axios from 'axios';
+import api from '../services/api';
 import { Link, useNavigate } from 'react-router';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -21,9 +21,11 @@ function Login() {
         
         const user = { email, password };
         try {
-            const res = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/login`, user);
+            const res = await api.post('/api/auth/login', user);
             if (res.data.message === 'Login successful') {
-                localStorage.setItem('token', res.data.token);
+                localStorage.setItem('accessToken', res.data.accessToken);
+                localStorage.setItem('refreshToken', res.data.refreshToken);
+                localStorage.setItem('user', JSON.stringify(res.data.user));
                 toast.info('Logged in successfully');
                 setTimeout(() => {
                     navigate('/');

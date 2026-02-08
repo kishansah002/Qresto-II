@@ -3,7 +3,8 @@ import Navbar from '../components/Navbar'
 import '../css/home.css'
 import Username from '../components/Username'
 import SubscriptionNotification from '../components/SubscriptionNotification'
-import axios from 'axios'
+import api from '../services/api'
+const axios = api
 
 const Home = () => {
   const [subscriptionEndDate, setSubscriptionEndDate] = useState(null)
@@ -11,14 +12,10 @@ const Home = () => {
   useEffect(() => {
     const fetchSubscription = async () => {
       try {
-        const token = localStorage.getItem('token')
+        const token = localStorage.getItem('accessToken')
         if (!token) return
-        const res = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/user/subscription`, {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        })
-        setSubscriptionEndDate(res.data.subscriptionEndDate)
+        const res = await axios.get('/api/subscription/plan')
+        setSubscriptionEndDate(res.data.endDate)
       } catch (err) {
         console.error('Failed to fetch subscription:', err)
       }

@@ -1,7 +1,8 @@
-import axios from "axios";
+import api from "../services/api";
 
 // Correct way to access the environment variable
 const API_BASE_URL = import.meta.env.VITE_BACKEND_URL;
+const axios = api;
 
 const getCategoriesPublic = (email) => {
   return axios.get(`${API_BASE_URL}/api/category/public/${email}`);

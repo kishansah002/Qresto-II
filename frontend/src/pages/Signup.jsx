@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import axios from 'axios';
+import api from '../services/api';
 import { Link, useNavigate } from 'react-router';
 import '../css/signup.css';
 import { Eye, EyeOff, Mail, Lock, Building2, Phone, MapPin, Utensils, CheckCircle, AlertCircle, ArrowRight, ArrowLeft } from 'lucide-react';
@@ -62,7 +62,7 @@ function Signup() {
 
         const user = { cafename, email, phone_number: phoneNumber, address, password };
         try {
-            const res = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/signup`, user);
+            const res = await api.post('/api/auth/signup', user);
             setMessage(res.data.message);
             if (res.data.message === 'Registration successful! Please check your email to verify your account before logging in.') {
                 // Optionally navigate after a delay

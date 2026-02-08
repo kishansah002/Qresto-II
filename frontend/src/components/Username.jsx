@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import api from '../services/api';
 import '../css/userName.css';
+const axios = api;
 const Username = () => {
     const [username, setUsername] = useState('');
 
     useEffect(() => {
         const fetchUsername = async () => {
-            const token = localStorage.getItem('token');
+            const token = localStorage.getItem('accessToken');
             try {
                 const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/user`, {
                     headers: {

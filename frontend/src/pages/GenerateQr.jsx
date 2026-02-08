@@ -20,7 +20,7 @@ const GenerateQr = () => {
     // Fetch current user theme from backend on component mount
     const fetchUserTheme = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = localStorage.getItem('accessToken');
         if (token) {
           const response = await menuservice.getUserTheme(token);
           if (response && response.data && response.data.theme_id) {
@@ -38,7 +38,7 @@ const GenerateQr = () => {
     const selectedThemeId = parseInt(event.target.value, 10);
     setThemeId(selectedThemeId);
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('accessToken');
       if (token) {
         await menuservice.updateUserTheme(selectedThemeId, token);
       }

@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import api from '../services/api';
 import '../css/profile.css';
+
+const axios = api;
 import { useNavigate, Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 
@@ -32,7 +34,7 @@ const Profile = () => {
     useEffect(() => {
         const fetchProfile = async () => {
             try {
-                const token = localStorage.getItem('token');
+                const token = localStorage.getItem('accessToken');
                 const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/profile`, {
                     headers: {
                         Authorization: `Bearer ${token}`
@@ -50,7 +52,9 @@ const Profile = () => {
                 });
                 
                 if (error.response?.status === 401) {
-                    localStorage.removeItem('token');
+                    localStorage.removeItem('accessToken');
+                    localStorage.removeItem('refreshToken');
+                    localStorage.removeItem('user');
                     navigate('/login');
                 }
             }
@@ -71,7 +75,7 @@ const Profile = () => {
             console.log('Saving profile data:', tempData);
             const response = await axios.put(`${import.meta.env.VITE_BACKEND_URL}/api/profile`, tempData, {
                 headers: {
-                    Authorization: `Bearer ${localStorage.getItem('token')}`,
+                    Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
                     'Content-Type': 'application/json'
                 }
             });

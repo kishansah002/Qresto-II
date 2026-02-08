@@ -5,44 +5,72 @@ const checkSubscriptionStatus = async (req, res, next) => {
         console.log('checkSubscriptionStatus middleware called');
         const email = req.user.email;
 
-        // Fetch user details from the database
-        const [userData] = await con.promise().query(
-            'SELECT startdate, enddate, active_status FROM users WHERE email = ?',
+        // First, get restaurant_id from email
+        const [userResult] = await con.promise().query(
+            'SELECT restaurant_id FROM users WHERE email = ?',
             [email]
         );
 
-        // If no user found
-        if (userData.length === 0) {
+        if (userResult.length === 0) {
             console.log('User not found');
             return res.status(404).json({ message: 'User not found' });
         }
 
+        const restaurantId = userResult[0].restaurant_id;
+        console.log('Found restaurant_id:', restaurantId);
+
+        // Fetch subscription details from the subscriptions table using restaurant_id
+        const [subscriptionData] = await con.promise().query(
+            'SELECT status, start_date, end_date, plan FROM subscriptions WHERE restaurant_id = ?',
+            [restaurantId]
+        );
+
+        // If no subscription found, check if user data has subscription info (backward compatibility)
+        if (subscriptionData.length === 0) {
+            console.log('No subscription found for restaurant_id, checking users table');
+            
+            const [userData] = await con.promise().query(
+                'SELECT startdate, enddate, active_status FROM users WHERE email = ?',
+                [email]
+            );
+
+            const today = new Date();
+            const enddate = new Date(userData[0].enddate);
+            let calculatedStatus = (today < enddate) ? 'active' : 'expired';
+
+            req.user.subscription_status = calculatedStatus;
+            req.user.subscription_plan = 'base'; // Default to base for old users
+            req.user.restaurant_id = restaurantId;
+            console.log('Using legacy subscription data from users table');
+            return next();
+        }
+
+        const subscription = subscriptionData[0];
         const today = new Date();
-        const startdate = new Date(userData[0].startdate);
-        const enddate = new Date(userData[0].enddate);
+        const endDate = new Date(subscription.end_date);
 
-        // Calculate correct active status
-        let calculatedStatus = (today < enddate) ? 1 : 0;
+        // Calculate correct subscription status
+        let calculatedStatus = (today < endDate) ? 'active' : 'expired';
 
-        // Log current and calculated active status
-        console.log(`Current active_status in DB: ${userData[0].active_status}, Calculated active_status: ${calculatedStatus}`);
+        // Log current and calculated subscription status
+        console.log(`Current subscription status in DB: ${subscription.status}, Calculated status: ${calculatedStatus}`);
 
-        // Update the status if it differs from the database value
-        if (calculatedStatus !== userData[0].active_status) {
-            console.log(`Updating active status to ${calculatedStatus}`);
+        // Update the subscription status if it differs from the database value
+        if (calculatedStatus !== subscription.status) {
+            console.log(`Updating subscription status to ${calculatedStatus}`);
             try {
                 await con.promise().query(
-                    'UPDATE users SET active_status = ? WHERE email = ?',
-                    [calculatedStatus, email]
+                    'UPDATE subscriptions SET status = ? WHERE restaurant_id = ?',
+                    [calculatedStatus, restaurantId]
                 );
-                console.log('Active status updated successfully');
+                console.log('Subscription status updated successfully');
             } catch (updateError) {
-                console.error('Error updating active_status:', updateError);
+                console.error('Error updating subscription status:', updateError);
             }
         }
 
-        // If subscription expired, unpublish all categories regardless of active_status change
-        if (calculatedStatus === 0) {
+        // If subscription expired, unpublish all categories
+        if (calculatedStatus === 'expired') {
             try {
                 console.log('Subscription expired, unpublishing all categories');
                 await con.promise().query(
@@ -55,14 +83,20 @@ const checkSubscriptionStatus = async (req, res, next) => {
             }
         }
 
-        // Fetch updated active_status and attach to req.user
-        const [updatedUserData] = await con.promise().query(
-            'SELECT active_status FROM users WHERE email = ?',
-            [email]
+        // Fetch updated subscription data and attach to req.user
+        const [updatedSubscriptionData] = await con.promise().query(
+            'SELECT status, plan FROM subscriptions WHERE restaurant_id = ?',
+            [restaurantId]
         );
-        if (updatedUserData.length > 0) {
-            req.user.active_status = updatedUserData[0].active_status;
-            console.log('Updated active_status attached to req.user:', req.user.active_status);
+        if (updatedSubscriptionData.length > 0) {
+            req.user.subscription_status = updatedSubscriptionData[0].status;
+            req.user.subscription_plan = updatedSubscriptionData[0].plan;
+            req.user.restaurant_id = restaurantId;
+            console.log('Updated subscription attached to req.user:', {
+                status: req.user.subscription_status,
+                plan: req.user.subscription_plan,
+                restaurant_id: req.user.restaurant_id
+            });
         }
 
         // Always proceed to next middleware

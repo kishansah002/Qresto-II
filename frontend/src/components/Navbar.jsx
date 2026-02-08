@@ -1,3 +1,4 @@
+import api from '../services/api';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { 
@@ -46,9 +47,16 @@ const Navbar = () => {
             cancelButtonColor: '#6b7280',
             confirmButtonText: 'Yes, log out!',
             cancelButtonText: 'Cancel'
-        }).then((result) => {
+        }).then(async (result) => {
             if (result.isConfirmed) {
-                localStorage.removeItem('token');
+                try {
+                    await api.post('/api/auth/logout');
+                } catch (error) {
+                    // Continue local cleanup even if server logout fails
+                }
+                localStorage.removeItem('accessToken');
+                localStorage.removeItem('refreshToken');
+                localStorage.removeItem('user');
                 navigate('/login');
                 setIsNavVisible(false);
                 Swal.fire({
@@ -63,7 +71,7 @@ const Navbar = () => {
 
     const handleGenerateQrNavigation = async () => {
         try {
-            const token = localStorage.getItem('token');
+            const token = localStorage.getItem('accessToken');
             if (!token) {
                 Swal.fire({
                     title: 'Authentication Required',
