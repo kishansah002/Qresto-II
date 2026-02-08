@@ -15,6 +15,8 @@ import AddMenu from './pages/AddMenu';
 import Profile from './pages/Profile';
 import MenuPage from './pages/MenuPage';
 import GenerateQr from './pages/GenerateQr';
+import GenerateQrPro from './pages/GenerateQrPro';
+import GenerateQrWrapper from './pages/GenerateQrWrapper';
 import Feedback from './pages/Feedback';
 import CreateMenu from './pages/CreateMenu';
 import { ToastContainer } from 'react-toastify';
@@ -37,7 +39,7 @@ const App = () => {
           <Route path="/add-menu" element={<PrivateRoute><AddMenu /></PrivateRoute>} />
           <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
           <Route path="/feedback" element={<PrivateRoute><Feedback /></PrivateRoute>} />
-          <Route path="/generate-qr/:email" element={<PrivateRoute><GenerateQr /></PrivateRoute>} />
+          <Route path="/generate-qr/:email" element={<PrivateRoute><GenerateQrWrapper /></PrivateRoute>} />
           <Route path="/menu/:email" element={<MenuPage />} />
           <Route path="/create-menu" element={<PrivateRoute><CreateMenu /></PrivateRoute>} />
         </Routes>

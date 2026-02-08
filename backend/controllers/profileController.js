@@ -8,7 +8,7 @@ class ProfileController {
         try {
             // Get user data
             const [userData] = await con.promise().query(
-                'SELECT email, cafename, phone_number, address, signupDate, enddate FROM users WHERE email = ?', 
+                'SELECT email, cafename, phone_number, address, signupDate, enddate, restaurant_id FROM users WHERE email = ?', 
                 [email]
             );
             
