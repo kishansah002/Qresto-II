@@ -77,8 +77,21 @@ app.get('/api/user/theme/public/:email', async (req, res) => {
 });
 
 app.get('/api/banners/public/:email', async (req, res) => {
-    const email = req.params.email;
+    const identifier = req.params.email; // Could be email or restaurant_id
     try {
+        let email = identifier;
+
+        if (/^\d+$/.test(identifier)) {
+            const [userResult] = await con.promise().query(
+                'SELECT email FROM users WHERE restaurant_id = ?',
+                [identifier]
+            );
+            if (userResult.length === 0) {
+                return res.json({ exists: false });
+            }
+            email = userResult[0].email;
+        }
+
         const [results] = await con.promise().query('SELECT path FROM banners WHERE email = ?', [email]);
         if (results.length > 0) {
             res.json({ exists: true, path: results[0].path });

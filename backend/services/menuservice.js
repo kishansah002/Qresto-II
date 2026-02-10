@@ -26,22 +26,43 @@ const authenticateJWT = (req, res, next) => {
     }
 };
 
-// Public API to get menu items by verificationToken and categoryId without authentication
+// Public API to get menu items by email/restaurant_id and categoryId without authentication
 router.get('/public/:email/:categoryId', (req, res) => {
     const { email, categoryId } = req.params;
-    console.log(email);
-    console.log(categoryId);
-
-// Query menu items by user email and categoryId ordered by position
-const menuSql = 'SELECT menuid, name, price, half_price FROM menu WHERE email = ? AND categoryid = ? AND show_item = 1 ORDER BY position ASC';
-con.query(menuSql, [email, categoryId], (menuErr, menuResult) => {
-    if (menuErr) {
-        console.error('Error fetching menu items:', menuErr);
-        return res.status(500).json({ error: 'Internal server error' });
+    console.log('Fetching menu for:', email, 'Category:', categoryId);
+    
+    // Function to handle the query with either email or restaurant_id
+    const fetchMenuItems = (userEmail) => {
+        // Query menu items by user email and categoryId ordered by position
+        const menuSql = 'SELECT menuid, name, price, half_price FROM menu WHERE email = ? AND categoryid = ? AND show_item = 1 ORDER BY position ASC';
+        con.query(menuSql, [userEmail, categoryId], (menuErr, menuResult) => {
+            if (menuErr) {
+                console.error('Error fetching menu items:', menuErr);
+                return res.status(500).json({ error: 'Internal server error' });
+            }
+            res.json(menuResult);
+        });
+    };
+    
+    // Check if email is numeric (restaurant_id for PRO plan)
+    if (/^\d+$/.test(email)) {
+        // Look up user email by restaurant_id
+        const userSql = 'SELECT email FROM users WHERE restaurant_id = ?';
+        con.query(userSql, [email], (userErr, userResult) => {
+            if (userErr) {
+                console.error('Error fetching user by restaurant_id:', userErr);
+                return res.status(500).json({ error: 'Internal server error' });
+            }
+            if (userResult.length === 0) {
+                return res.status(404).json({ error: 'User not found' });
+            }
+            fetchMenuItems(userResult[0].email);
+        });
+    } else {
+        // Use email directly (base plan)
+        fetchMenuItems(email);
     }
-    res.json(menuResult);
 });
-    });
 
 // Add a menu item
 router.post('/', authenticateJWT, (req, res) => {

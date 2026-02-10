@@ -106,6 +106,57 @@ class TableController {
             res.status(500).json({ message: 'Internal server error' });
         }
     }
+
+    static async validateTable(req, res) {
+        const { restaurantId, tableCode } = req.params;
+
+        try {
+            const [results] = await con.promise().query(
+                'SELECT table_number FROM `tables` WHERE restaurant_id = ? AND table_code = ?',
+                [restaurantId, tableCode]
+            );
+
+            if (results.length > 0) {
+                return res.json({ valid: true, tableNumber: results[0].table_number });
+            } else {
+                return res.status(404).json({ valid: false, message: 'Table not found' });
+            }
+        } catch (error) {
+            console.error('Error validating table:', error);
+            res.status(500).json({ valid: false, message: 'Internal server error' });
+        }
+    }
+
+    static async occupyTable(req, res) {
+        const { restaurantId, tableCode } = req.params;
+
+        try {
+            const [results] = await con.promise().query(
+                'SELECT table_number, status FROM `tables` WHERE restaurant_id = ? AND table_code = ? LIMIT 1',
+                [restaurantId, tableCode]
+            );
+
+            if (results.length === 0) {
+                return res.status(404).json({ valid: false, message: 'Table not found' });
+            }
+
+            const table = results[0];
+
+            if (table.status === 'occupied') {
+                return res.status(409).json({ valid: false, occupied: true, message: 'Table is occupied' });
+            }
+
+            await con.promise().query(
+                'UPDATE `tables` SET status = ? WHERE restaurant_id = ? AND table_code = ?',
+                ['occupied', restaurantId, tableCode]
+            );
+
+            return res.json({ valid: true, occupied: false, tableNumber: table.table_number });
+        } catch (error) {
+            console.error('Error occupying table:', error);
+            res.status(500).json({ valid: false, message: 'Internal server error' });
+        }
+    }
 }
 
 module.exports = TableController;

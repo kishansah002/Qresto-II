@@ -13,7 +13,7 @@ import UserName from './components/Username';
 import Categories from './pages/AddCategory';
 import AddMenu from './pages/AddMenu';
 import Profile from './pages/Profile';
-import MenuPage from './pages/MenuPage';
+import NewMenuTheme from './pages/NewMenuTheme';
 import GenerateQr from './pages/GenerateQr';
 import GenerateQrPro from './pages/GenerateQrPro';
 import GenerateQrWrapper from './pages/GenerateQrWrapper';
@@ -40,7 +40,7 @@ const App = () => {
           <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
           <Route path="/feedback" element={<PrivateRoute><Feedback /></PrivateRoute>} />
           <Route path="/generate-qr/:email" element={<PrivateRoute><GenerateQrWrapper /></PrivateRoute>} />
-          <Route path="/menu/:email" element={<MenuPage />} />
+          <Route path="/menu/:email" element={<NewMenuTheme />} />
           <Route path="/create-menu" element={<PrivateRoute><CreateMenu /></PrivateRoute>} />
         </Routes>
       </Router>

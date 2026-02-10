@@ -8,8 +8,8 @@ class ThemeController {
         try {
             const [rows] = await con.promise().query('SELECT theme_id FROM user_theme WHERE email = ?', [email]);
             if (rows.length === 0) {
-                // If no theme set, default to 1
-                return res.json({ theme_id: 1 });
+                // If no theme set, default to 2
+                return res.json({ theme_id: 2 });
             }
             res.json({ theme_id: rows[0].theme_id });
         } catch (err) {
@@ -20,13 +20,37 @@ class ThemeController {
 
     // Get public user theme
     static async getPublicUserTheme(req, res) {
-        const email = req.params.email;
-        
+        let identifier = req.params.email; // Could be email or restaurant_id
+        console.log(identifier);
         try {
-            const [rows] = await con.promise().query('SELECT theme_id FROM user_theme WHERE email = ?', [email]);
+            let rows = [];
+            
+            // Check if identifier is numeric (restaurant_id for PRO plan)
+            if (/^\d+$/.test(identifier)) {
+                // Look up by restaurant_id first
+                const [userResult] = await con.promise().query(
+                    'SELECT email FROM users WHERE restaurant_id = ?',
+                    [identifier]
+                );
+                if (userResult.length > 0) {
+                    const [themeResult] = await con.promise().query(
+                        'SELECT theme_id FROM user_theme WHERE email = ?',
+                        [userResult[0].email]
+                    );
+                    rows = themeResult;
+                }
+            } else {
+                // Look up by email (base plan)
+                const [result] = await con.promise().query(
+                    'SELECT theme_id FROM user_theme WHERE email = ?',
+                    [identifier]
+                );
+                rows = result;
+            }
+            
+            // Return default theme 2 if not found
             if (rows.length === 0) {
-                // If no theme set, default to 1
-                return res.json({ theme_id: 1 });
+                return res.json({ theme_id: 2 });
             }
             res.json({ theme_id: rows[0].theme_id });
         } catch (err) {

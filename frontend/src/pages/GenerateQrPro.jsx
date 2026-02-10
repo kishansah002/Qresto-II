@@ -336,11 +336,11 @@ const GenerateQrPro = () => {
         <div className="generateqr-right">
           <div className="controls-wrapper">
             <div className="generateqr-header">
-              <h1>QR Code Manager (Pro)</h1>
+              <h1>QR Code Manager</h1>
               <p className="generateqr-subtitle">Manage table-specific setup and QR tools</p>
             </div>
 
-            <div className="control-section">
+            {/* <div className="control-section">
               <div className="section-header">
                 <Palette className="section-icon" />
                 <h3>Menu Theme</h3>
@@ -353,7 +353,7 @@ const GenerateQrPro = () => {
                 <option value={1}>Theme 1 - Classic</option>
                 <option value={2}>Theme 2 - Modern</option>
               </select>
-            </div>
+            </div> */}
 
             <div className="control-section">
               <div className="section-header">
@@ -412,7 +412,7 @@ const GenerateQrPro = () => {
                   <h4>Quick Guide</h4>
                 </div>
                 <ul className="info-list">
-                  <li>Choose your preferred menu theme</li>
+                  {/* <li>Choose your preferred menu theme</li> */}
                   <li>Set how many tables your restaurant has</li>
                   <li>Download individual or all table QR codes</li>
                   <li>Place them on restaurant tables</li>

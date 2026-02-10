@@ -1,8 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
 import menuservice from '../services/menuservice';
 import '../css/NewMenuTheme.css';
 
-const NewMenuTheme = ({ email }) => {
+const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
+  const { email: paramEmail } = useParams();
+  const [searchParams] = useSearchParams();
+
+  const email = propEmail || paramEmail || '';
+  const tableCode = propTableCode || searchParams.get('table') || '';
+  const tableNumber = tableCode ? tableCode.split('-').pop() : null;
+
   const [bannerImage, setBannerImage] = useState(null);
   const [categories, setCategories] = useState([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
@@ -10,53 +18,106 @@ const NewMenuTheme = ({ email }) => {
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [loadingMenu, setLoadingMenu] = useState(false);
   const [error, setError] = useState(null);
+  const [tableValidated, setTableValidated] = useState(!tableCode);
+
+  // Validate table if tableCode is provided
+  useEffect(() => {
+    const validateTableCode = async () => {
+      if (!tableCode || !email) {
+        setTableValidated(true);
+        return;
+      }
+
+      const isNumericId = /^\d+$/.test(email);
+
+      // Only enforce table validation + occupancy for pro plan (numeric restaurantId)
+      if (!isNumericId) {
+        setTableValidated(true);
+        return;
+      }
+
+      const restaurantId = parseInt(email, 10);
+
+      try {
+        await menuservice.occupyTable(restaurantId, tableCode);
+        setTableValidated(true);
+      } catch (err) {
+        const status = err?.response?.status;
+
+        if (status === 409) {
+          setError('Table is occupied');
+        } else if (status === 404) {
+          setError('Invalid or non-existent table');
+        } else {
+          setError('Failed to validate table');
+        }
+
+        setTableValidated(false);
+      }
+    };
+
+    validateTableCode();
+  }, [tableCode, email]);
 
   useEffect(() => {
     const fetchBannerAndCategories = async () => {
+      setLoadingCategories(true);
+      setError(null);
+
+      if (!email) {
+        setCategories([]);
+        setBannerImage(null);
+        setLoadingCategories(false);
+        setError('Invalid email or no categories found.');
+        return;
+      }
+
+      // Skip loading if table validation is pending
+      if (tableCode && !tableValidated) {
+        setLoadingCategories(false);
+        return;
+      }
+
       try {
-        const token = localStorage.getItem('accessToken');
-        // if (token) {
-        //   const bannerRes = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/banners/check`, {
-        //     headers: { Authorization: `Bearer ${token}` },
-        //   });
-        //   const bannerData = await bannerRes.json();
-        //   if (bannerData.exists) {
-        //     setBannerImage(`${import.meta.env.VITE_BACKEND_URL}/${bannerData.path}?t=${Date.now()}`);
-        //     console.log(bannerData.path);
-        //   }
-        // } else {
-          // Fetch banner publicly without token
-          const bannerRes = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/banners/public/${email}`);
-          const bannerData = await bannerRes.json();
-          if (bannerData.exists) {
-            console.log(bannerData.path);
-            setBannerImage(`${import.meta.env.VITE_BACKEND_URL}/${bannerData.path}?t=${Date.now()}`);
-          }
-        // }
+        const bannerRes = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/banners/public/${email}`);
+        const bannerData = await bannerRes.json();
+        if (bannerData?.exists && bannerData?.path) {
+          setBannerImage(`${import.meta.env.VITE_BACKEND_URL}/${bannerData.path}?t=${Date.now()}`);
+        } else {
+          setBannerImage(null);
+        }
+
         const res = await menuservice.getCategoriesPublic(email);
-        if (!res.data || res.data.length === 0) {
+        const data = res?.data ?? [];
+        const categoriesData = Array.isArray(data) ? data : data.categories || [];
+
+        if (!categoriesData.length) {
           setError('Invalid email or no categories found.');
           setCategories([]);
         } else {
-          setCategories(res.data);
+          setCategories(categoriesData);
         }
       } catch (err) {
         setError('Failed to load data.');
         setCategories([]);
+        setBannerImage(null);
       } finally {
         setLoadingCategories(false);
       }
     };
+
     fetchBannerAndCategories();
-  }, [email]);
+  }, [email, tableValidated]);
 
   useEffect(() => {
     const fetchMenuItems = async () => {
-      if (!selectedCategoryId) return;
+      if (!selectedCategoryId || !email) return;
       setLoadingMenu(true);
+      setError(null);
+
       try {
         const res = await menuservice.getMenuItemsPublic(email, selectedCategoryId);
-        setMenuItems(res.data || []);
+        setMenuItems(res?.data || []);
       } catch (err) {
         setError('Failed to load menu items.');
         setMenuItems([]);
@@ -64,6 +125,7 @@ const NewMenuTheme = ({ email }) => {
         setLoadingMenu(false);
       }
     };
+
     fetchMenuItems();
   }, [selectedCategoryId, email]);
 
@@ -85,13 +147,18 @@ const NewMenuTheme = ({ email }) => {
     }
   }, [selectedCategoryId]);
 
-  const selectedCategory = categories.find(cat => cat.categoryid === selectedCategoryId);
+  const selectedCategory = categories.find(
+    (category) => category.categoryid === selectedCategoryId
+  );
 
   return (
     <div className="new-menu-theme">
       <div className={`banner-container ${selectedCategoryId ? 'hide-banner' : ''}`}>
         {!selectedCategoryId && bannerImage && (
           <img src={bannerImage} alt="Banner" className="banner-image" />
+        )}
+        {tableNumber && !selectedCategoryId && (
+          <div className="table-number-badge">Table {tableNumber}</div>
         )}
       </div>
 
@@ -101,7 +168,7 @@ const NewMenuTheme = ({ email }) => {
         <div className="error">{error}</div>
       ) : !selectedCategoryId ? (
         <div className="categories-grid">
-          {categories.map(category => (
+          {categories.map((category) => (
             <div
               key={category.categoryid}
               className="category-card"
@@ -152,10 +219,14 @@ const NewMenuTheme = ({ email }) => {
               <div className="no-items">No menu items available.</div>
             ) : (
               <>
-                {(selectedCategory?.special === 1) ? (
+                {selectedCategory?.special === 1 ? (
                   <>
                     {menuItems.map((item, index) => (
-                      <div key={item.menuid} className="menu-item-new" style={{ animationDelay: `${index * 0.1}s` }}>
+                      <div
+                        key={item.menuid}
+                        className="menu-item-new"
+                        style={{ animationDelay: `${index * 0.1}s` }}
+                      >
                         <div className="item-name">{item.name}</div>
                       </div>
                     ))}
@@ -165,11 +236,17 @@ const NewMenuTheme = ({ email }) => {
                   </>
                 ) : (
                   menuItems.map((item, index) => (
-                    <div key={item.menuid} className="menu-item-new" style={{ animationDelay: `${index * 0.1}s` }}>
+                    <div
+                      key={item.menuid}
+                      className="menu-item-new"
+                      style={{ animationDelay: `${index * 0.1}s` }}
+                    >
                       <div className="item-name">{item.name}</div>
                       <div className="item-price">
-                        {(item.half_price && item.half_price > 0) ? `₹${Math.floor(item.half_price)} | ` : ''}
-                        {(item.price && item.price > 0) ? `₹${Math.floor(item.price)}` : ''}
+                        {item.half_price && item.half_price > 0
+                          ? `₹${Math.floor(item.half_price)} | `
+                          : ''}
+                        {item.price && item.price > 0 ? `₹${Math.floor(item.price)}` : ''}
                       </div>
                     </div>
                   ))
@@ -179,6 +256,7 @@ const NewMenuTheme = ({ email }) => {
           </section>
         </>
       )}
+
       <footer className="menu-footer-new">
         <div>QRESTO</div>
       </footer>

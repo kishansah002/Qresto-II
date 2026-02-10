@@ -29,13 +29,16 @@ router.use((req, res, next) => {
     res.setTimeout(300000);
     next();
   });
-// Public API to get categories by verificationToken without authentication
+// Public API to get categories by email or restaurant_id without authentication
 router.get('/public/:email', (req, res) => {
-  const email = req.params.email;
-  console.log("aaya isme hai "+email);
-    // Query to find user email and cafeName by verificationToken
+  const identifier = req.params.email; // Could be email or restaurant_id
+  console.log("Fetching categories for:", identifier);
+  
+  // Function to fetch categories using email
+  const fetchCategories = (userEmail) => {
+    // Query to find user email and cafeName
     const userSql = 'SELECT cafeName FROM users WHERE email = ? AND isVerified = 1';
-    con.query(userSql, [email], (userErr, userResult) => {
+    con.query(userSql, [userEmail], (userErr, userResult) => {
         if (userErr) {
             console.error('Error fetching user by email:', userErr);
             return res.status(500).json({ error: 'Internal server error' });
@@ -49,7 +52,7 @@ router.get('/public/:email', (req, res) => {
 
         // Query categories by user email ordered by position
         const categorySql = 'SELECT categoryid, categories, special, category_image, show_category, total_price FROM category WHERE email = ? AND show_category = 1 ORDER BY position ASC';
-        con.query(categorySql, [email], (catErr, catResult) => {
+        con.query(categorySql, [userEmail], (catErr, catResult) => {
             if (catErr) {
                 console.error('Error fetching categories:', catErr);
                 return res.status(500).json({ error: 'Internal server error' });
@@ -65,7 +68,7 @@ router.get('/public/:email', (req, res) => {
                         category_image: row.category_image,
                         show_category: row.show_category,
                         total_price: row.total_price,
-                        email: email,
+                        email: userEmail,
                         cafeName: cafeName
                     }));
                 } catch (e) {
@@ -75,6 +78,26 @@ router.get('/public/:email', (req, res) => {
             res.json(categories);
         });
     });
+  };
+  
+  // Check if identifier is numeric (restaurant_id for PRO plan)
+  if (/^\d+$/.test(identifier)) {
+    // Look up user email by restaurant_id
+    const userSql = 'SELECT email FROM users WHERE restaurant_id = ?';
+    con.query(userSql, [identifier], (userErr, userResult) => {
+        if (userErr) {
+            console.error('Error fetching user by restaurant_id:', userErr);
+            return res.status(500).json({ error: 'Internal server error' });
+        }
+        if (userResult.length === 0) {
+            return res.json([]);
+        }
+        fetchCategories(userResult[0].email);
+    });
+  } else {
+    // Use email directly (base plan)
+    fetchCategories(identifier);
+  }
 });
 
 // Endpoint to add a new category

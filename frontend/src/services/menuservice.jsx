@@ -51,6 +51,16 @@ const updateUserTheme = (themeId, token) => {
   );
 };
 
+// New API call to validate table
+const validateTable = (restaurantId, tableCode) => {
+  return axios.get(`${API_BASE_URL}/api/tables/validate/${restaurantId}/${tableCode}`);
+};
+
+// New API call to occupy table
+const occupyTable = (restaurantId, tableCode) => {
+  return axios.post(`${API_BASE_URL}/api/tables/occupy/${restaurantId}/${tableCode}`);
+};
+
 export default {
   getCategoriesPublic,
   getMenuItemsPublic,
@@ -59,4 +69,6 @@ export default {
   getUserTheme,
   getUserThemePublic,
   updateUserTheme,
+  validateTable,
+  occupyTable,
 };

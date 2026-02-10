@@ -239,7 +239,7 @@ const GenerateQr = () => {
             </div>
 
             {/* Theme Selector */}
-            <div className="control-section">
+            {/* <div className="control-section">
               <div className="section-header">
                 <Palette className="section-icon" />
                 <h3>Menu Theme</h3>
@@ -252,7 +252,7 @@ const GenerateQr = () => {
                 <option value={1}>Theme 1 - Classic</option>
                 <option value={2}>Theme 2 - Modern</option>
               </select>
-            </div>
+            </div> */}
 
             {/* Action Buttons */}
             <div className="control-section">
@@ -282,7 +282,7 @@ const GenerateQr = () => {
                   <h4>Quick Guide</h4>
                 </div>
                 <ul className="info-list">
-                  <li>Choose your preferred menu theme</li>
+                  {/* <li>Choose your preferred menu theme</li> */}
                   <li>Download or print your QR code</li>
                   <li>Place it on restaurant tables</li>
                   <li>Customers scan to view menu</li>
