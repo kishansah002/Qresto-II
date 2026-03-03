@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import api from '../services/api';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router-dom';
 import '../css/signup.css';
 import { Eye, EyeOff, Mail, Lock, Building2, Phone, MapPin, Utensils, CheckCircle, AlertCircle, ArrowRight, ArrowLeft } from 'lucide-react';
 
