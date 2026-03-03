@@ -10,6 +10,9 @@ const categoryRoutes = require('./category');
 const menuRoutes = require('./menu');
 const subscriptionRoutes = require('./subscription');
 const tablesRoutes = require('./tables');
+const ordersRoutes = require('./orders');
+const cartRoutes = require('./cart');
+const accessRoutes = require('./access');
 const feedbackRoutes = require('../services/feedback');
 const categoryServiceRoutes = require('../services/categoryService');
 const menuServiceRoutes = require('../services/menuservice');
@@ -23,6 +26,9 @@ router.use('/category', categoryRoutes);
 router.use('/menu', menuRoutes);
 router.use('/subscription', subscriptionRoutes);
 router.use('/tables', tablesRoutes);
+router.use('/orders', ordersRoutes);
+router.use('/cart', cartRoutes);
+router.use('/access', accessRoutes);
 router.use('/feedback', feedbackRoutes);
 
 // Legacy service routes (keeping for backward compatibility)

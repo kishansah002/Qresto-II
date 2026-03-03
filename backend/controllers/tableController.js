@@ -1,4 +1,5 @@
 const con = require('../config/database');
+const SessionService = require('../services/sessionService');
 
 class TableController {
     static async bulkCreateTables(req, res) {
@@ -42,11 +43,12 @@ class TableController {
                 const values = Array.from({ length: tablesToAdd }, (_, index) => {
                     const tableNumber = currentCount + index + 1;
                     const tableCode = `T${restaurantId}-${tableNumber}`;
-                    return [restaurantId, tableNumber, tableCode, 'idle'];
+                    // Note: table_sessions will track table state, not tables.status
+                    return [restaurantId, tableNumber, tableCode];
                 });
 
                 await connection.query(
-                    'INSERT INTO `tables` (restaurant_id, table_number, table_code, status) VALUES ?',
+                    'INSERT INTO `tables` (restaurant_id, table_number, table_code) VALUES ?',
                     [values]
                 );
             } else if (parsedCount < currentCount) {
@@ -96,7 +98,7 @@ class TableController {
 
             // Fetch all tables for this restaurant
             const [tables] = await con.promise().query(
-                'SELECT table_id, restaurant_id, table_number, table_code, status FROM `tables` WHERE restaurant_id = ? ORDER BY table_number ASC',
+                'SELECT table_id, restaurant_id, table_number, table_code FROM `tables` WHERE restaurant_id = ? ORDER BY table_number ASC',
                 [restaurantId]
             );
 
@@ -111,16 +113,32 @@ class TableController {
         const { restaurantId, tableCode } = req.params;
 
         try {
-            const [results] = await con.promise().query(
-                'SELECT table_number FROM `tables` WHERE restaurant_id = ? AND table_code = ?',
+            // Get table by code
+            const [tableResults] = await con.promise().query(
+                'SELECT table_id, table_number FROM `tables` WHERE restaurant_id = ? AND table_code = ?',
                 [restaurantId, tableCode]
             );
 
-            if (results.length > 0) {
-                return res.json({ valid: true, tableNumber: results[0].table_number });
-            } else {
+            if (tableResults.length === 0) {
                 return res.status(404).json({ valid: false, message: 'Table not found' });
             }
+
+            const tableId = tableResults[0].table_id;
+            const tableNumber = tableResults[0].table_number;
+
+            // Check if table already has an active/occupied session
+            const existingSession = await SessionService.getTableSession(tableId, restaurantId);
+
+            if (existingSession) {
+                return res.status(409).json({ 
+                    valid: false, 
+                    occupied: true,
+                    message: 'Table already has an active session',
+                    session_status: existingSession.status
+                });
+            }
+
+            return res.json({ valid: true, tableNumber, tableCode });
         } catch (error) {
             console.error('Error validating table:', error);
             res.status(500).json({ valid: false, message: 'Internal server error' });
@@ -131,27 +149,47 @@ class TableController {
         const { restaurantId, tableCode } = req.params;
 
         try {
-            const [results] = await con.promise().query(
-                'SELECT table_number, status FROM `tables` WHERE restaurant_id = ? AND table_code = ? LIMIT 1',
+            // Get table by code
+            const [tableResults] = await con.promise().query(
+                'SELECT table_id, table_number FROM `tables` WHERE restaurant_id = ? AND table_code = ?',
                 [restaurantId, tableCode]
             );
 
-            if (results.length === 0) {
+            if (tableResults.length === 0) {
                 return res.status(404).json({ valid: false, message: 'Table not found' });
             }
 
-            const table = results[0];
+            const tableId = tableResults[0].table_id;
+            const tableNumber = tableResults[0].table_number;
 
-            if (table.status === 'occupied') {
-                return res.status(409).json({ valid: false, occupied: true, message: 'Table is occupied' });
+            // Check if table already has an active/occupied session
+            const existingSession = await SessionService.getTableSession(tableId, restaurantId);
+
+            if (existingSession) {
+                // Session already exists - second scan is trying to join as viewer
+                return res.status(409).json({ 
+                    valid: false, 
+                    occupied: true,
+                    message: 'Table already has an active session',
+                    requires_code: true, // Frontend should prompt for access code
+                    table_id: tableId,
+                    table_number: tableNumber
+                });
             }
 
-            await con.promise().query(
-                'UPDATE `tables` SET status = ? WHERE restaurant_id = ? AND table_code = ?',
-                ['occupied', restaurantId, tableCode]
-            );
+            // Create new session for this table (CONTROLLER - First Scan)
+            const newSession = await SessionService.createSession(tableId, restaurantId);
 
-            return res.json({ valid: true, occupied: false, tableNumber: table.table_number });
+            return res.json({ 
+                valid: true, 
+                occupied: false, 
+                tableNumber,
+                session_id: newSession.session_id,
+                access_code: newSession.access_code,
+                controller_token: newSession.controller_token,
+                expires_at: newSession.expires_at,
+                role: 'controller' // First scan = controller
+            });
         } catch (error) {
             console.error('Error occupying table:', error);
             res.status(500).json({ valid: false, message: 'Internal server error' });

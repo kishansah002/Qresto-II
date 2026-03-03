@@ -19,6 +19,13 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
   const [loadingMenu, setLoadingMenu] = useState(false);
   const [error, setError] = useState(null);
   const [tableValidated, setTableValidated] = useState(!tableCode);
+  const [sessionId, setSessionId] = useState(null);
+  const [controllerToken, setControllerToken] = useState(null);
+  const [accessCode, setAccessCode] = useState(null);
+  const [userRole, setUserRole] = useState(null);
+  const [showAccessCodeModal, setShowAccessCodeModal] = useState(false);
+  const [accessCodeInput, setAccessCodeInput] = useState('');
+  const [tableId, setTableId] = useState(null);
 
   // Validate table if tableCode is provided
   useEffect(() => {
@@ -38,21 +45,60 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
 
       const restaurantId = parseInt(email, 10);
 
+      // Check localStorage for existing session for this table
+      const sessionKey = `session_${restaurantId}_${tableCode}`;
+      const storedSessionData = localStorage.getItem(sessionKey);
+
+      if (storedSessionData) {
+        try {
+          const parsed = JSON.parse(storedSessionData);
+          // Validate stored session is still active
+          await menuservice.validateSession(parsed.session_id);
+          // Session is valid, reuse it
+          setSessionId(parsed.session_id);
+          setControllerToken(parsed.controller_token || null);
+          setAccessCode(parsed.access_code || null);
+          setUserRole(parsed.role);
+          setTableValidated(true);
+          return;
+        } catch (err) {
+          // Session invalid/expired, remove from storage and create new one
+          localStorage.removeItem(sessionKey);
+        }
+      }
+
       try {
-        await menuservice.occupyTable(restaurantId, tableCode);
+        const response = await menuservice.occupyTable(restaurantId, tableCode);
+        const newSessionData = {
+          session_id: response.data.session_id,
+          controller_token: response.data.controller_token || null,
+          access_code: response.data.access_code || null,
+          role: response.data.role || 'controller'
+        };
+        
+        // Store session in localStorage and state
+        localStorage.setItem(sessionKey, JSON.stringify(newSessionData));
+        setSessionId(newSessionData.session_id);
+        setControllerToken(newSessionData.controller_token);
+        setAccessCode(newSessionData.access_code);
+        setUserRole(newSessionData.role);
         setTableValidated(true);
       } catch (err) {
         const status = err?.response?.status;
+        const responseData = err?.response?.data;
 
-        if (status === 409) {
-          setError('Table is occupied');
+        if (status === 409 && responseData?.requires_code) {
+          // Table occupied - need access code to join as viewer
+          setTableId(responseData.table_id);
+          setShowAccessCodeModal(true);
+          setTableValidated(false);
         } else if (status === 404) {
           setError('Invalid or non-existent table');
+          setTableValidated(false);
         } else {
           setError('Failed to validate table');
+          setTableValidated(false);
         }
-
-        setTableValidated(false);
       }
     };
 
@@ -146,6 +192,36 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
       window.history.pushState({ selectedCategoryId }, '');
     }
   }, [selectedCategoryId]);
+
+  const handleAccessCodeSubmit = async () => {
+    if (!tableId || accessCodeInput.length !== 4) {
+      setError('Please enter a valid 4-digit code');
+      return;
+    }
+
+    try {
+      const restaurantId = parseInt(email, 10);
+      const response = await menuservice.validateAccessCode(tableId, accessCodeInput);
+      
+      const viewerSessionData = {
+        session_id: response.data.session_id,
+        role: 'viewer'
+        // Note: NO controller_token for viewers
+      };
+
+      const sessionKey = `session_${restaurantId}_${tableCode}`;
+      localStorage.setItem(sessionKey, JSON.stringify(viewerSessionData));
+      
+      setSessionId(viewerSessionData.session_id);
+      setUserRole('viewer');
+      setShowAccessCodeModal(false);
+      setAccessCodeInput('');
+      setTableValidated(true);
+    } catch (err) {
+      setError('Invalid access code. Please try again.');
+      setAccessCodeInput('');
+    }
+  };
 
   const selectedCategory = categories.find(
     (category) => category.categoryid === selectedCategoryId
@@ -255,6 +331,67 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
             )}
           </section>
         </>
+      )}
+
+      {/* Controller/Viewer Info */}
+      {tableValidated && sessionId && (
+        <div className={`session-info-banner ${userRole}`}>
+          {userRole === 'controller' ? (
+            <div className="controller-info">
+              <span>👑 You are the controller</span>
+              <span className="access-code-display">Share code: <strong>{accessCode}</strong></span>
+            </div>
+          ) : (
+            <div className="viewer-info">
+              <span>👁️ You are viewing this order</span>
+              <span className="waiting-text">Waiting for controller to place order...</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Access Code Modal */}
+      {showAccessCodeModal && (
+        <div className="modal-overlay">
+          <div className="modal-content">
+            <h2>Join Table Order</h2>
+            <p>Someone is already ordering at this table.</p>
+            <p>Enter the 4-digit code they provided:</p>
+            
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              if (accessCodeInput.length === 4) {
+                handleAccessCodeSubmit();
+              }
+            }}>
+              <input
+                type="text"
+                maxLength="4"
+                placeholder="0000"
+                value={accessCodeInput}
+                onChange={(e) => setAccessCodeInput(e.target.value.replace(/\D/g, ''))}
+                inputMode="numeric"
+                autoFocus
+              />
+              <button 
+                type="submit" 
+                disabled={accessCodeInput.length !== 4}
+              >
+                Join
+              </button>
+              <button 
+                type="button"
+                className="cancel-btn"
+                onClick={() => {
+                  setShowAccessCodeModal(false);
+                  setAccessCodeInput('');
+                }}
+              >
+                Cancel
+              </button>
+            </form>
+          </div>
+        </div>
       )}
 
       <footer className="menu-footer-new">

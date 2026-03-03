@@ -61,6 +61,77 @@ const occupyTable = (restaurantId, tableCode) => {
   return axios.post(`${API_BASE_URL}/api/tables/occupy/${restaurantId}/${tableCode}`);
 };
 
+// New API call to validate session
+const validateSession = (sessionId) => {
+  return axios.get(`${API_BASE_URL}/api/tables/session/${sessionId}`);
+};
+
+// New API call to validate access code (for viewers joining table)
+const validateAccessCode = (tableId, accessCode) => {
+  return axios.post(`${API_BASE_URL}/api/access/validate-code`, {
+    table_id: tableId,
+    access_code: accessCode
+  });
+};
+
+// Cart operations (shared among all users in session)
+
+// Add item to shared cart
+const addToCart = (sessionId, menuId, quantity = 1) => {
+  return axios.post(`${API_BASE_URL}/api/cart/add`, {
+    session_id: sessionId,
+    menuid: menuId,
+    quantity
+  });
+};
+
+// Remove item from cart
+const removeFromCart = (sessionId, menuId) => {
+  return axios.post(`${API_BASE_URL}/api/cart/remove`, {
+    session_id: sessionId,
+    menuid: menuId
+  });
+};
+
+// Update item quantity
+const updateCartQuantity = (sessionId, menuId, quantity) => {
+  return axios.post(`${API_BASE_URL}/api/cart/update`, {
+    session_id: sessionId,
+    menuid: menuId,
+    quantity
+  });
+};
+
+// Get all cart items for session
+const getCart = (sessionId) => {
+  return axios.get(`${API_BASE_URL}/api/cart/${sessionId}`);
+};
+
+// Clear cart (controller only)
+const clearCart = (sessionId, controllerToken) => {
+  return axios.post(`${API_BASE_URL}/api/cart/clear`, {
+    session_id: sessionId,
+    controller_token: controllerToken
+  });
+};
+
+// Place order (controller only)
+const placeOrder = (sessionId, controllerToken, items) => {
+  return axios.post(`${API_BASE_URL}/api/orders`, {
+    session_id: sessionId,
+    controller_token: controllerToken,
+    items
+  });
+};
+
+// Complete order (controller only)
+const completeOrder = (sessionId, controllerToken) => {
+  return axios.post(`${API_BASE_URL}/api/orders/complete`, {
+    session_id: sessionId,
+    controller_token: controllerToken
+  });
+};
+
 export default {
   getCategoriesPublic,
   getMenuItemsPublic,
@@ -71,4 +142,13 @@ export default {
   updateUserTheme,
   validateTable,
   occupyTable,
+  validateSession,
+  validateAccessCode,
+  addToCart,
+  removeFromCart,
+  updateCartQuantity,
+  getCart,
+  clearCart,
+  placeOrder,
+  completeOrder,
 };
