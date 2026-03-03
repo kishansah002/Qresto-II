@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { Mail, ArrowLeft, CheckCircle, AlertCircle, Utensils } from 'lucide-react';
-import '../css/forgotpassword.css';
+import '../css/forgotPassword.css';
 
 const ForgotPassword = () => {
     const [email, setEmail] = useState('');
