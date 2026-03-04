@@ -17,6 +17,7 @@ import NewMenuTheme from './pages/NewMenuTheme';
 import GenerateQrWrapper from './pages/GenerateQrWrapper';
 import Feedback from './pages/Feedback';
 import CreateMenu from './pages/CreateMenu';
+import SessionExpired from './pages/SessionExpired';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
@@ -39,6 +40,7 @@ const App = () => {
         <Route path="/generate-qr/:email" element={<PrivateRoute><GenerateQrWrapper /></PrivateRoute>} />
         <Route path="/menu/:email" element={<NewMenuTheme />} />
         <Route path="/create-menu" element={<PrivateRoute><CreateMenu /></PrivateRoute>} />
+        <Route path="/session-expired" element={<SessionExpired />} />
       </Routes>
 
       <ToastContainer />
