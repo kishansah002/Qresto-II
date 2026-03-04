@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import menuservice from '../services/menuservice';
+import useSessionVisibilityCheck from '../hooks/useSessionVisibilityCheck';
 import '../css/NewMenuTheme.css';
 
 const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
@@ -28,6 +29,9 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
   const [tableId, setTableId] = useState(null);
   const [timeRemaining, setTimeRemaining] = useState(null);
   const [showExpiryWarning, setShowExpiryWarning] = useState(false);
+
+  // Activate visibility check - only runs on this menu page
+  useSessionVisibilityCheck();
 
   // Validate table if tableCode is provided
   useEffect(() => {

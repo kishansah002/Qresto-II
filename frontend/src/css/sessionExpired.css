@@ -1,0 +1,213 @@
+/* Session Expired Page Styling */
+
+.session-expired-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  padding: 20px;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.session-expired-card {
+  background: white;
+  border-radius: 16px;
+  padding: 40px 30px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+  max-width: 500px;
+  width: 100%;
+  text-align: center;
+  animation: slideUp 0.5s ease forwards;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Icon */
+.expired-icon {
+  font-size: 64px;
+  margin-bottom: 24px;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+/* Title */
+.expired-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: #e74c3c;
+  margin: 0 0 16px 0;
+  line-height: 1.3;
+}
+
+/* Message */
+.expired-message {
+  font-size: 16px;
+  color: #555;
+  margin: 0 0 24px 0;
+  line-height: 1.6;
+}
+
+/* Details Box */
+.expired-details {
+  background: #fef5e7;
+  border-left: 4px solid #f39c12;
+  padding: 16px;
+  border-radius: 8px;
+  margin: 24px 0;
+}
+
+.detail-text {
+  font-size: 14px;
+  color: #333;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.detail-text strong {
+  color: #e74c3c;
+}
+
+/* Actions */
+.expired-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 32px 0 24px 0;
+}
+
+.btn-primary,
+.btn-secondary {
+  padding: 14px 28px;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-align: center;
+  width: 100%;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
+
+.btn-secondary {
+  background: #ecf0f1;
+  color: #333;
+  border: 2px solid #bdc3c7;
+}
+
+.btn-secondary:hover {
+  background: #d5dbdb;
+  border-color: #95a5a6;
+}
+
+.btn-secondary:active {
+  transform: scale(0.98);
+}
+
+/* Auto-redirect message */
+.auto-redirect-text {
+  font-size: 13px;
+  color: #95a5a6;
+  margin: 0;
+  font-style: italic;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .session-expired-card {
+    padding: 30px 20px;
+    margin: 20px;
+  }
+
+  .expired-title {
+    font-size: 24px;
+  }
+
+  .expired-message {
+    font-size: 15px;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    padding: 12px 20px;
+    font-size: 15px;
+  }
+
+  .expired-icon {
+    font-size: 56px;
+  }
+}
+
+/* Dark Mode Support */
+@media (prefers-color-scheme: dark) {
+  .session-expired-container {
+    background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+  }
+
+  .session-expired-card {
+    background: #2d2d2d;
+    color: #e0e0e0;
+  }
+
+  .expired-title {
+    color: #ff6b6b;
+  }
+
+  .expired-message {
+    color: #b0b0b0;
+  }
+
+  .expired-details {
+    background: rgba(243, 156, 18, 0.1);
+    border-left-color: #f39c12;
+  }
+
+  .detail-text {
+    color: #e0e0e0;
+  }
+
+  .btn-secondary {
+    background: #424242;
+    color: #e0e0e0;
+    border-color: #555;
+  }
+
+  .btn-secondary:hover {
+    background: #505050;
+  }
+
+  .auto-redirect-text {
+    color: #707070;
+  }
+}
