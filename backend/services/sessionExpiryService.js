@@ -20,7 +20,7 @@ class SessionExpiryService {
             const sql = `
                 UPDATE table_sessions
                 SET 
-                    status = 'expire',
+                    status = 'expired',
                     closed_at = NOW()
                 WHERE 
                     status = 'active' 
