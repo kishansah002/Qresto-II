@@ -26,6 +26,8 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
   const [showAccessCodeModal, setShowAccessCodeModal] = useState(false);
   const [accessCodeInput, setAccessCodeInput] = useState('');
   const [tableId, setTableId] = useState(null);
+  const [timeRemaining, setTimeRemaining] = useState(null);
+  const [showExpiryWarning, setShowExpiryWarning] = useState(false);
 
   // Validate table if tableCode is provided
   useEffect(() => {
@@ -53,11 +55,11 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
         try {
           const parsed = JSON.parse(storedSessionData);
           // Validate stored session is still active
-          await menuservice.validateSession(parsed.session_id);
+          const sessionRes = await menuservice.validateSession(parsed.session_id);
           // Session is valid, reuse it
           setSessionId(parsed.session_id);
           setControllerToken(parsed.controller_token || null);
-          setAccessCode(parsed.access_code || null);
+          setAccessCode(sessionRes?.data?.access_code || parsed.access_code || null);
           setUserRole(parsed.role);
           setTableValidated(true);
           return;
@@ -193,6 +195,39 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
     }
   }, [selectedCategoryId]);
 
+  // Session heartbeat - send every 60 seconds to keep session alive
+  useEffect(() => {
+    if (!sessionId || !tableValidated) return;
+
+    // Send initial heartbeat
+    const sendHeartbeatNow = async () => {
+      try {
+        await menuservice.sendHeartbeat(sessionId);
+        
+        // Check activity status
+        const statusRes = await menuservice.getActivityStatus(sessionId);
+        const remaining = statusRes?.data?.time_remaining_seconds || 0;
+        setTimeRemaining(remaining);
+
+        // Show warning if less than 2 minutes remaining in active state
+        if (remaining > 0 && remaining < 120) {
+          setShowExpiryWarning(true);
+        } else {
+          setShowExpiryWarning(false);
+        }
+      } catch (err) {
+        console.error('Heartbeat failed:', err);
+      }
+    };
+
+    sendHeartbeatNow();
+
+    // Schedule heartbeat every 60 seconds
+    const heartbeatInterval = setInterval(sendHeartbeatNow, 60 * 1000);
+
+    return () => clearInterval(heartbeatInterval);
+  }, [sessionId, tableValidated]);
+
   const handleAccessCodeSubmit = async () => {
     if (!tableId || accessCodeInput.length !== 4) {
       setError('Please enter a valid 4-digit code');
@@ -237,6 +272,12 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
           <div className="table-number-badge">Table {tableNumber}</div>
         )}
       </div>
+
+      {accessCode && userRole === 'controller' && (
+        <div className="join-table-code-banner">
+          Join Table Code: <strong>{accessCode}</strong>
+        </div>
+      )}
 
       {loadingCategories ? (
         <div className="loading">Loading categories...</div>
@@ -333,13 +374,21 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
         </>
       )}
 
+      {/* Session Expiry Warning */}
+      {showExpiryWarning && (
+        <div className="expiry-warning-banner">
+          ⏰ Your session expires in {Math.floor(timeRemaining / 60)}:{String(timeRemaining % 60).padStart(2, '0')}
+          <p>Please place your order soon</p>
+        </div>
+      )}
+
       {/* Controller/Viewer Info */}
       {tableValidated && sessionId && (
         <div className={`session-info-banner ${userRole}`}>
           {userRole === 'controller' ? (
             <div className="controller-info">
               <span>👑 You are the controller</span>
-              <span className="access-code-display">Share code: <strong>{accessCode}</strong></span>
+              <span className="access-code-display">Join table code: <strong>{accessCode}</strong></span>
             </div>
           ) : (
             <div className="viewer-info">

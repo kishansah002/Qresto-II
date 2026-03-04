@@ -172,7 +172,8 @@ class SessionService {
     }
 
     /**
-     * Update last_activity_at for occupied session (additional orders)
+     * Update last_activity_at for any valid session (active or occupied)
+     * Used by heartbeat endpoint to keep session alive
      */
     static async updateLastActivity(sessionId) {
         return new Promise((resolve, reject) => {
@@ -180,7 +181,7 @@ class SessionService {
             const sql = `
                 UPDATE table_sessions
                 SET last_activity_at = ?
-                WHERE session_id = ? AND status = 'occupied'
+                WHERE session_id = ? AND status IN ('active', 'occupied')
             `;
 
             con.query(sql, [now, sessionId], (err, result) => {

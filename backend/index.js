@@ -28,6 +28,9 @@ const routes = require('./routes');
 // Import database connection
 const con = require('./config/database');
 
+// Import session expiry service
+const SessionExpiryService = require('./services/sessionExpiryService');
+
 // Initialize Express app
 const app = express();
 const port = process.env.PORT || 3000;
@@ -120,6 +123,10 @@ app.delete('/delete-banner', authenticateJWT, require('./controllers/bannerContr
 // Mount API routes
 app.use('/api', routes);
 
+// Mount heartbeat routes (for session activity tracking)
+const heartbeatRoutes = require('./routes/heartbeat');
+app.use('/api/session', heartbeatRoutes);
+
 // Apply authentication middleware to all /api routes
 app.use('/api', authenticateJWT);
 
@@ -143,6 +150,9 @@ app.use(globalErrorHandler);
 app.listen(port,() => {
     console.log(`🚀 Server running on port ${port}`);
     console.log(`📊 Environment: ${process.env.NODE_ENV || 'development'}`);
+    
+    // Start session expiry checker job (runs every 1 minute)
+    SessionExpiryService.startExpiryCheckerJob();
 });
 
 module.exports = app;

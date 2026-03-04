@@ -63,7 +63,7 @@ const occupyTable = (restaurantId, tableCode) => {
 
 // New API call to validate session
 const validateSession = (sessionId) => {
-  return axios.get(`${API_BASE_URL}/api/tables/session/${sessionId}`);
+  return axios.get(`${API_BASE_URL}/api/session/${sessionId}`);
 };
 
 // New API call to validate access code (for viewers joining table)
@@ -132,6 +132,16 @@ const completeOrder = (sessionId, controllerToken) => {
   });
 };
 
+// Session heartbeat - keep session alive by updating last activity
+const sendHeartbeat = (sessionId) => {
+  return axios.post(`${API_BASE_URL}/api/session/${sessionId}/heartbeat`);
+};
+
+// Get session activity status and time remaining
+const getActivityStatus = (sessionId) => {
+  return axios.get(`${API_BASE_URL}/api/session/${sessionId}/activity`);
+};
+
 export default {
   getCategoriesPublic,
   getMenuItemsPublic,
@@ -151,4 +161,6 @@ export default {
   clearCart,
   placeOrder,
   completeOrder,
+  sendHeartbeat,
+  getActivityStatus,
 };
