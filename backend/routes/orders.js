@@ -12,6 +12,7 @@ const OrderController = require('../controllers/orderController');
 // Place a new order (REQUIRES: session_id + controller_token)
 // Viewers will get 403 error if they try to place order
 router.post('/', OrderController.placeOrder);
+router.post('/place', OrderController.placeOrder);
 
 // Get order by session ID
 router.get('/:session_id', OrderController.getOrderBySession);

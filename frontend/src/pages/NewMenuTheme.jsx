@@ -291,6 +291,12 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
   }, [email, tableValidated]);
 
   useEffect(() => {
+    if (sessionId && controllerToken) {
+      localStorage.setItem(`controller_token_${sessionId}`, controllerToken);
+    }
+  }, [sessionId, controllerToken]);
+
+  useEffect(() => {
     const fetchMenuItems = async () => {
       if (!selectedCategoryId || !email) return;
       setLoadingMenu(true);
@@ -462,10 +468,6 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
 
       // 2) Reconcile local state with backend truth (socket + API)
       fetchCartData(true);
-
-      setTimeout(() => {
-        setToast({ show: false, message: '' });
-      }, 2000);
     } catch (err) {
       console.error('Error updating quantity:', err);
 
@@ -473,14 +475,6 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
       setCartItems(previousCartItems);
       setCartCount(previousCount);
       setCartTotal(previousTotal);
-
-      setToast({ 
-        show: true, 
-        message: '✗ Failed to update quantity.' 
-      });
-      setTimeout(() => {
-        setToast({ show: false, message: '' });
-      }, 2000);
     } finally {
       setAddingToCart((prev) => ({ ...prev, [cartKey]: false }));
     }
@@ -843,7 +837,7 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
 
       {/* Fixed Bottom Cart Bar */}
       {cartCount > 0 && (
-        <div className="fixed-cart-bar" onClick={() => navigate('/cart', { state: { sessionId, userRole } })}>
+        <div className="fixed-cart-bar" onClick={() => navigate('/cart', { state: { sessionId, userRole, controllerToken } })}>
           <div className="cart-bar-left">
             <span className="cart-items-count">{cartCount} {cartCount === 1 ? 'item' : 'items'}</span>
             <span className="cart-bar-separator">|</span>

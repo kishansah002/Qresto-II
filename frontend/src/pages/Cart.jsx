@@ -9,6 +9,7 @@ const Cart = () => {
   const location = useLocation();
   const sessionId = location.state?.sessionId;
   const userRole = location.state?.userRole;
+  const controllerToken = location.state?.controllerToken || (sessionId ? localStorage.getItem(`controller_token_${sessionId}`) : null);
 
   const [cartItems, setCartItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -16,6 +17,7 @@ const Cart = () => {
   const [total, setTotal] = useState(0);
   const [itemCount, setItemCount] = useState(0);
   const [updatingItem, setUpdatingItem] = useState({});
+  const [placingOrder, setPlacingOrder] = useState(false);
 
   // Real-time cart synchronization
   useCartSync(
@@ -149,6 +151,31 @@ const Cart = () => {
     }
   };
 
+  const handlePlaceOrder = async () => {
+    if (!sessionId || !controllerToken) {
+      setError('Controller token missing. Please return to menu and try again.');
+      return;
+    }
+
+    if (placingOrder) return;
+
+    try {
+      setPlacingOrder(true);
+      setError(null);
+
+      await menuservice.placeOrder(sessionId, controllerToken);
+
+      // Reconcile immediately for current device; sockets will sync others.
+      await fetchCart();
+    } catch (err) {
+      console.error('Error placing order:', err);
+      const apiMessage = err?.response?.data?.message;
+      setError(apiMessage || 'Failed to place order. Please try again.');
+    } finally {
+      setPlacingOrder(false);
+    }
+  };
+
   if (!sessionId) {
     return (
       <div className="cart-page">
@@ -264,8 +291,12 @@ const Cart = () => {
 
       {userRole === 'controller' && (
         <div className="cart-actions">
-          <button className="checkout-btn">
-            Place Your Order
+          <button
+            className="checkout-btn"
+            onClick={handlePlaceOrder}
+            disabled={placingOrder || itemCount === 0}
+          >
+            {placingOrder ? 'Placing Order...' : 'Place Your Order'}
           </button>
         </div>
       )}

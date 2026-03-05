@@ -37,8 +37,8 @@ router.post('/:sessionId/heartbeat', async (req, res) => {
             });
         }
 
-        // Check if session is still valid (active or occupied)
-        if (!['active', 'occupied'].includes(session.status)) {
+        // Check if session is still valid (active/orderPlaced)
+        if (!['active', 'orderPlaced'].includes(session.status)) {
             return res.status(410).json({
                 message: 'Session is no longer valid',
                 code: 'SESSION_INVALID',
@@ -124,7 +124,7 @@ router.get('/:sessionId/activity', async (req, res) => {
             last_activity_at: session.last_activity_at,
             time_remaining_seconds: timeRemaining,
             will_expire_at: willExpireAt,
-            is_valid: ['active', 'occupied'].includes(session.status)
+            is_valid: ['active', 'orderPlaced'].includes(session.status)
         });
 
     } catch (error) {
@@ -171,7 +171,7 @@ router.get('/:sessionId', async (req, res) => {
         }
 
         // Check if session is valid
-        if (!['active', 'occupied'].includes(session.status)) {
+        if (!['active', 'orderPlaced'].includes(session.status)) {
             return res.status(410).json({
                 message: 'Session is no longer valid',
                 code: 'SESSION_INVALID',

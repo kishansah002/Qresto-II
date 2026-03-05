@@ -222,6 +222,32 @@ function emitCartCleared(sessionId) {
 }
 
 /**
+ * Emit order placed event to all clients in a session room.
+ */
+function emitOrderPlaced(sessionId, orderData) {
+    if (!io) {
+        console.warn('⚠️ Socket.IO not initialized, cannot emit order placed');
+        return;
+    }
+
+    const normalizedSessionId = normalizeSessionId(sessionId);
+    if (!normalizedSessionId) {
+        console.error('❌ Cannot emit order placed: sessionId is required');
+        return;
+    }
+
+    const clientsInRoom = getClientsInRoom(normalizedSessionId);
+    console.log(`🧾 Broadcasting order_placed to session room: ${normalizedSessionId}`);
+    console.log(`   Clients in room: ${clientsInRoom.length}`);
+
+    io.to(normalizedSessionId).emit('order_placed', {
+        session_id: normalizedSessionId,
+        order: orderData,
+        timestamp: new Date().toISOString()
+    });
+}
+
+/**
  * Get connected clients count
  */
 function getConnectedClientsCount() {
@@ -243,6 +269,7 @@ module.exports = {
     getIO,
     emitCartUpdate,
     emitCartCleared,
+    emitOrderPlaced,
     getConnectedClientsCount,
     getClientsInRoom
 };

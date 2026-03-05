@@ -26,7 +26,7 @@ const validateSessionMiddleware = async (req, res, next) => {
         }
 
         // Check if session is in valid state
-        if (!['active', 'occupied'].includes(session.status)) {
+        if (!['active', 'orderPlaced'].includes(session.status)) {
             return res.status(410).json({ 
                 message: 'Session is no longer valid',
                 code: 'SESSION_INVALID',

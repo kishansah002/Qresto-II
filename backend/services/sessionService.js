@@ -18,7 +18,7 @@ class SessionService {
     /**
      * Check if a session is valid (not expired, and has correct status)
      * For 'active' sessions: must not be expired (expires_at > NOW())
-     * For 'occupied' sessions: always valid (no expiration)
+    * For 'orderPlaced' sessions: always valid (no expiration)
      */
     static async isSessionValid(sessionId) {
         return new Promise((resolve, reject) => {
@@ -43,7 +43,7 @@ class SessionService {
                 const session = results[0];
 
                 // Check if session status allows orders
-                if (!['active', 'occupied'].includes(session.status)) {
+                if (!['active', 'orderPlaced'].includes(session.status)) {
                     resolve(false);
                     return;
                 }
@@ -62,7 +62,7 @@ class SessionService {
     }
 
     /**
-     * Get active/occupied session for a table
+    * Get active/orderPlaced session for a table
      * Returns null if no valid session exists
      */
     static async getTableSession(tableId, restaurantId) {
@@ -72,7 +72,7 @@ class SessionService {
                 FROM table_sessions
                 WHERE table_id = ? 
                 AND restaurant_id = ? 
-                AND status IN ('active', 'occupied')
+                AND status IN ('active', 'orderPlaced')
                 LIMIT 1
             `;
 
@@ -144,14 +144,14 @@ class SessionService {
     }
 
     /**
-     * Transition session from 'active' to 'occupied' on first order
+    * Transition session from 'active' to 'orderPlaced' on first order
      */
     static async activateSession(sessionId) {
         return new Promise((resolve, reject) => {
             const now = new Date();
             const sql = `
                 UPDATE table_sessions
-                SET status = 'occupied', expires_at = NULL, last_activity_at = ?
+                SET status = 'orderPlaced', last_activity_at = ?
                 WHERE session_id = ? AND status = 'active'
             `;
 
@@ -166,13 +166,13 @@ class SessionService {
                     return;
                 }
 
-                resolve({ session_id: sessionId, status: 'occupied' });
+                resolve({ session_id: sessionId, status: 'orderPlaced' });
             });
         });
     }
 
     /**
-     * Update last_activity_at for any valid session (active or occupied)
+    * Update last_activity_at for any valid session (active/orderPlaced)
      * Used by heartbeat endpoint to keep session alive
      */
     static async updateLastActivity(sessionId) {
@@ -181,7 +181,7 @@ class SessionService {
             const sql = `
                 UPDATE table_sessions
                 SET last_activity_at = ?
-                WHERE session_id = ? AND status IN ('active', 'occupied')
+                WHERE session_id = ? AND status IN ('active', 'orderPlaced')
             `;
 
             con.query(sql, [now, sessionId], (err, result) => {
@@ -204,7 +204,7 @@ class SessionService {
             const sql = `
                 UPDATE table_sessions
                 SET status = 'close', closed_at = ?
-                WHERE session_id = ? AND status IN ('active', 'occupied')
+                WHERE session_id = ? AND status IN ('active', 'orderPlaced')
             `;
 
             con.query(sql, [now, sessionId], (err, result) => {
@@ -270,7 +270,7 @@ class SessionService {
             const sql = `
                 SELECT session_id, status, expires_at
                 FROM table_sessions
-                WHERE table_id = ? AND access_code = ? AND status IN ('active', 'occupied')
+                WHERE table_id = ? AND access_code = ? AND status IN ('active', 'orderPlaced')
                 LIMIT 1
             `;
 
@@ -311,7 +311,7 @@ class SessionService {
             const sql = `
                 SELECT session_id, status
                 FROM table_sessions
-                WHERE session_id = ? AND controller_token = ? AND status IN ('active', 'occupied')
+                WHERE session_id = ? AND controller_token = ? AND status IN ('active', 'orderPlaced')
                 LIMIT 1
             `;
 

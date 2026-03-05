@@ -1,5 +1,6 @@
-const con = require('../config/database');
 const SessionService = require('../services/sessionService');
+const OrderService = require('../services/orderService');
+const { emitCartUpdate, emitOrderPlaced } = require('../config/socket');
 
 /**
  * Order Controller - All order operations MUST validate session before processing
@@ -13,11 +14,11 @@ class OrderController {
      * Viewers can see cart but cannot place orders
      */
     static async placeOrder(req, res) {
-        const { session_id, controller_token, items } = req.body;
+        const { session_id, controller_token } = req.body;
 
-        if (!session_id || !controller_token || !items || !Array.isArray(items) || items.length === 0) {
+        if (!session_id || !controller_token) {
             return res.status(400).json({ 
-                message: 'session_id, controller_token, and items array are required',
+                message: 'session_id and controller_token are required',
                 code: 'INVALID_REQUEST'
             });
         }
@@ -44,7 +45,7 @@ class OrderController {
             }
 
             // Check session status
-            if (!['active', 'occupied'].includes(session.status)) {
+            if (!['active', 'orderPlaced'].includes(session.status)) {
                 return res.status(410).json({ 
                     message: 'Session is no longer valid',
                     code: 'SESSION_INVALID',
@@ -63,28 +64,49 @@ class OrderController {
                 }
             }
 
-            // If this is the first order (session is 'active'), transition to 'occupied'
-            if (session.status === 'active') {
-                await SessionService.activateSession(session_id);
-            } else {
-                // For additional orders, just update activity
-                await SessionService.updateLastActivity(session_id);
-            }
+            // Place order atomically from cart_items
+            const orderResult = await OrderService.placeOrderFromCart(session_id);
 
-            // TODO: Insert order items into orders table
-            // Example structure:
-            // INSERT INTO orders (session_id, table_id, restaurant_id, items_json, created_at)
-            // This is where you would save the actual order
+            // Emit cart reset to all devices in room
+            emitCartUpdate(session_id, {
+                items: [],
+                summary: {
+                    total: 0,
+                    items: 0
+                }
+            });
+            emitOrderPlaced(session_id, orderResult);
 
             res.status(201).json({ 
                 message: 'Order placed successfully',
                 code: 'ORDER_CREATED',
-                session_id,
-                order_id: `ORDER-${session_id.substring(0, 8)}-${Date.now()}` // placeholder
+                order: orderResult
             });
 
         } catch (error) {
             console.error('Error placing order:', error);
+
+            if (error.message === 'SESSION_NOT_FOUND') {
+                return res.status(404).json({
+                    message: 'Session not found',
+                    code: 'SESSION_NOT_FOUND'
+                });
+            }
+
+            if (error.message === 'SESSION_INVALID') {
+                return res.status(410).json({
+                    message: 'Session is no longer valid',
+                    code: 'SESSION_INVALID'
+                });
+            }
+
+            if (error.message === 'CART_EMPTY') {
+                return res.status(400).json({
+                    message: 'Cart is empty. Add items before placing order.',
+                    code: 'CART_EMPTY'
+                });
+            }
+
             res.status(500).json({ 
                 message: 'Internal server error',
                 code: 'ORDER_ERROR'
@@ -109,13 +131,13 @@ class OrderController {
                 });
             }
 
-            // TODO: Fetch order from orders table
-            // const order = await getOrderBySessionId(session_id);
+            const orders = await OrderService.getOrdersBySession(session_id);
 
             res.json({ 
-                message: 'Order retrieved',
+                success: true,
+                message: 'Orders retrieved',
                 session_id,
-                // order
+                orders
             });
 
         } catch (error) {
@@ -162,8 +184,8 @@ class OrderController {
                 });
             }
 
-            // Only allow closing occupied sessions
-            if (!['active', 'occupied'].includes(session.status)) {
+            // Only allow closing sessions that are still in-progress
+            if (!['active', 'orderPlaced'].includes(session.status)) {
                 return res.status(410).json({ 
                     message: 'Session is already closed',
                     code: 'SESSION_CLOSED',

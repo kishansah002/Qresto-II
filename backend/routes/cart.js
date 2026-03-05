@@ -32,7 +32,7 @@ const validateSessionForCart = async (req, res, next) => {
             });
         }
 
-        if (!['active', 'occupied'].includes(session.status)) {
+        if (!['active', 'orderPlaced'].includes(session.status)) {
             return res.status(410).json({ 
                 message: 'Session is no longer valid',
                 code: 'SESSION_INVALID'
@@ -191,7 +191,7 @@ router.get('/:sessionId', async (req, res) => {
             });
         }
 
-        if (!['active', 'occupied'].includes(session.status)) {
+        if (!['active', 'orderPlaced'].includes(session.status)) {
             return res.status(410).json({ 
                 message: 'Session is no longer valid',
                 code: 'SESSION_INVALID'

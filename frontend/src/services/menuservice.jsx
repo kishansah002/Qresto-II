@@ -118,12 +118,11 @@ const clearCart = (sessionId, controllerToken) => {
   });
 };
 
-// Place order (controller only)
-const placeOrder = (sessionId, controllerToken, items) => {
-  return axios.post(`${API_BASE_URL}/api/orders`, {
+// Place order (controller only) - backend reads items from shared cart
+const placeOrder = (sessionId, controllerToken) => {
+  return axios.post(`${API_BASE_URL}/api/orders/place`, {
     session_id: sessionId,
-    controller_token: controllerToken,
-    items
+    controller_token: controllerToken
   });
 };
 
