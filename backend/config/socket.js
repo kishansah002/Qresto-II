@@ -19,10 +19,23 @@ function initializeSocket(server) {
     }
 
     try {
+        const allowedSocketOrigins = [
+            process.env.FRONTEND_URL,
+            'https://web.qresto.in',
+            'https://app.qresto.in',
+            'http://localhost:5173'
+        ].filter(Boolean);
+
         io = new Server(server, {
             cors: {
-                origin: process.env.FRONTEND_URL || 'http://localhost:5173',
-                methods: ['GET', 'POST'],
+                origin: (origin, callback) => {
+                    if (!origin || allowedSocketOrigins.includes(origin)) {
+                        callback(null, true);
+                        return;
+                    }
+                    callback(new Error(`Socket CORS blocked origin: ${origin}`));
+                },
+                methods: ['GET', 'POST', 'OPTIONS'],
                 credentials: true,
                 allowEIO3: true
             },
@@ -35,7 +48,9 @@ function initializeSocket(server) {
         io.on('connection', (socket) => {
             console.log('🔌 New client connected:', socket.id);
             const clientIp = socket.handshake.address;
+            const origin = socket.handshake.headers?.origin;
             console.log('   IP:', clientIp);
+            console.log('   Origin:', origin || 'unknown');
 
             /**
              * Event: Client joins a session room

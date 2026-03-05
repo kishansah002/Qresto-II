@@ -42,11 +42,14 @@ class SocketService {
                 console.log('📡 Creating new Socket.IO connection to:', SOCKET_URL);
                 
                 this.socket = io(SOCKET_URL, {
+                    path: '/socket.io',
+                    withCredentials: true,
                     reconnection: true,
                     reconnectionDelay: 1000,
                     reconnectionDelayMax: 5000,
-                    reconnectionAttempts: 5,
-                    transports: ['websocket', 'polling'],
+                    reconnectionAttempts: 10,
+                    // Prefer polling first for strict proxies, then upgrade to websocket
+                    transports: ['polling', 'websocket'],
                     timeout: 20000,
                     // Prevent multiple connections
                     forceNew: false,
@@ -72,6 +75,12 @@ class SocketService {
 
                 this.socket.on('connect_error', (error) => {
                     console.error('❌ Socket connection error:', error.message);
+                    console.error('   details:', {
+                        description: error?.description,
+                        context: error?.context,
+                        type: error?.type,
+                        url: SOCKET_URL
+                    });
                     if (this.isConnecting) {
                         this.isConnecting = false;
                         reject(error);
