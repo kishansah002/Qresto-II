@@ -463,11 +463,6 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
       // 2) Reconcile local state with backend truth (socket + API)
       fetchCartData(true);
 
-      setToast({ 
-        show: true, 
-        message: newQuantity === 0 ? '✓ Item removed' : '✓ Quantity updated' 
-      });
-
       setTimeout(() => {
         setToast({ show: false, message: '' });
       }, 2000);
