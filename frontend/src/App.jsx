@@ -14,6 +14,7 @@ import Categories from './pages/AddCategory';
 import AddMenu from './pages/AddMenu';
 import Profile from './pages/Profile';
 import NewMenuTheme from './pages/NewMenuTheme';
+import Cart from './pages/Cart';
 import GenerateQrWrapper from './pages/GenerateQrWrapper';
 import Feedback from './pages/Feedback';
 import CreateMenu from './pages/CreateMenu';
@@ -39,6 +40,7 @@ const App = () => {
         <Route path="/feedback" element={<PrivateRoute><Feedback /></PrivateRoute>} />
         <Route path="/generate-qr/:email" element={<PrivateRoute><GenerateQrWrapper /></PrivateRoute>} />
         <Route path="/menu/:email" element={<NewMenuTheme />} />
+        <Route path="/cart" element={<Cart />} />
         <Route path="/create-menu" element={<PrivateRoute><CreateMenu /></PrivateRoute>} />
         <Route path="/session-expired" element={<SessionExpired />} />
       </Routes>

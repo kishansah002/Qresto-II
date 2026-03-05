@@ -37,7 +37,7 @@ const validateSessionForCart = async (req, res, next) => {
             });
         }
 
-        req.session = session;
+        req.tableSession = session;
         next();
     } catch (error) {
         console.error('Cart session validation error:', error);
@@ -51,16 +51,17 @@ const validateSessionForCart = async (req, res, next) => {
 // Add item to cart (both controller and viewer can add)
 router.post('/add', validateSessionForCart, async (req, res) => {
     try {
-        const { session_id, menuid, quantity = 1 } = req.body;
+        const { session_id, item_id, menuid, quantity = 1, price_type = 'full' } = req.body;
+        const itemId = item_id || menuid;
 
-        if (!menuid || quantity <= 0) {
+        if (!itemId || quantity <= 0) {
             return res.status(400).json({ 
-                message: 'menuid and valid quantity are required',
+                message: 'item_id and valid quantity are required',
                 code: 'INVALID_ITEM'
             });
         }
 
-        const result = await CartService.addToCart(session_id, menuid, quantity);
+        const result = await CartService.addToCart(session_id, itemId, quantity, price_type);
 
         res.json({
             success: true,
@@ -79,16 +80,17 @@ router.post('/add', validateSessionForCart, async (req, res) => {
 // Remove item from cart (both controller and viewer can remove)
 router.post('/remove', validateSessionForCart, async (req, res) => {
     try {
-        const { session_id, menuid } = req.body;
+        const { session_id, item_id, menuid, price_type } = req.body;
+        const itemId = item_id || menuid;
 
-        if (!menuid) {
+        if (!itemId) {
             return res.status(400).json({ 
-                message: 'menuid is required',
+                message: 'item_id is required',
                 code: 'INVALID_REQUEST'
             });
         }
 
-        const removed = await CartService.removeFromCart(session_id, menuid);
+        const removed = await CartService.removeFromCart(session_id, itemId, price_type);
 
         if (!removed) {
             return res.status(404).json({ message: 'Item not found in cart' });
@@ -110,16 +112,17 @@ router.post('/remove', validateSessionForCart, async (req, res) => {
 // Update item quantity (both controller and viewer can update)
 router.post('/update', validateSessionForCart, async (req, res) => {
     try {
-        const { session_id, menuid, quantity } = req.body;
+        const { session_id, item_id, menuid, quantity, price_type } = req.body;
+        const itemId = item_id || menuid;
 
-        if (!menuid || quantity === undefined) {
+        if (!itemId || quantity === undefined) {
             return res.status(400).json({ 
-                message: 'menuid and quantity are required',
+                message: 'item_id and quantity are required',
                 code: 'INVALID_REQUEST'
             });
         }
 
-        const updated = await CartService.updateQuantity(session_id, menuid, quantity);
+        const updated = await CartService.updateQuantity(session_id, itemId, quantity, price_type);
 
         if (!updated) {
             return res.status(404).json({ message: 'Item not found in cart' });
@@ -176,10 +179,12 @@ router.get('/:sessionId', async (req, res) => {
             summary: total
         });
     } catch (error) {
-        console.error('Error fetching cart:', error);
+        console.error('❌ Error fetching cart:', error.message);
+        console.error('   Full error:', error);
         res.status(500).json({ 
             message: 'Internal server error',
-            code: 'CART_ERROR'
+            code: 'CART_ERROR',
+            error: error.message
         });
     }
 });

@@ -77,28 +77,31 @@ const validateAccessCode = (tableId, accessCode) => {
 // Cart operations (shared among all users in session)
 
 // Add item to shared cart
-const addToCart = (sessionId, menuId, quantity = 1) => {
+const addToCart = (sessionId, menuId, quantity = 1, priceType = 'full') => {
   return axios.post(`${API_BASE_URL}/api/cart/add`, {
     session_id: sessionId,
-    menuid: menuId,
-    quantity
+    item_id: menuId,
+    quantity,
+    price_type: priceType
   });
 };
 
 // Remove item from cart
-const removeFromCart = (sessionId, menuId) => {
+const removeFromCart = (sessionId, menuId, priceType = null) => {
   return axios.post(`${API_BASE_URL}/api/cart/remove`, {
     session_id: sessionId,
-    menuid: menuId
+    item_id: menuId,
+    price_type: priceType
   });
 };
 
 // Update item quantity
-const updateCartQuantity = (sessionId, menuId, quantity) => {
+const updateCartQuantity = (sessionId, menuId, quantity, priceType = null) => {
   return axios.post(`${API_BASE_URL}/api/cart/update`, {
     session_id: sessionId,
-    menuid: menuId,
-    quantity
+    item_id: menuId,
+    quantity,
+    price_type: priceType
   });
 };
 

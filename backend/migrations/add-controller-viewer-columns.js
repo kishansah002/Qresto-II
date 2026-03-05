@@ -39,13 +39,14 @@ const createCartItemsTable = () => {
     const sql = `CREATE TABLE IF NOT EXISTS cart_items (
         cart_item_id INT AUTO_INCREMENT PRIMARY KEY,
         session_id VARCHAR(64) NOT NULL,
-        menuid INT NOT NULL,
-        quantity INT NOT NULL DEFAULT 1,
+        item_id INT NOT NULL,
+        half_quantity INT NOT NULL DEFAULT 0,
+        full_quantity INT NOT NULL DEFAULT 0,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         FOREIGN KEY (session_id) REFERENCES table_sessions(session_id) ON DELETE CASCADE,
         INDEX idx_session_id (session_id),
-        UNIQUE KEY unique_session_item (session_id, menuid)
+        UNIQUE KEY unique_session_item (session_id, item_id)
     )`;
 
     connection.query(sql, (error, results) => {

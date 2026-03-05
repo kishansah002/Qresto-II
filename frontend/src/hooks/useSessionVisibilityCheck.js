@@ -12,6 +12,21 @@ const useSessionVisibilityCheck = () => {
   const checkTimeoutRef = useRef(null);
 
   useEffect(() => {
+    const getSessionIdFromStorage = (rawValue) => {
+      if (!rawValue) return null;
+
+      try {
+        const parsed = JSON.parse(rawValue);
+        if (typeof parsed === 'string') {
+          return parsed;
+        }
+        return parsed?.session_id || null;
+      } catch (parseError) {
+        // Backward compatibility: some older flows stored plain session_id string
+        return rawValue;
+      }
+    };
+
     /**
      * Handle visibility change event
      * Runs when user switches back to this tab/app
@@ -32,8 +47,7 @@ const useSessionVisibilityCheck = () => {
             return;
           }
 
-          const sessionData = JSON.parse(localStorage.getItem(sessionKey));
-          const sessionId = sessionData?.session_id;
+          const sessionId = getSessionIdFromStorage(localStorage.getItem(sessionKey));
 
           if (!sessionId) {
             return;

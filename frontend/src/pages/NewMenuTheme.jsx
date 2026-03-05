@@ -29,6 +29,13 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
   const [tableId, setTableId] = useState(null);
   const [timeRemaining, setTimeRemaining] = useState(null);
   const [showExpiryWarning, setShowExpiryWarning] = useState(false);
+  const [cartCount, setCartCount] = useState(0);
+  const [toast, setToast] = useState({ show: false, message: '' });
+  const [addingToCart, setAddingToCart] = useState({});
+  const [cartItems, setCartItems] = useState({});
+  const [cartTotal, setCartTotal] = useState(0);
+  const [loadingCart, setLoadingCart] = useState(false);
+  const navigate = useNavigate();
 
   // Activate visibility check - only runs on this menu page
   useSessionVisibilityCheck();
@@ -232,6 +239,13 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
     return () => clearInterval(heartbeatInterval);
   }, [sessionId, tableValidated]);
 
+  // Fetch cart data when sessionId is set
+  useEffect(() => {
+    if (sessionId && tableValidated) {
+      fetchCartData();
+    }
+  }, [sessionId, tableValidated]);
+
   const handleAccessCodeSubmit = async () => {
     if (!tableId || accessCodeInput.length !== 4) {
       setError('Please enter a valid 4-digit code');
@@ -262,6 +276,131 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
     }
   };
 
+  const handleAddToCart = async (menuItem, priceType = 'full') => {
+    if (!sessionId) {
+      setToast({ show: true, message: 'Session not ready. Please refresh the page.' });
+      return;
+    }
+
+    const cartKey = `${menuItem.menuid}-${priceType}`;
+    setAddingToCart((prev) => ({ ...prev, [cartKey]: true }));
+
+    try {
+      await menuservice.addToCart(sessionId, menuItem.menuid, 1, priceType);
+      
+      // Refresh cart data
+      await fetchCartData();
+    } catch (err) {
+      console.error('Error adding to cart:', err);
+      setToast({ 
+        show: true, 
+        message: '✗ Failed to add item. Try again.' 
+      });
+      setTimeout(() => {
+        setToast({ show: false, message: '' });
+      }, 2000);
+    } finally {
+      setAddingToCart((prev) => ({ ...prev, [cartKey]: false }));
+    }
+  };
+
+  const handleQuantityChange = async (itemId, priceType, newQuantity) => {
+    if (newQuantity < 0) return;
+
+    const cartKey = `${itemId}-${priceType}`;
+    setAddingToCart((prev) => ({ ...prev, [cartKey]: true }));
+
+    try {
+      if (newQuantity === 0) {
+        // Remove item from cart
+        await menuservice.removeFromCart(sessionId, itemId, priceType);
+      } else {
+        // Update quantity
+        await menuservice.updateCartQuantity(sessionId, itemId, newQuantity, priceType);
+      }
+
+      // Refresh cart data
+      await fetchCartData();
+
+      setToast({ 
+        show: true, 
+        message: newQuantity === 0 ? '✓ Item removed' : '✓ Quantity updated' 
+      });
+
+      setTimeout(() => {
+        setToast({ show: false, message: '' });
+      }, 2000);
+    } catch (err) {
+      console.error('Error updating quantity:', err);
+      setToast({ 
+        show: true, 
+        message: '✗ Failed to update quantity.' 
+      });
+      setTimeout(() => {
+        setToast({ show: false, message: '' });
+      }, 2000);
+    } finally {
+      setAddingToCart((prev) => ({ ...prev, [cartKey]: false }));
+    }
+  };
+
+  const fetchCartData = async () => {
+    if (!sessionId) return;
+
+    try {
+      setLoadingCart(true);
+      const response = await menuservice.getCart(sessionId);
+      
+      if (response?.data?.items) {
+        // Build a map using composite key: item_id-price_type
+        const cartMap = {};
+        let total = 0;
+        let itemCount = 0;
+
+        response.data.items.forEach((item) => {
+          // Add half portion if exists
+          if (item.half_quantity > 0) {
+            const halfKey = `${item.item_id}-half`;
+            const halfPrice = item.half_price || item.price;
+            
+            cartMap[halfKey] = {
+              quantity: item.half_quantity,
+              price: halfPrice,
+              name: item.name,
+              price_type: 'half',
+              item_id: item.item_id
+            };
+            total += (item.half_quantity * halfPrice);
+            itemCount += item.half_quantity;
+          }
+
+          // Add full portion if exists
+          if (item.full_quantity > 0) {
+            const fullKey = `${item.item_id}-full`;
+            
+            cartMap[fullKey] = {
+              quantity: item.full_quantity,
+              price: item.price,
+              name: item.name,
+              price_type: 'full',
+              item_id: item.item_id
+            };
+            total += (item.full_quantity * item.price);
+            itemCount += item.full_quantity;
+          }
+        });
+
+        setCartItems(cartMap);
+        setCartCount(itemCount);
+        setCartTotal(total);
+      }
+    } catch (err) {
+      console.error('Error fetching cart:', err);
+    } finally {
+      setLoadingCart(false);
+    }
+  };
+
   const selectedCategory = categories.find(
     (category) => category.categoryid === selectedCategoryId
   );
@@ -275,6 +414,9 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
         {tableNumber && !selectedCategoryId && (
           <div className="table-number-badge">Table {tableNumber}</div>
         )}
+        {cartCount > 0 && (
+          <div className="cart-count-badge">{cartCount}</div>
+        )}
       </div>
 
       {accessCode && userRole === 'controller' && (
@@ -283,7 +425,11 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
         </div>
       )}
 
-      {loadingCategories ? (
+      {toast.show && (
+        <div className="toast-notification">
+          {toast.message}
+        </div>
+      )}      {loadingCategories ? (
         <div className="loading">Loading categories...</div>
       ) : error ? (
         <div className="error">{error}</div>
@@ -342,35 +488,137 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
               <>
                 {selectedCategory?.special === 1 ? (
                   <>
-                    {menuItems.map((item, index) => (
-                      <div
-                        key={item.menuid}
-                        className="menu-item-new"
-                        style={{ animationDelay: `${index * 0.1}s` }}
-                      >
-                        <div className="item-name">{item.name}</div>
-                      </div>
-                    ))}
+                    {menuItems.map((item, index) => {
+                      const hasHalfPrice = item.half_price && item.half_price > 0;
+                      const price = hasHalfPrice ? item.half_price : item.price;
+                      const priceType = hasHalfPrice ? 'half' : 'full';
+                      const cartKey = `${item.menuid}-${priceType}`;
+                      const cartItem = cartItems[cartKey];
+                      
+                      return (
+                        <div
+                          key={item.menuid}
+                          className="menu-item-new"
+                          style={{ animationDelay: `${index * 0.1}s` }}
+                        >
+                          <div className="item-name">{item.name}</div>
+                          {!cartItem ? (
+                            <button
+                              className="add-to-cart-btn"
+                              onClick={() => handleAddToCart(item, priceType)}
+                              disabled={addingToCart[cartKey]}
+                            >
+                              {addingToCart[cartKey] ? '...' : `Add ₹${Math.floor(price)}`}
+                            </button>
+                          ) : (
+                            <div className="quantity-selector">
+                              <button
+                                className="qty-btn"
+                                onClick={() => handleQuantityChange(item.menuid, priceType, cartItem.quantity - 1)}
+                                disabled={addingToCart[cartKey]}
+                              >
+                                −
+                              </button>
+                              <span className="qty-display">{cartItem.quantity}</span>
+                              <button
+                                className="qty-btn"
+                                onClick={() => handleQuantityChange(item.menuid, priceType, cartItem.quantity + 1)}
+                                disabled={addingToCart[cartKey]}
+                              >
+                                +
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                     <div className="total-price">
                       Total Price: ₹{Math.floor(Number(selectedCategory.total_price))}
                     </div>
                   </>
                 ) : (
-                  menuItems.map((item, index) => (
-                    <div
-                      key={item.menuid}
-                      className="menu-item-new"
-                      style={{ animationDelay: `${index * 0.1}s` }}
-                    >
-                      <div className="item-name">{item.name}</div>
-                      <div className="item-price">
-                        {item.half_price && item.half_price > 0
-                          ? `₹${Math.floor(item.half_price)} | `
-                          : ''}
-                        {item.price && item.price > 0 ? `₹${Math.floor(item.price)}` : ''}
+                  menuItems.map((item, index) => {
+                    const hasHalfPrice = item.half_price && item.half_price > 0;
+                    const halfCartKey = `${item.menuid}-half`;
+                    const fullCartKey = `${item.menuid}-full`;
+                    const halfCartItem = cartItems[halfCartKey];
+                    const fullCartItem = cartItems[fullCartKey];
+                    
+                    return (
+                      <div
+                        key={item.menuid}
+                        className="menu-item-new"
+                        style={{ animationDelay: `${index * 0.1}s` }}
+                      >
+                        <div className="item-left">
+                          <div className="item-name">{item.name}</div>
+                          <div className="item-price">
+                            {hasHalfPrice && `Half: ₹${Math.floor(item.half_price)}`}
+                            {hasHalfPrice && item.price > 0 && ' | '}
+                            {item.price > 0 && `Full: ₹${Math.floor(item.price)}`}
+                          </div>
+                        </div>
+                        <div className="add-buttons-container">
+                          {hasHalfPrice && (
+                            !halfCartItem ? (
+                              <button
+                                className="add-to-cart-btn half"
+                                onClick={() => handleAddToCart(item, 'half')}
+                                disabled={addingToCart[halfCartKey]}
+                              >
+                                {addingToCart[halfCartKey] ? '...' : `Half ₹${Math.floor(item.half_price)}`}
+                              </button>
+                            ) : (
+                              <div className="quantity-selector half-portion">
+                                <button
+                                  className="qty-btn"
+                                  onClick={() => handleQuantityChange(item.menuid, 'half', halfCartItem.quantity - 1)}
+                                  disabled={addingToCart[halfCartKey]}
+                                >
+                                  −
+                                </button>
+                                <span className="qty-display">{halfCartItem.quantity}</span>
+                                <button
+                                  className="qty-btn"
+                                  onClick={() => handleQuantityChange(item.menuid, 'half', halfCartItem.quantity + 1)}
+                                  disabled={addingToCart[halfCartKey]}
+                                >
+                                  +
+                                </button>
+                              </div>
+                            )
+                          )}
+                          {!fullCartItem ? (
+                            <button
+                              className="add-to-cart-btn full"
+                              onClick={() => handleAddToCart(item, 'full')}
+                              disabled={addingToCart[fullCartKey]}
+                            >
+                              {addingToCart[fullCartKey] ? '...' : hasHalfPrice ? `Full ₹${Math.floor(item.price)}` : `Add ₹${Math.floor(item.price)}`}
+                            </button>
+                          ) : (
+                            <div className="quantity-selector full-portion">
+                              <button
+                                className="qty-btn"
+                                onClick={() => handleQuantityChange(item.menuid, 'full', fullCartItem.quantity - 1)}
+                                disabled={addingToCart[fullCartKey]}
+                              >
+                                −
+                              </button>
+                              <span className="qty-display">{fullCartItem.quantity}</span>
+                              <button
+                                className="qty-btn"
+                                onClick={() => handleQuantityChange(item.menuid, 'full', fullCartItem.quantity + 1)}
+                                disabled={addingToCart[fullCartKey]}
+                              >
+                                +
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ))
+                    );
+                  })
                 )}
               </>
             )}
@@ -443,6 +691,20 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
                 Cancel
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Fixed Bottom Cart Bar */}
+      {cartCount > 0 && (
+        <div className="fixed-cart-bar" onClick={() => navigate('/cart', { state: { sessionId, userRole } })}>
+          <div className="cart-bar-left">
+            <span className="cart-items-count">{cartCount} {cartCount === 1 ? 'item' : 'items'}</span>
+            <span className="cart-bar-separator">|</span>
+            <span className="cart-bar-total">₹{Math.floor(cartTotal)}</span>
+          </div>
+          <div className="cart-bar-right">
+            View Cart →
           </div>
         </div>
       )}
