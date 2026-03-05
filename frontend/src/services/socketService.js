@@ -229,8 +229,8 @@ class SocketService {
      * Remove all listeners
      */
     removeAllListeners() {
-        this.listeners.forEach((handler, event) => {
-            this.socket?.off(event, handler);
+        this.listeners.forEach((listener) => {
+            this.socket?.off(listener.event, listener.handler);
         });
         this.listeners.clear();
     }

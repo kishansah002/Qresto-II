@@ -123,7 +123,8 @@ const Cart = () => {
         await menuservice.updateCartQuantity(sessionId, itemId, newQuantity, priceType);
       }
 
-      // No need to fetch cart - real-time update will handle it
+      // Reconcile immediately for current device; socket keeps other devices in sync
+      fetchCart();
     } catch (err) {
       console.error('Error updating quantity:', err);
       setError('Failed to update quantity.');
@@ -138,7 +139,8 @@ const Cart = () => {
 
     try {
       await menuservice.removeFromCart(sessionId, itemId, priceType);
-      // No need to fetch cart - real-time update will handle it
+      // Reconcile immediately for current device; socket keeps other devices in sync
+      fetchCart();
     } catch (err) {
       console.error('Error removing item:', err);
       setError('Failed to remove item.');

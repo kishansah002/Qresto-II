@@ -112,6 +112,56 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
     }
   };
 
+  const recomputeCartSummary = (cartMap) => {
+    const entries = Object.values(cartMap || {});
+    const totalItems = entries.reduce((sum, item) => sum + (item.quantity || 0), 0);
+    const totalPrice = entries.reduce((sum, item) => sum + ((item.quantity || 0) * (item.price || 0)), 0);
+
+    setCartCount(totalItems);
+    setCartTotal(totalPrice);
+  };
+
+  const optimisticAddToCart = (menuItem, priceType = 'full') => {
+    const cartKey = `${menuItem.menuid}-${priceType}`;
+    const itemPrice = priceType === 'half' ? (menuItem.half_price || menuItem.price) : menuItem.price;
+
+    setCartItems((prev) => {
+      const next = { ...prev };
+      const existing = next[cartKey];
+
+      next[cartKey] = {
+        quantity: (existing?.quantity || 0) + 1,
+        price: itemPrice,
+        name: menuItem.name,
+        price_type: priceType,
+        item_id: menuItem.menuid
+      };
+
+      recomputeCartSummary(next);
+      return next;
+    });
+  };
+
+  const optimisticSetQuantity = (itemId, priceType, newQuantity) => {
+    const cartKey = `${itemId}-${priceType}`;
+
+    setCartItems((prev) => {
+      const next = { ...prev };
+
+      if (newQuantity <= 0) {
+        delete next[cartKey];
+      } else if (next[cartKey]) {
+        next[cartKey] = {
+          ...next[cartKey],
+          quantity: newQuantity
+        };
+      }
+
+      recomputeCartSummary(next);
+      return next;
+    });
+  };
+
   // Validate table if tableCode is provided
   useEffect(() => {
     const validateTableCode = async () => {
@@ -356,13 +406,27 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
 
     const cartKey = `${menuItem.menuid}-${priceType}`;
     setAddingToCart((prev) => ({ ...prev, [cartKey]: true }));
+    const previousCartItems = cartItems;
+    const previousCount = cartCount;
+    const previousTotal = cartTotal;
+
+    // 1) Optimistic local update for instant UI response on current device
+    optimisticAddToCart(menuItem, priceType);
 
     try {
+      // 2) Persist to backend
       await menuservice.addToCart(sessionId, menuItem.menuid, 1, priceType);
-      
-      // Real-time update will handle cart refresh via Socket.IO
+
+      // 3) Reconcile local state with backend truth (socket + API)
+      fetchCartData(true);
     } catch (err) {
       console.error('Error adding to cart:', err);
+
+      // Rollback optimistic update if request fails
+      setCartItems(previousCartItems);
+      setCartCount(previousCount);
+      setCartTotal(previousTotal);
+
       setToast({ 
         show: true, 
         message: '✗ Failed to add item. Try again.' 
@@ -380,6 +444,12 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
 
     const cartKey = `${itemId}-${priceType}`;
     setAddingToCart((prev) => ({ ...prev, [cartKey]: true }));
+    const previousCartItems = cartItems;
+    const previousCount = cartCount;
+    const previousTotal = cartTotal;
+
+    // 1) Optimistic local update for instant UI response on current device
+    optimisticSetQuantity(itemId, priceType, newQuantity);
 
     try {
       if (newQuantity === 0) {
@@ -390,7 +460,8 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
         await menuservice.updateCartQuantity(sessionId, itemId, newQuantity, priceType);
       }
 
-      // Real-time update will handle cart refresh via Socket.IO
+      // 2) Reconcile local state with backend truth (socket + API)
+      fetchCartData(true);
 
       setToast({ 
         show: true, 
@@ -402,6 +473,12 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
       }, 2000);
     } catch (err) {
       console.error('Error updating quantity:', err);
+
+      // Rollback optimistic update if request fails
+      setCartItems(previousCartItems);
+      setCartCount(previousCount);
+      setCartTotal(previousTotal);
+
       setToast({ 
         show: true, 
         message: '✗ Failed to update quantity.' 
@@ -414,11 +491,13 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
     }
   };
 
-  const fetchCartData = async () => {
+  const fetchCartData = async (silent = false) => {
     if (!sessionId) return;
 
     try {
-      setLoadingCart(true);
+      if (!silent) {
+        setLoadingCart(true);
+      }
       const response = await menuservice.getCart(sessionId);
       
       if (response?.data?.items) {
@@ -467,7 +546,9 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
     } catch (err) {
       console.error('Error fetching cart:', err);
     } finally {
-      setLoadingCart(false);
+      if (!silent) {
+        setLoadingCart(false);
+      }
     }
   };
 

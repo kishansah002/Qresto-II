@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import socketService from '../services/socketService';
 
 /**
@@ -12,38 +12,13 @@ import socketService from '../services/socketService';
  */
 export const useCartSync = (sessionId, onCartUpdate, onCartCleared) => {
     const cleanupFunctionsRef = useRef([]);
-    const lastUpdateTimeRef = useRef(0);
-    const socketConnectedRef = useRef(false);
+    const onCartUpdateRef = useRef(onCartUpdate);
+    const onCartClearedRef = useRef(onCartCleared);
+    const socketConnectedRef = useRef(socketService.isConnected());
     const currentSessionRef = useRef(null);
 
-    // Memoize callbacks to prevent unnecessary re-renders
-    const handleCartUpdate = useCallback((data) => {
-        // Prevent duplicate updates within 50ms
-        const now = Date.now();
-        if (now - lastUpdateTimeRef.current < 50) {
-            console.log('⏭️ Skipping duplicate cart update (too soon)');
-            return;
-        }
-        lastUpdateTimeRef.current = now;
-
-        if (onCartUpdate) {
-            try {
-                onCartUpdate(data);
-            } catch (error) {
-                console.error('❌ Error in onCartUpdate callback:', error);
-            }
-        }
-    }, [onCartUpdate]);
-
-    const handleCartCleared = useCallback((data) => {
-        if (onCartCleared) {
-            try {
-                onCartCleared(data);
-            } catch (error) {
-                console.error('❌ Error in onCartCleared callback:', error);
-            }
-        }
-    }, [onCartCleared]);
+    onCartUpdateRef.current = onCartUpdate;
+    onCartClearedRef.current = onCartCleared;
 
     useEffect(() => {
         // Skip if no sessionId
@@ -81,8 +56,20 @@ export const useCartSync = (sessionId, onCartUpdate, onCartCleared) => {
 
                 // Set up listeners - these return cleanup functions
                 console.log('👂 useCartSync: Setting up listeners...');
-                const cleanupCartUpdate = socketService.onCartUpdate(handleCartUpdate);
-                const cleanupCartCleared = socketService.onCartCleared(handleCartCleared);
+                const cleanupCartUpdate = socketService.onCartUpdate((data) => {
+                    try {
+                        onCartUpdateRef.current?.(data);
+                    } catch (error) {
+                        console.error('❌ Error in onCartUpdate callback:', error);
+                    }
+                });
+                const cleanupCartCleared = socketService.onCartCleared((data) => {
+                    try {
+                        onCartClearedRef.current?.(data);
+                    } catch (error) {
+                        console.error('❌ Error in onCartCleared callback:', error);
+                    }
+                });
 
                 if (!isMounted) return;
 
@@ -123,7 +110,7 @@ export const useCartSync = (sessionId, onCartUpdate, onCartCleared) => {
             socketConnectedRef.current = false;
             currentSessionRef.current = null;
         };
-    }, [sessionId, handleCartUpdate, handleCartCleared]);
+    }, [sessionId]);
 
     return {
         isConnected: socketConnectedRef.current,
