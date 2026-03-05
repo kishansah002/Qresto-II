@@ -2,11 +2,13 @@ const express = require('express');
 const router = express.Router();
 const CartService = require('../services/cartService');
 const SessionService = require('../services/sessionService');
+const { emitCartUpdate, emitCartCleared } = require('../config/socket');
 
 /**
  * Cart Routes
  * Both controller and viewer can access cart (read operations)
  * Cart is shared server-side using session_id
+ * Socket.IO events are emitted for real-time synchronization
  */
 
 // Validate session before cart operations
@@ -63,6 +65,15 @@ router.post('/add', validateSessionForCart, async (req, res) => {
 
         const result = await CartService.addToCart(session_id, itemId, quantity, price_type);
 
+        // Get updated cart and emit to all clients in the session
+        const updatedCart = await CartService.getCart(session_id);
+        const total = await CartService.getCartTotal(session_id);
+        
+        emitCartUpdate(session_id, {
+            items: updatedCart,
+            summary: total
+        });
+
         res.json({
             success: true,
             message: 'Item added to cart',
@@ -96,6 +107,15 @@ router.post('/remove', validateSessionForCart, async (req, res) => {
             return res.status(404).json({ message: 'Item not found in cart' });
         }
 
+        // Get updated cart and emit to all clients in the session
+        const updatedCart = await CartService.getCart(session_id);
+        const total = await CartService.getCartTotal(session_id);
+        
+        emitCartUpdate(session_id, {
+            items: updatedCart,
+            summary: total
+        });
+
         res.json({
             success: true,
             message: 'Item removed from cart'
@@ -127,6 +147,15 @@ router.post('/update', validateSessionForCart, async (req, res) => {
         if (!updated) {
             return res.status(404).json({ message: 'Item not found in cart' });
         }
+
+        // Get updated cart and emit to all clients in the session
+        const updatedCart = await CartService.getCart(session_id);
+        const total = await CartService.getCartTotal(session_id);
+        
+        emitCartUpdate(session_id, {
+            items: updatedCart,
+            summary: total
+        });
 
         res.json({
             success: true,
@@ -213,6 +242,9 @@ router.post('/clear', async (req, res) => {
         }
 
         const itemsCleared = await CartService.clearCart(session_id);
+
+        // Emit cart cleared event to all clients in the session
+        emitCartCleared(session_id);
 
         res.json({
             success: true,

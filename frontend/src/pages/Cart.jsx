@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import menuservice from '../services/menuservice';
+import useCartSync from '../hooks/useCartSync';
 import '../css/Cart.css';
 
 const Cart = () => {
@@ -16,6 +17,25 @@ const Cart = () => {
   const [itemCount, setItemCount] = useState(0);
   const [updatingItem, setUpdatingItem] = useState({});
 
+  // Real-time cart synchronization
+  useCartSync(
+    sessionId,
+    // On cart update
+    (data) => {
+      console.log('🔄 Real-time cart update received');
+      if (data.cart) {
+        updateCartDisplay(data.cart);
+      }
+    },
+    // On cart cleared
+    () => {
+      console.log('🗑️ Cart cleared event received');
+      setCartItems([]);
+      setTotal(0);
+      setItemCount(0);
+    }
+  );
+
   useEffect(() => {
     if (!sessionId) {
       navigate('/');
@@ -25,49 +45,60 @@ const Cart = () => {
     fetchCart();
   }, [sessionId]);
 
+  const updateCartDisplay = (cartData) => {
+    if (cartData.items) {
+      // Transform items to include both half and full as separate entries
+      const expandedItems = [];
+      let totalPrice = 0;
+      let totalItems = 0;
+
+      cartData.items.forEach((item) => {
+        if (item.half_quantity > 0) {
+          const halfPrice = item.half_price || item.price;
+          expandedItems.push({
+            item_id: item.item_id,
+            name: item.name,
+            price: halfPrice,
+            quantity: item.half_quantity,
+            price_type: 'half',
+            display_name: `${item.name} (Half)`
+          });
+          totalPrice += item.half_quantity * halfPrice;
+          totalItems += item.half_quantity;
+        }
+
+        if (item.full_quantity > 0) {
+          expandedItems.push({
+            item_id: item.item_id,
+            name: item.name,
+            price: item.price,
+            quantity: item.full_quantity,
+            price_type: 'full',
+            display_name: `${item.name} (Full)`
+          });
+          totalPrice += item.full_quantity * item.price;
+          totalItems += item.full_quantity;
+        }
+      });
+
+      setCartItems(expandedItems);
+      setTotal(totalPrice);
+      setItemCount(totalItems);
+    }
+
+    if (cartData.summary) {
+      setTotal(cartData.summary.total || 0);
+      setItemCount(cartData.summary.items || 0);
+    }
+  };
+
   const fetchCart = async () => {
     try {
       setLoading(true);
       const response = await menuservice.getCart(sessionId);
 
-      if (response?.data?.items) {
-        // Transform items to include both half and full as separate entries
-        const expandedItems = [];
-        let totalPrice = 0;
-        let totalItems = 0;
-
-        response.data.items.forEach((item) => {
-          if (item.half_quantity > 0) {
-            const halfPrice = item.half_price || item.price;
-            expandedItems.push({
-              item_id: item.item_id,
-              name: item.name,
-              price: halfPrice,
-              quantity: item.half_quantity,
-              price_type: 'half',
-              display_name: `${item.name} (Half)`
-            });
-            totalPrice += item.half_quantity * halfPrice;
-            totalItems += item.half_quantity;
-          }
-
-          if (item.full_quantity > 0) {
-            expandedItems.push({
-              item_id: item.item_id,
-              name: item.name,
-              price: item.price,
-              quantity: item.full_quantity,
-              price_type: 'full',
-              display_name: `${item.name} (Full)`
-            });
-            totalPrice += item.full_quantity * item.price;
-            totalItems += item.full_quantity;
-          }
-        });
-
-        setCartItems(expandedItems);
-        setTotal(totalPrice);
-        setItemCount(totalItems);
+      if (response?.data) {
+        updateCartDisplay(response.data);
       }
 
       setError(null);
@@ -92,7 +123,7 @@ const Cart = () => {
         await menuservice.updateCartQuantity(sessionId, itemId, newQuantity, priceType);
       }
 
-      await fetchCart();
+      // No need to fetch cart - real-time update will handle it
     } catch (err) {
       console.error('Error updating quantity:', err);
       setError('Failed to update quantity.');
@@ -107,7 +138,7 @@ const Cart = () => {
 
     try {
       await menuservice.removeFromCart(sessionId, itemId, priceType);
-      await fetchCart();
+      // No need to fetch cart - real-time update will handle it
     } catch (err) {
       console.error('Error removing item:', err);
       setError('Failed to remove item.');

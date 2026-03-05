@@ -8,6 +8,7 @@ process.on('unhandledRejection', (reason, promise) => {
 });
 
 // Required modules
+const http = require('http');
 const express = require('express');
 const path = require('path');
 const cookieParser = require('cookie-parser');
@@ -146,8 +147,14 @@ app.get('/create-menu', authenticateJWT, (req, res) => {
 // Global error handler (must be last)
 app.use(globalErrorHandler);
 
-// Start server
-app.listen(port,() => {
+// Create HTTP server for Socket.IO
+const server = http.createServer(app);
+
+// Initialize Socket.IO
+const { initializeSocket } = require('./config/socket');
+initializeSocket(server);
+
+server.listen(port, () => {
     console.log(`🚀 Server running on port ${port}`);
     console.log(`📊 Environment: ${process.env.NODE_ENV || 'development'}`);
     

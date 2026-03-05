@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import menuservice from '../services/menuservice';
 import useSessionVisibilityCheck from '../hooks/useSessionVisibilityCheck';
+import useCartSync from '../hooks/useCartSync';
 import '../css/NewMenuTheme.css';
 
 const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
@@ -39,6 +40,77 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
 
   // Activate visibility check - only runs on this menu page
   useSessionVisibilityCheck();
+
+  // Real-time cart synchronization
+  useCartSync(
+    sessionId,
+    // On cart update
+    (data) => {
+      console.log('🔄 Real-time cart update received in menu');
+      if (data.cart) {
+        updateCartCount(data.cart);
+      }
+    },
+    // On cart cleared
+    () => {
+      console.log('🗑️ Cart cleared event received in menu');
+      setCartCount(0);
+      setCartItems({});
+      setCartTotal(0);
+    }
+  );
+
+  // Helper function to update cart count from cart data
+  const updateCartCount = (cartData) => {
+    if (cartData.items) {
+      // Build a map using composite key: item_id-price_type
+      const cartMap = {};
+      let total = 0;
+      let itemCount = 0;
+
+      cartData.items.forEach((item) => {
+        // Add half portion if exists
+        if (item.half_quantity > 0) {
+          const halfKey = `${item.item_id}-half`;
+          const halfPrice = item.half_price || item.price;
+          
+          cartMap[halfKey] = {
+            quantity: item.half_quantity,
+            price: halfPrice,
+            name: item.name,
+            price_type: 'half',
+            item_id: item.item_id
+          };
+          total += (item.half_quantity * halfPrice);
+          itemCount += item.half_quantity;
+        }
+
+        // Add full portion if exists
+        if (item.full_quantity > 0) {
+          const fullKey = `${item.item_id}-full`;
+          
+          cartMap[fullKey] = {
+            quantity: item.full_quantity,
+            price: item.price,
+            name: item.name,
+            price_type: 'full',
+            item_id: item.item_id
+          };
+          total += (item.full_quantity * item.price);
+          itemCount += item.full_quantity;
+        }
+      });
+
+      setCartItems(cartMap);
+      setCartCount(itemCount);
+      setCartTotal(total);
+    }
+
+    if (cartData.summary) {
+      setCartCount(cartData.summary.items || 0);
+      setCartTotal(cartData.summary.total || 0);
+    }
+  };
 
   // Validate table if tableCode is provided
   useEffect(() => {
@@ -288,8 +360,7 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
     try {
       await menuservice.addToCart(sessionId, menuItem.menuid, 1, priceType);
       
-      // Refresh cart data
-      await fetchCartData();
+      // Real-time update will handle cart refresh via Socket.IO
     } catch (err) {
       console.error('Error adding to cart:', err);
       setToast({ 
@@ -319,8 +390,7 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
         await menuservice.updateCartQuantity(sessionId, itemId, newQuantity, priceType);
       }
 
-      // Refresh cart data
-      await fetchCartData();
+      // Real-time update will handle cart refresh via Socket.IO
 
       setToast({ 
         show: true, 
