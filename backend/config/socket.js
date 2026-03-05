@@ -2,6 +2,11 @@ const { Server } = require('socket.io');
 
 let io = null;
 
+const normalizeSessionId = (sessionId) => {
+    if (sessionId === undefined || sessionId === null) return '';
+    return String(sessionId).trim();
+};
+
 /**
  * Initialize Socket.IO server
  * @param {http.Server} server - HTTP server instance from http.createServer()
@@ -40,7 +45,9 @@ function initializeSocket(server) {
              * will be received by all clients in that room
              */
             socket.on('join_session', (sessionId) => {
-                if (!sessionId || typeof sessionId !== 'string') {
+                const normalizedSessionId = normalizeSessionId(sessionId);
+
+                if (!normalizedSessionId) {
                     console.error('❌ Invalid sessionId provided to join_session:', sessionId);
                     socket.emit('error', { message: 'Invalid session_id' });
                     return;
@@ -54,20 +61,22 @@ function initializeSocket(server) {
                 }
 
                 // Join new session room
-                socket.join(sessionId);
-                console.log(`✅ Socket ${socket.id} joined session room: ${sessionId}`);
+                socket.join(normalizedSessionId);
+                const clientsInRoom = getClientsInRoom(normalizedSessionId);
+                console.log(`✅ Socket ${socket.id} joined session room: ${normalizedSessionId}`);
+                console.log(`   Room ${normalizedSessionId} clients: ${clientsInRoom.length}`);
                 
                 // Notify the client they've joined
                 socket.emit('session_joined', { 
-                    sessionId,
+                    sessionId: normalizedSessionId,
                     socketId: socket.id,
                     message: 'Successfully joined session'
                 });
 
                 // Optionally notify others in the room
-                socket.to(sessionId).emit('user_joined', {
+                socket.to(normalizedSessionId).emit('user_joined', {
                     socketId: socket.id,
-                    message: `Another user joined session ${sessionId}`
+                    message: `Another user joined session ${normalizedSessionId}`
                 });
             });
 
@@ -75,15 +84,16 @@ function initializeSocket(server) {
              * Event: Client leaves a session room
              */
             socket.on('leave_session', (sessionId) => {
-                if (!sessionId) return;
+                const normalizedSessionId = normalizeSessionId(sessionId);
+                if (!normalizedSessionId) return;
 
-                socket.leave(sessionId);
-                console.log(`👋 Socket ${socket.id} left session: ${sessionId}`);
+                socket.leave(normalizedSessionId);
+                console.log(`👋 Socket ${socket.id} left session: ${normalizedSessionId}`);
 
                 // Notify others that user left
-                socket.to(sessionId).emit('user_left', {
+                socket.to(normalizedSessionId).emit('user_left', {
                     socketId: socket.id,
-                    message: `User left session ${sessionId}`
+                    message: `User left session ${normalizedSessionId}`
                 });
             });
 
@@ -141,22 +151,26 @@ function emitCartUpdate(sessionId, cartData) {
         return;
     }
 
-    if (!sessionId) {
+    const normalizedSessionId = normalizeSessionId(sessionId);
+
+    if (!normalizedSessionId) {
         console.error('❌ Cannot emit cart update: sessionId is required');
         return;
     }
 
     const eventPayload = {
-        session_id: sessionId,
+        session_id: normalizedSessionId,
         cart: cartData,
         timestamp: new Date().toISOString()
     };
 
-    console.log(`📢 Broadcasting cart_updated to session room: ${sessionId}`);
+    const clientsInRoom = getClientsInRoom(normalizedSessionId);
+    console.log(`📢 Broadcasting cart_updated to session room: ${normalizedSessionId}`);
+    console.log(`   Clients in room: ${clientsInRoom.length}`);
     console.log(`   Items: ${cartData.items?.length || 0}, Total: ₹${cartData.summary?.total || 0}`);
     
     // Emit to all clients in the room (including sender)
-    io.to(sessionId).emit('cart_updated', eventPayload);
+    io.to(normalizedSessionId).emit('cart_updated', eventPayload);
 }
 
 /**
@@ -172,20 +186,24 @@ function emitCartCleared(sessionId) {
         return;
     }
 
-    if (!sessionId) {
+    const normalizedSessionId = normalizeSessionId(sessionId);
+
+    if (!normalizedSessionId) {
         console.error('❌ Cannot emit cart cleared: sessionId is required');
         return;
     }
 
     const eventPayload = {
-        session_id: sessionId,
+        session_id: normalizedSessionId,
         timestamp: new Date().toISOString()
     };
 
-    console.log(`🗑️ Broadcasting cart_cleared to session room: ${sessionId}`);
+    const clientsInRoom = getClientsInRoom(normalizedSessionId);
+    console.log(`🗑️ Broadcasting cart_cleared to session room: ${normalizedSessionId}`);
+    console.log(`   Clients in room: ${clientsInRoom.length}`);
     
     // Emit to all clients in the room
-    io.to(sessionId).emit('cart_cleared', eventPayload);
+    io.to(normalizedSessionId).emit('cart_cleared', eventPayload);
 }
 
 /**
