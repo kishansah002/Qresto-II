@@ -2,6 +2,7 @@
 .new-menu-theme {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   padding: 10px;
+  padding-bottom: 80px;
   background-color: #fff0f0;
   color: #333;
   min-height: 100vh;
@@ -249,21 +250,7 @@
   animation: fadeIn 0.8s ease forwards;
 }
 .menu-footer-new {
-  text-align: center;
-  margin-top: 40px;
-  font-weight: bold;
-  font-size: 1rem;
-  color: #444;
-  position: fixed !important;
-  bottom: 0 !important;
-  left: -5% !important;
-  right: 0 !important;
-  width: 100% !important;
-  background-color: #f0f0f0 !important;
-  padding: 10px 20px;
-  border-top: 1px solid #ccc;
-  box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.1);
-  z-index: 1001;
+  display: none;
 }
 /* Responsive */
 @media (min-width: 480px) {

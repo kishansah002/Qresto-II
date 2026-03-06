@@ -144,6 +144,11 @@ const getActivityStatus = (sessionId) => {
   return axios.get(`${API_BASE_URL}/api/session/${sessionId}/activity`);
 };
 
+// Get orders for a session
+const getOrders = (sessionId) => {
+  return axios.get(`${API_BASE_URL}/api/orders/${sessionId}`);
+};
+
 export default {
   getCategoriesPublic,
   getMenuItemsPublic,
@@ -165,4 +170,5 @@ export default {
   completeOrder,
   sendHeartbeat,
   getActivityStatus,
+  getOrders,
 };

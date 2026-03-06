@@ -1,0 +1,222 @@
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import menuservice from '../services/menuservice';
+import BottomNavBar from '../components/BottomNavBar';
+import '../css/Orders.css';
+
+const Orders = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  
+  // Try to get session data from location state first, then from localStorage
+  let sessionId = location.state?.sessionId;
+  let userRole = location.state?.userRole;
+  let controllerToken = location.state?.controllerToken;
+  let email = location.state?.email || sessionStorage.getItem('restaurantEmail');
+  
+  // If no session data in location.state, try to restore from localStorage
+  if (!sessionId && email) {
+    // Try to find a session for this restaurant
+    const keys = Object.keys(localStorage);
+    for (const key of keys) {
+      if (key.startsWith('session_') && key.includes(email.replace('@', '_'))) {
+        try {
+          const sessionData = JSON.parse(localStorage.getItem(key));
+          if (sessionData && sessionData.session_id) {
+            sessionId = sessionData.session_id;
+            userRole = sessionData.role;
+            controllerToken = sessionData.controller_token;
+            break;
+          }
+        } catch (e) {
+          // Invalid session data, skip
+        }
+      }
+    }
+  }
+  
+  // Also check for controller token in localStorage if not found
+  if (sessionId && !controllerToken) {
+    controllerToken = localStorage.getItem(`controller_token_${sessionId}`);
+  }
+
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!sessionId) {
+      navigate('/');
+      return;
+    }
+
+    fetchOrders();
+  }, [sessionId]);
+
+  const fetchOrders = async () => {
+    try {
+      setLoading(true);
+      const response = await menuservice.getOrders(sessionId);
+      
+      if (response?.data?.orders) {
+        setOrders(response.data.orders);
+      }
+
+      setError(null);
+    } catch (err) {
+      console.error('Error fetching orders:', err);
+      setError('Failed to load orders.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'placed':
+        return '#ffc107'; // Amber
+      case 'accepted':
+        return '#2196f3'; // Blue
+      case 'preparing':
+        return '#ff9800'; // Orange
+      case 'ready':
+        return '#4caf50'; // Green
+      default:
+        return '#999';
+    }
+  };
+
+  const getStatusLabel = (status) => {
+    return status.charAt(0).toUpperCase() + status.slice(1);
+  };
+
+  if (!sessionId) {
+    return (
+      <div className="orders-page">
+        <header className="orders-header">
+          <button className="back-btn" onClick={() => {
+            if (email) {
+              navigate(`/menu/${email}`);
+            } else {
+              navigate('/');
+            }
+          }}>
+            ← Back
+          </button>
+          <h1>Orders</h1>
+          <div className="header-spacer"></div>
+        </header>
+        <div className="orders-error">
+          Session not found. Please scan the QR code again or return to the menu.
+        </div>
+        <BottomNavBar sessionId={null} userRole={null} controllerToken={null} email={email} />
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="orders-page">
+        <header className="orders-header">
+          <button className="back-btn" onClick={() => navigate(-1)}>
+            ← Back
+          </button>
+          <h1>Orders</h1>
+          <div className="header-spacer"></div>
+        </header>
+        <div className="orders-loading">Loading orders...</div>
+        <BottomNavBar sessionId={sessionId} userRole={userRole} controllerToken={controllerToken} email={email} />
+      </div>
+    );
+  }
+
+  if (orders.length === 0) {
+    return (
+      <div className="orders-page">
+        <header className="orders-header">
+          <button className="back-btn" onClick={() => navigate(-1)}>
+            ← Back
+          </button>
+          <h1>Orders</h1>
+          <div className="header-spacer"></div>
+        </header>
+
+        <div className="no-orders">
+          <div className="no-orders-icon">📋</div>
+          <p>No orders yet</p>
+          <button className="back-to-menu-btn" onClick={() => {
+            if (email) {
+              navigate(`/menu/${email}`, { state: { sessionId, userRole, controllerToken, email } });
+            } else {
+              navigate(-1);
+            }
+          }}>
+            Back to Menu
+          </button>
+        </div>
+
+        <BottomNavBar sessionId={sessionId} userRole={userRole} controllerToken={controllerToken} email={email} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="orders-page">
+      <header className="orders-header">
+        <button className="back-btn" onClick={() => navigate(-1)}>
+          ← Back
+        </button>
+        <h1>Orders</h1>
+        <div className="header-spacer"></div>
+      </header>
+
+      {error && <div className="orders-error">{error}</div>}
+
+      <div className="orders-container">
+        {orders.map((order, index) => (
+          <div key={order.id} className="order-batch">
+            <div className="order-header">
+              <div className="order-id">Order #{order.id}</div>
+              <div 
+                className="order-status" 
+                style={{ backgroundColor: getStatusColor(order.status) }}
+              >
+                {getStatusLabel(order.status)}
+              </div>
+            </div>
+
+            <div className="order-items">
+              {order.items && order.items.length > 0 ? (
+                order.items.map((item, itemIndex) => (
+                  <div key={itemIndex} className="order-item">
+                    <span className="item-name">{item.item_name}</span>
+                    <span className="item-quantity">
+                      {item.half_quantity > 0 && <span>{item.half_quantity}H</span>}
+                      {item.full_quantity > 0 && <span>{item.full_quantity}F</span>}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div className="order-item">
+                  <span className="item-name">No items</span>
+                </div>
+              )}
+            </div>
+
+            <div className="order-total">
+              Total: ₹{Math.floor(order.total_amount || 0)}
+            </div>
+
+            <div className="order-time">
+              {new Date(order.created_at).toLocaleDateString()} {new Date(order.created_at).toLocaleTimeString()}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <BottomNavBar sessionId={sessionId} userRole={userRole} controllerToken={controllerToken} email={email} />
+    </div>
+  );
+};
+
+export default Orders;

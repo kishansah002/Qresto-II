@@ -5,6 +5,7 @@
   min-height: 100vh;
   background-color: #fff0f0;
   padding: 0;
+  padding-bottom: 70px;
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 
@@ -293,12 +294,13 @@
 /* Cart Actions */
 .cart-actions {
   position: fixed;
-  bottom: 0;
+  bottom: 70px;
   left: 0;
   right: 0;
   padding: 12px;
   background-color: #fff;
   border-top: 1px solid #e0e0e0;
+  z-index: 50;
 }
 
 .checkout-btn {
@@ -350,4 +352,67 @@
   .cart-items-container {
     padding-bottom: 200px;
   }
+}
+/* Order Success State */
+.order-success-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.success-icon {
+  font-size: 80px;
+  margin-bottom: 24px;
+  animation: scaleIn 0.5s ease-out;
+}
+
+@keyframes scaleIn {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.order-success-container h2 {
+  font-size: 28px;
+  font-weight: 700;
+  color: #333;
+  margin: 0 0 8px 0;
+}
+
+.order-success-container p {
+  font-size: 16px;
+  color: #666;
+  margin: 0 0 32px 0;
+}
+
+.check-order-btn {
+  padding: 14px 32px;
+  background-color: #4caf50;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 12px;
+  transition: background-color 0.3s ease;
+  width: 100%;
+  max-width: 300px;
+}
+
+.check-order-btn:hover {
+  background-color: #45a049;
+}
+
+.check-order-btn:active {
+  background-color: #3d8b40;
 }

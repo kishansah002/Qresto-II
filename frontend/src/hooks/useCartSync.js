@@ -23,7 +23,7 @@ export const useCartSync = (sessionId, onCartUpdate, onCartCleared) => {
     useEffect(() => {
         // Skip if no sessionId
         if (!sessionId) {
-            console.warn('⚠️ useCartSync: No sessionId provided, skipping setup');
+            // No warning needed - this is expected during initial render
             return;
         }
 

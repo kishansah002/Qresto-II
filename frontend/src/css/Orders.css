@@ -1,0 +1,269 @@
+.orders-page {
+  min-height: 100vh;
+  background-color: #f5f5f5;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 70px;
+}
+
+.orders-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  background-color: #fff;
+  border-bottom: 1px solid #e0e0e0;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  gap: 16px;
+}
+
+.orders-header h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  color: #333;
+  flex: 1;
+  text-align: center;
+}
+
+.back-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  padding: 8px;
+  color: #666;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 4px;
+  transition: background-color 0.3s ease;
+}
+
+.back-btn:hover {
+  background-color: #f0f0f0;
+}
+
+.header-spacer {
+  min-width: 44px;
+}
+
+.orders-loading,
+.orders-error {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  font-size: 16px;
+  text-align: center;
+}
+
+.orders-loading {
+  color: #666;
+}
+
+.orders-error {
+  color: #d32f2f;
+  background-color: #ffebee;
+}
+
+.no-orders {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.no-orders-icon {
+  font-size: 64px;
+  margin-bottom: 16px;
+}
+
+.no-orders p {
+  font-size: 18px;
+  color: #666;
+  margin: 0 0 24px 0;
+}
+
+.back-to-menu-btn {
+  padding: 12px 24px;
+  background-color: #ff6b6b;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.back-to-menu-btn:hover {
+  background-color: #ff5252;
+}
+
+.orders-container {
+  flex: 1;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.order-batch {
+  background-color: #fff;
+  border-radius: 8px;
+  padding: 16px;
+  border-left: 4px solid #ff6b6b;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  transition: box-shadow 0.3s ease;
+}
+
+.order-batch:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.order-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.order-id {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+}
+
+.order-status {
+  padding: 4px 12px;
+  border-radius: 16px;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.order-items {
+  margin: 12px 0;
+  border-top: 1px solid #f0f0f0;
+  border-bottom: 1px solid #f0f0f0;
+  padding: 12px 0;
+}
+
+.order-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  font-size: 14px;
+  color: #555;
+}
+
+.item-name {
+  flex: 1;
+}
+
+.item-quantity {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 600;
+  color: #ff6b6b;
+  margin-left: 16px;
+}
+
+.item-quantity span {
+  background-color: #f5f5f5;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.order-total {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+  margin: 12px 0 8px 0;
+}
+
+.order-time {
+  font-size: 12px;
+  color: #999;
+}
+
+@media (max-width: 768px) {
+  .orders-header {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .orders-header h1 {
+    font-size: 20px;
+  }
+
+  .orders-container {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .order-batch {
+    padding: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .orders-header {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .orders-header h1 {
+    font-size: 18px;
+  }
+
+  .back-btn {
+    min-width: 40px;
+    min-height: 40px;
+    font-size: 14px;
+  }
+
+  .orders-container {
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .order-batch {
+    padding: 10px;
+    border-left-width: 3px;
+  }
+
+  .order-id {
+    font-size: 14px;
+  }
+
+  .order-status {
+    font-size: 11px;
+    padding: 3px 10px;
+  }
+
+  .order-item {
+    font-size: 13px;
+  }
+
+  .order-total {
+    font-size: 13px;
+  }
+
+  .order-time {
+    font-size: 11px;
+  }
+}

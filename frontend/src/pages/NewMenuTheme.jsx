@@ -3,6 +3,7 @@ import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import menuservice from '../services/menuservice';
 import useSessionVisibilityCheck from '../hooks/useSessionVisibilityCheck';
 import useCartSync from '../hooks/useCartSync';
+import BottomNavBar from '../components/BottomNavBar';
 import '../css/NewMenuTheme.css';
 
 const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
@@ -37,6 +38,76 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
   const [cartTotal, setCartTotal] = useState(0);
   const [loadingCart, setLoadingCart] = useState(false);
   const navigate = useNavigate();
+  
+  // Restore session immediately on mount
+  useEffect(() => {
+    console.log('🔍 Session restoration check - email:', email, 'tableCode:', tableCode);
+    
+    if (!email) {
+      console.log('❌ No email, skipping session restoration');
+      return;
+    }
+    
+    // Try to get tableCode from sessionStorage if not in URL
+    let actualTableCode = tableCode;
+    if (!actualTableCode) {
+      actualTableCode = sessionStorage.getItem('tableCode');
+      console.log('📦 Retrieved tableCode from sessionStorage:', actualTableCode);
+    }
+    
+    // If still no tableCode, try to find it from localStorage session keys
+    if (!actualTableCode) {
+      const isNumericId = /^\d+$/.test(email);
+      if (isNumericId) {
+        const restaurantId = parseInt(email, 10);
+        const prefix = `session_${restaurantId}_`;
+        
+        // Scan localStorage for any session key matching this restaurant
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && key.startsWith(prefix)) {
+            // Extract tableCode from key like "session_1_T1-1"
+            actualTableCode = key.substring(prefix.length);
+            console.log('🔑 Found tableCode from localStorage key:', actualTableCode);
+            // Store it in sessionStorage for future use
+            sessionStorage.setItem('tableCode', actualTableCode);
+            break;
+          }
+        }
+      }
+    }
+    
+    if (!actualTableCode) {
+      console.log('❌ No tableCode available, skipping session restoration');
+      return;
+    }
+    
+    const isNumericId = /^\d+$/.test(email);
+    if (!isNumericId) {
+      console.log('ℹ️ Email is not numeric, skipping session restoration');
+      return;
+    }
+    
+    const restaurantId = parseInt(email, 10);
+    const sessionKey = `session_${restaurantId}_${actualTableCode}`;
+    console.log('🔑 Looking for session key:', sessionKey);
+    const storedSessionData = localStorage.getItem(sessionKey);
+    
+    if (storedSessionData) {
+      try {
+        const parsed = JSON.parse(storedSessionData);
+        console.log('✅ Restoring session:', parsed.session_id);
+        setSessionId(parsed.session_id);
+        setControllerToken(parsed.controller_token || null);
+        setAccessCode(parsed.access_code || null);
+        setUserRole(parsed.role);
+      } catch (err) {
+        console.error('❌ Failed to parse session data:', err);
+      }
+    } else {
+      console.log('❌ No stored session data found for key:', sessionKey);
+    }
+  }, [email, tableCode]); // Run when email or tableCode becomes available
 
   // Activate visibility check - only runs on this menu page
   useSessionVisibilityCheck();
@@ -168,6 +239,12 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
       if (!tableCode || !email) {
         setTableValidated(true);
         return;
+      }
+
+      // Store email and tableCode in sessionStorage for other pages to access
+      sessionStorage.setItem('restaurantEmail', email);
+      if (tableCode) {
+        sessionStorage.setItem('tableCode', tableCode);
       }
 
       const isNumericId = /^\d+$/.test(email);
@@ -407,6 +484,8 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
   const handleAddToCart = async (menuItem, priceType = 'full') => {
     if (!sessionId) {
       setToast({ show: true, message: 'Session not ready. Please refresh the page.' });
+      console.log(sessionId);
+      
       return;
     }
 
@@ -849,9 +928,7 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
         </div>
       )}
 
-      <footer className="menu-footer-new">
-        <div>QRESTO</div>
-      </footer>
+      <BottomNavBar sessionId={sessionId} userRole={userRole} controllerToken={controllerToken} email={email} />
     </div>
   );
 };

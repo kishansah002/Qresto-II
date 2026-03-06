@@ -2,14 +2,44 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import menuservice from '../services/menuservice';
 import useCartSync from '../hooks/useCartSync';
+import BottomNavBar from '../components/BottomNavBar';
 import '../css/Cart.css';
 
 const Cart = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const sessionId = location.state?.sessionId;
-  const userRole = location.state?.userRole;
-  const controllerToken = location.state?.controllerToken || (sessionId ? localStorage.getItem(`controller_token_${sessionId}`) : null);
+  
+  // Try to get session data from location state first, then from localStorage
+  let sessionId = location.state?.sessionId;
+  let userRole = location.state?.userRole;
+  let controllerToken = location.state?.controllerToken;
+  let email = location.state?.email || sessionStorage.getItem('restaurantEmail');
+  
+  // If no session data in location.state, try to restore from localStorage
+  if (!sessionId && email) {
+    // Try to find a session for this restaurant
+    const keys = Object.keys(localStorage);
+    for (const key of keys) {
+      if (key.startsWith('session_') && key.includes(email.replace('@', '_'))) {
+        try {
+          const sessionData = JSON.parse(localStorage.getItem(key));
+          if (sessionData && sessionData.session_id) {
+            sessionId = sessionData.session_id;
+            userRole = sessionData.role;
+            controllerToken = sessionData.controller_token;
+            break;
+          }
+        } catch (e) {
+          // Invalid session data, skip
+        }
+      }
+    }
+  }
+  
+  // Also check for controller token in localStorage if not found
+  if (sessionId && !controllerToken) {
+    controllerToken = localStorage.getItem(`controller_token_${sessionId}`);
+  }
 
   const [cartItems, setCartItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -18,6 +48,7 @@ const Cart = () => {
   const [itemCount, setItemCount] = useState(0);
   const [updatingItem, setUpdatingItem] = useState({});
   const [placingOrder, setPlacingOrder] = useState(false);
+  const [orderPlaced, setOrderPlaced] = useState(false);
 
   // Real-time cart synchronization
   useCartSync(
@@ -165,8 +196,11 @@ const Cart = () => {
 
       await menuservice.placeOrder(sessionId, controllerToken);
 
-      // Reconcile immediately for current device; sockets will sync others.
-      await fetchCart();
+      // Show success state
+      setOrderPlaced(true);
+      setCartItems([]);
+      setTotal(0);
+      setItemCount(0);
     } catch (err) {
       console.error('Error placing order:', err);
       const apiMessage = err?.response?.data?.message;
@@ -179,7 +213,67 @@ const Cart = () => {
   if (!sessionId) {
     return (
       <div className="cart-page">
-        <div className="cart-error">Session not found. Please scan the QR code again.</div>
+        <header className="cart-header">
+          <button className="back-btn" onClick={() => {
+            if (email) {
+              navigate(`/menu/${email}`);
+            } else {
+              navigate('/');
+            }
+          }}>
+            ← Back
+          </button>
+          <h1>Your Cart</h1>
+          <div className="header-spacer"></div>
+        </header>
+        <div className="cart-error">
+          Session not found. Please scan the QR code again or return to the menu.
+        </div>
+        <BottomNavBar sessionId={null} userRole={null} controllerToken={null} email={email} />
+      </div>
+    );
+  }
+
+  // Show order placed success state
+  if (orderPlaced) {
+    return (
+      <div className="cart-page">
+        <header className="cart-header">
+          <button className="back-btn" onClick={() => navigate(-1)}>
+            ← Back
+          </button>
+          <h1>Your Cart</h1>
+          <div className="header-spacer"></div>
+        </header>
+
+        <div className="order-success-container">
+          <div className="success-icon">✅</div>
+          <h2>Order Placed Successfully</h2>
+          <p>Your order has been sent to the kitchen</p>
+          
+          <button 
+            className="check-order-btn"
+            onClick={() => navigate('/orders', { state: { sessionId, userRole, controllerToken, email } })}
+          >
+            Check your order here
+          </button>
+
+          <button 
+            className="continue-shopping-btn"
+            onClick={() => {
+              setOrderPlaced(false);
+              if (email) {
+                navigate(`/menu/${email}`, { state: { sessionId, userRole, controllerToken, email } });
+              } else {
+                navigate(-1);
+              }
+            }}
+          >
+            Continue Shopping
+          </button>
+        </div>
+
+        <BottomNavBar sessionId={sessionId} userRole={userRole} controllerToken={controllerToken} email={email} />
       </div>
     );
   }
@@ -210,6 +304,8 @@ const Cart = () => {
             Continue Shopping
           </button>
         </div>
+
+        <BottomNavBar sessionId={sessionId} userRole={userRole} controllerToken={controllerToken} email={email} />
       </div>
     );
   }
@@ -300,6 +396,8 @@ const Cart = () => {
           </button>
         </div>
       )}
+
+      <BottomNavBar sessionId={sessionId} userRole={userRole} controllerToken={controllerToken} email={email} />
     </div>
   );
 };
