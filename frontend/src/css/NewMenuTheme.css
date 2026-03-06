@@ -895,9 +895,9 @@
 /* Fixed Bottom Cart Bar */
 .fixed-cart-bar {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  bottom: 70px;
+  left: 12px;
+  right: 12px;
   background-color: #28a745;
   color: white;
   padding: 14px 16px;
@@ -906,8 +906,10 @@
   align-items: center;
   z-index: 900;
   cursor: pointer;
-  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   animation: slideUp 0.3s ease-out;
+  border-radius: 8px;
+  margin-bottom: 12px;
 }
 
 @keyframes slideUp {
