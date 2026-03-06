@@ -44,7 +44,10 @@ const Orders = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [statusToast, setStatusToast] = useState({ show: false, message: '' });
   const isMountedRef = useRef(true);
+  const knownOrderStatusesRef = useRef({});
+  const toastTimeoutRef = useRef(null);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -85,6 +88,9 @@ const Orders = () => {
       cleanupOrderPlaced();
       cleanupOrderStatusUpdated();
       socketService.leaveSession(sessionId);
+      if (toastTimeoutRef.current) {
+        clearTimeout(toastTimeoutRef.current);
+      }
     };
   }, [sessionId]);
 
@@ -98,8 +104,37 @@ const Orders = () => {
       
       if (!isMountedRef.current) return;
 
-      if (response?.data?.orders) {
-        setOrders(response.data.orders);
+      const fetchedOrders = response?.data?.orders || [];
+
+      const nextStatuses = {};
+      fetchedOrders.forEach((order) => {
+        if (order?.id != null && order?.status) {
+          nextStatuses[String(order.id)] = order.status;
+        }
+      });
+
+      const previousStatuses = knownOrderStatusesRef.current;
+      let latestChange = null;
+
+      Object.entries(nextStatuses).forEach(([orderId, status]) => {
+        const previousStatus = previousStatuses[orderId];
+        if (previousStatus && previousStatus !== status) {
+          latestChange = { orderId, status };
+        }
+      });
+
+      knownOrderStatusesRef.current = nextStatuses;
+      setOrders(fetchedOrders);
+
+      if (latestChange) {
+        if (toastTimeoutRef.current) {
+          clearTimeout(toastTimeoutRef.current);
+        }
+        const normalizedStatus = latestChange.status.charAt(0).toUpperCase() + latestChange.status.slice(1);
+        setStatusToast({ show: true, message: `Order #${latestChange.orderId} is now ${normalizedStatus}` });
+        toastTimeoutRef.current = setTimeout(() => {
+          setStatusToast({ show: false, message: '' });
+        }, 2500);
       }
 
       setError(null);
@@ -136,6 +171,7 @@ const Orders = () => {
   if (!sessionId) {
     return (
       <div className="orders-page">
+        {statusToast.show && <div className="orders-status-toast">{statusToast.message}</div>}
         <header className="orders-header">
           <button className="back-btn" onClick={() => {
             if (email) {
@@ -160,6 +196,7 @@ const Orders = () => {
   if (loading) {
     return (
       <div className="orders-page">
+        {statusToast.show && <div className="orders-status-toast">{statusToast.message}</div>}
         <header className="orders-header">
           <button className="back-btn" onClick={() => navigate(-1)}>
             ← Back
@@ -176,6 +213,7 @@ const Orders = () => {
   if (orders.length === 0) {
     return (
       <div className="orders-page">
+        {statusToast.show && <div className="orders-status-toast">{statusToast.message}</div>}
         <header className="orders-header">
           <button className="back-btn" onClick={() => navigate(-1)}>
             ← Back
@@ -205,6 +243,7 @@ const Orders = () => {
 
   return (
     <div className="orders-page">
+      {statusToast.show && <div className="orders-status-toast">{statusToast.message}</div>}
       <header className="orders-header">
         <button className="back-btn" onClick={() => navigate(-1)}>
           ← Back

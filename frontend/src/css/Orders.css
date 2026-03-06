@@ -72,6 +72,37 @@
   background-color: #ffebee;
 }
 
+.orders-status-toast {
+  position: fixed;
+  right: 12px;
+  bottom: 84px;
+  background: rgba(28, 28, 30, 0.92);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.35;
+  z-index: 2500;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 24px));
+  word-break: break-word;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  animation: ordersToastIn 0.22s ease-out;
+  pointer-events: none;
+}
+
+@keyframes ordersToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .no-orders {
   flex: 1;
   display: flex;

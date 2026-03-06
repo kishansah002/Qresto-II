@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import menuservice from '../services/menuservice';
 import useCartSync from '../hooks/useCartSync';
@@ -49,6 +49,10 @@ const Cart = () => {
   const [updatingItem, setUpdatingItem] = useState({});
   const [placingOrder, setPlacingOrder] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(false);
+  const [statusToast, setStatusToast] = useState({ show: false, message: '' });
+  const knownOrderStatusesRef = useRef({});
+  const orderStatusInitializedRef = useRef(false);
+  const toastTimeoutRef = useRef(null);
 
   // Real-time cart synchronization
   useCartSync(
@@ -77,6 +81,81 @@ const Cart = () => {
 
     fetchCart();
   }, [sessionId]);
+
+  useEffect(() => {
+    if (!sessionId) return;
+
+    let isMounted = true;
+
+    const normalizeStatus = (status) => {
+      if (!status || typeof status !== 'string') return 'Updated';
+      return status.charAt(0).toUpperCase() + status.slice(1);
+    };
+
+    const showStatusToast = (message) => {
+      if (toastTimeoutRef.current) {
+        clearTimeout(toastTimeoutRef.current);
+      }
+      setStatusToast({ show: true, message });
+      toastTimeoutRef.current = setTimeout(() => {
+        setStatusToast({ show: false, message: '' });
+      }, 2500);
+    };
+
+    const checkOrderStatusChanges = async (isInitial = false) => {
+      try {
+        const response = await menuservice.getOrders(sessionId);
+        if (!isMounted) return;
+
+        const fetchedOrders = response?.data?.orders || [];
+        const nextStatuses = {};
+
+        fetchedOrders.forEach((order) => {
+          if (order?.id != null && order?.status) {
+            nextStatuses[String(order.id)] = order.status;
+          }
+        });
+
+        if (!orderStatusInitializedRef.current || isInitial) {
+          knownOrderStatusesRef.current = nextStatuses;
+          orderStatusInitializedRef.current = true;
+          return;
+        }
+
+        let latestChange = null;
+        Object.entries(nextStatuses).forEach(([orderId, status]) => {
+          const previousStatus = knownOrderStatusesRef.current[orderId];
+          if (previousStatus && previousStatus !== status) {
+            latestChange = { orderId, status };
+          }
+        });
+
+        knownOrderStatusesRef.current = nextStatuses;
+
+        if (latestChange) {
+          showStatusToast(`Order #${latestChange.orderId} is now ${normalizeStatus(latestChange.status)}`);
+        }
+      } catch (err) {
+        // Silent retry via interval
+      }
+    };
+
+    checkOrderStatusChanges(true);
+    const intervalId = setInterval(() => checkOrderStatusChanges(false), 5000);
+
+    return () => {
+      isMounted = false;
+      clearInterval(intervalId);
+    };
+  }, [sessionId]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimeoutRef.current) {
+        clearTimeout(toastTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const updateCartDisplay = (cartData) => {
     if (cartData.items) {
@@ -213,6 +292,9 @@ const Cart = () => {
   if (!sessionId) {
     return (
       <div className="cart-page">
+        {statusToast.show && (
+          <div className="cart-status-toast">{statusToast.message}</div>
+        )}
         <header className="cart-header">
           <button className="back-btn" onClick={() => {
             if (email) {
@@ -238,6 +320,9 @@ const Cart = () => {
   if (orderPlaced) {
     return (
       <div className="cart-page">
+        {statusToast.show && (
+          <div className="cart-status-toast">{statusToast.message}</div>
+        )}
         <header className="cart-header">
           <button className="back-btn" onClick={() => navigate(-1)}>
             ← Back
@@ -281,6 +366,9 @@ const Cart = () => {
   if (loading) {
     return (
       <div className="cart-page">
+        {statusToast.show && (
+          <div className="cart-status-toast">{statusToast.message}</div>
+        )}
         <div className="cart-loading">Loading cart...</div>
       </div>
     );
@@ -289,6 +377,9 @@ const Cart = () => {
   if (cartItems.length === 0) {
     return (
       <div className="cart-page">
+        {statusToast.show && (
+          <div className="cart-status-toast">{statusToast.message}</div>
+        )}
         <header className="cart-header">
           <button className="back-btn" onClick={() => navigate(-1)}>
             ← Back
@@ -312,6 +403,9 @@ const Cart = () => {
 
   return (
     <div className="cart-page">
+      {statusToast.show && (
+        <div className="cart-status-toast">{statusToast.message}</div>
+      )}
       <header className="cart-header">
         <button className="back-btn" onClick={() => navigate(-1)}>
           ← Back
