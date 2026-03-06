@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import menuservice from '../services/menuservice';
 import BottomNavBar from '../components/BottomNavBar';
+import socketService from '../services/socketService';
 import '../css/Orders.css';
 
 const Orders = () => {
@@ -43,31 +44,73 @@ const Orders = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const isMountedRef = useRef(true);
 
   useEffect(() => {
+    isMountedRef.current = true;
+
     if (!sessionId) {
       navigate('/');
       return;
     }
 
-    fetchOrders();
+    const setupOrderSync = async () => {
+      await fetchOrders(false);
+
+      try {
+        await socketService.connect();
+        socketService.joinSession(sessionId);
+      } catch (err) {
+        console.error('Socket setup failed on Orders page:', err);
+      }
+    };
+
+    setupOrderSync();
+
+    const pollingInterval = setInterval(() => {
+      fetchOrders(true);
+    }, 5000);
+
+    const cleanupOrderPlaced = socketService.onOrderPlaced(() => {
+      fetchOrders(true);
+    });
+
+    const cleanupOrderStatusUpdated = socketService.onOrderStatusUpdated(() => {
+      fetchOrders(true);
+    });
+
+    return () => {
+      isMountedRef.current = false;
+      clearInterval(pollingInterval);
+      cleanupOrderPlaced();
+      cleanupOrderStatusUpdated();
+      socketService.leaveSession(sessionId);
+    };
   }, [sessionId]);
 
-  const fetchOrders = async () => {
+  const fetchOrders = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) {
+        setLoading(true);
+      }
+
       const response = await menuservice.getOrders(sessionId);
       
+      if (!isMountedRef.current) return;
+
       if (response?.data?.orders) {
         setOrders(response.data.orders);
       }
 
       setError(null);
     } catch (err) {
+      if (!isMountedRef.current) return;
       console.error('Error fetching orders:', err);
       setError('Failed to load orders.');
     } finally {
-      setLoading(false);
+      if (!silent && isMountedRef.current) {
+        setLoading(false);
+      }
     }
   };
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import menuservice from '../services/menuservice';
 import useSessionVisibilityCheck from '../hooks/useSessionVisibilityCheck';
@@ -37,6 +37,9 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
   const [cartItems, setCartItems] = useState({});
   const [cartTotal, setCartTotal] = useState(0);
   const [loadingCart, setLoadingCart] = useState(false);
+  const knownOrderStatusesRef = useRef({});
+  const orderStatusInitializedRef = useRef(false);
+  const toastTimeoutRef = useRef(null);
   const navigate = useNavigate();
   
   // Restore session immediately on mount
@@ -190,6 +193,17 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
 
     setCartCount(totalItems);
     setCartTotal(totalPrice);
+  };
+
+  const showStatusToast = (message) => {
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+    }
+
+    setToast({ show: true, message });
+    toastTimeoutRef.current = setTimeout(() => {
+      setToast({ show: false, message: '' });
+    }, 2500);
   };
 
   const optimisticAddToCart = (menuItem, priceType = 'full') => {
@@ -450,6 +464,73 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
       fetchCartData();
     }
   }, [sessionId, tableValidated]);
+
+  // Order status polling for in-menu notifications
+  useEffect(() => {
+    if (!sessionId || !tableValidated) return;
+
+    let isMounted = true;
+
+    const normalizeStatus = (status) => {
+      if (!status || typeof status !== 'string') return 'updated';
+      return status.charAt(0).toUpperCase() + status.slice(1);
+    };
+
+    const checkOrderStatusChanges = async (isInitial = false) => {
+      try {
+        const response = await menuservice.getOrders(sessionId);
+        if (!isMounted) return;
+
+        const fetchedOrders = response?.data?.orders || [];
+        const nextStatuses = {};
+
+        fetchedOrders.forEach((order) => {
+          if (order?.id != null && order?.status) {
+            nextStatuses[String(order.id)] = order.status;
+          }
+        });
+
+        if (!orderStatusInitializedRef.current || isInitial) {
+          knownOrderStatusesRef.current = nextStatuses;
+          orderStatusInitializedRef.current = true;
+          return;
+        }
+
+        let latestChange = null;
+
+        Object.entries(nextStatuses).forEach(([orderId, status]) => {
+          const previousStatus = knownOrderStatusesRef.current[orderId];
+          if (previousStatus && previousStatus !== status) {
+            latestChange = { orderId, status };
+          }
+        });
+
+        knownOrderStatusesRef.current = nextStatuses;
+
+        if (latestChange) {
+          showStatusToast(`Order #${latestChange.orderId} is now ${normalizeStatus(latestChange.status)}`);
+        }
+      } catch (err) {
+        // Keep silent in UI; polling should retry automatically
+      }
+    };
+
+    checkOrderStatusChanges(true);
+    const intervalId = setInterval(() => checkOrderStatusChanges(false), 5000);
+
+    return () => {
+      isMounted = false;
+      clearInterval(intervalId);
+    };
+  }, [sessionId, tableValidated]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimeoutRef.current) {
+        clearTimeout(toastTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const handleAccessCodeSubmit = async () => {
     if (!tableId || accessCodeInput.length !== 4) {

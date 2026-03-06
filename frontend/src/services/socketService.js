@@ -235,6 +235,64 @@ class SocketService {
     }
 
     /**
+     * Listen for order placed events
+     * @param {Function} callback - Callback for order_placed event
+     * @returns {Function} Cleanup function
+     */
+    onOrderPlaced(callback) {
+        if (!this.socket) {
+            console.warn('⚠️ Socket not initialized, skipping order placed listener');
+            return () => {};
+        }
+
+        const handler = (data) => {
+            console.log('🧾 Order placed event received:', data);
+            callback(data);
+        };
+
+        this.socket.on('order_placed', handler);
+
+        const listenerId = `order_placed_${Math.random()}`;
+        this.listeners.set(listenerId, { event: 'order_placed', handler });
+
+        return () => {
+            if (this.socket) {
+                this.socket.off('order_placed', handler);
+            }
+            this.listeners.delete(listenerId);
+        };
+    }
+
+    /**
+     * Listen for order status update events
+     * @param {Function} callback - Callback for order_status_updated event
+     * @returns {Function} Cleanup function
+     */
+    onOrderStatusUpdated(callback) {
+        if (!this.socket) {
+            console.warn('⚠️ Socket not initialized, skipping order status listener');
+            return () => {};
+        }
+
+        const handler = (data) => {
+            console.log('🔔 Order status updated event received:', data);
+            callback(data);
+        };
+
+        this.socket.on('order_status_updated', handler);
+
+        const listenerId = `order_status_updated_${Math.random()}`;
+        this.listeners.set(listenerId, { event: 'order_status_updated', handler });
+
+        return () => {
+            if (this.socket) {
+                this.socket.off('order_status_updated', handler);
+            }
+            this.listeners.delete(listenerId);
+        };
+    }
+
+    /**
      * Remove all listeners
      */
     removeAllListeners() {

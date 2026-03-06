@@ -517,29 +517,36 @@
 /* Toast Notification */
 .toast-notification {
   position: fixed;
-  top: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  background-color: #28a745;
+  right: 12px;
+  left: auto;
+  bottom: 84px;
+  transform: none;
+  background: rgba(28, 28, 30, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(6px);
   color: white;
-  padding: 14px 24px;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  padding: 10px 12px;
+  border-radius: 10px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
   z-index: 2000;
   font-weight: 500;
-  animation: slideDown 0.3s ease-out;
-  max-width: 90vw;
-  word-wrap: break-word;
+  font-size: 13px;
+  line-height: 1.35;
+  animation: toastIn 0.22s ease-out;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 24px));
+  word-break: break-word;
+  pointer-events: none;
 }
 
-@keyframes slideDown {
+@keyframes toastIn {
   from {
     opacity: 0;
-    transform: translateX(-50%) translateY(-20px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
-    transform: translateX(-50%) translateY(0);
+    transform: translateY(0);
   }
 }
 
@@ -733,29 +740,26 @@
 /* Toast Notification */
 .toast-notification {
   position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  background-color: #333;
+  right: 12px;
+  left: auto;
+  bottom: 84px;
+  transform: none;
+  background: rgba(28, 28, 30, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(6px);
   color: white;
-  padding: 14px 24px;
-  border-radius: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
   z-index: 2000;
-  animation: slideUp 0.3s ease;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  animation: toastIn 0.22s ease-out;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
   font-weight: 500;
-  max-width: 90%;
-}
-
-@keyframes slideUp {
-  0% {
-    transform: translateX(-50%) translateY(20px);
-    opacity: 0;
-  }
-  100% {
-    transform: translateX(-50%) translateY(0);
-    opacity: 1;
-  }
+  font-size: 13px;
+  line-height: 1.35;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 24px));
+  word-break: break-word;
+  pointer-events: none;
 }
 
 /* Mobile responsive for cart button */
