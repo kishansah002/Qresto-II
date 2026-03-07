@@ -17,7 +17,7 @@ import socketService from '../services/socketService';
 import TableBox from '../components/TableBox';
 import OrderPopup from '../components/OrderPopup';
 import BillSidebar from '../components/BillSidebar';
-import '../css/dashboard.css';
+import '../css/Dashboard.css';
 import Navbar from '../components/Navbar';
 
 const Dashboard = () => {
