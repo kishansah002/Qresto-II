@@ -16,6 +16,7 @@ import Profile from './pages/Profile';
 import NewMenuTheme from './pages/NewMenuTheme';
 import Cart from './pages/Cart';
 import Orders from './pages/Orders';
+import Dashboard from './pages/Dashboard';
 import GenerateQrWrapper from './pages/GenerateQrWrapper';
 import Feedback from './pages/Feedback';
 import CreateMenu from './pages/CreateMenu';
@@ -27,7 +28,7 @@ const App = () => {
   return (
     <>
       <Routes>
-        <Route path="/" element={<PrivateRoute><Home /></PrivateRoute>} />
+        <Route path="/" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
         <Route path="/signup" element={<AuthenticatedRoute><Signup /></AuthenticatedRoute>} />
         <Route path="/login" element={<AuthenticatedRoute><Login /></AuthenticatedRoute>} />
         <Route path="/forgot-password" element={<AuthenticatedRoute><ForgotPassword /></AuthenticatedRoute>} />

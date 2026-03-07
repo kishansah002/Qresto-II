@@ -1,0 +1,565 @@
+/**
+ * Dashboard Page
+ * Main dashboard for restaurant staff to manage table orders
+ * 
+ * Features:
+ * - Table grid with color-coded status
+ * - Real-time updates via Socket.io
+ * - Order management (accept/decline/cancel)
+ * - Bill printing/sending
+ * - Kitchen status simulation
+ */
+
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import DashboardService from '../services/dashboardService';
+import socketService from '../services/socketService';
+import TableBox from '../components/TableBox';
+import OrderPopup from '../components/OrderPopup';
+import BillSidebar from '../components/BillSidebar';
+import '../css/dashboard.css';
+import Navbar from '../components/Navbar';
+
+const Dashboard = () => {
+  const navigate = useNavigate();
+  const [tables, setTables] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [selectedTable, setSelectedTable] = useState(null);
+  const [orderPopupQueue, setOrderPopupQueue] = useState([]);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const socketRef = useRef(null);
+  const restaurantIdRef = useRef(null);
+  const refreshTimeoutRef = useRef(null);
+
+  // Debug: Log tables state changes
+  useEffect(() => {
+    console.log('🔄 TABLES STATE CHANGED:', tables.map(t => `T${t.tableNumber}:${t.color}(${t.orderStatus || 'none'})`).join(', '));
+  }, [tables]);
+
+  // Refresh dashboard data (used as fallback after actions)
+  const refreshDashboardData = async () => {
+    try {
+      console.log('🔄 Refreshing dashboard data (fallback)...');
+      const data = await DashboardService.getDashboardData();
+      
+      const unique = [];
+      const seen = new Set();
+      for (const table of data.tables || []) {
+        const key = table.tableId ?? table.tableNumber;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        unique.push(table);
+      }
+      setTables(unique);
+      console.log('✅ Dashboard refreshed');
+    } catch (err) {
+      console.error('Error refreshing dashboard:', err);
+    }
+  };
+
+  // After an action, set up a fallback timer to refresh if socket doesn't update
+  const scheduleRefreshFallback = () => {
+    if (refreshTimeoutRef.current) {
+      clearTimeout(refreshTimeoutRef.current);
+    }
+    console.log('⏱️ Scheduled refresh fallback for 2 seconds...');
+    refreshTimeoutRef.current = setTimeout(() => {
+      console.log('⚠️ No socket update received, refreshing dashboard...');
+      refreshDashboardData();
+    }, 2000);
+  };
+
+  // Cancel the fallback refresh if socket updates the table
+  const cancelRefreshFallback = () => {
+    if (refreshTimeoutRef.current) {
+      console.log('✅ Socket updated table, canceling fallback refresh');
+      clearTimeout(refreshTimeoutRef.current);
+      refreshTimeoutRef.current = null;
+    }
+  };
+
+  // Initialize dashboard + socket once
+  useEffect(() => {
+    let mounted = true;
+    let cleanup = () => {};
+
+    const initialize = async () => {
+      try {
+        setLoading(true);
+        const data = await DashboardService.getDashboardData();
+        if (!mounted) return;
+
+        restaurantIdRef.current = data.restaurantId;
+
+        const unique = [];
+        const seen = new Set();
+        for (const table of data.tables || []) {
+          const key = table.tableId ?? table.tableNumber;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          unique.push(table);
+        }
+        setTables(unique);
+        setError(null);
+
+        const fn = await setupSocketConnection(data.restaurantId);
+        cleanup = fn || (() => {});
+      } catch (err) {
+        console.error('Error initializing dashboard:', err);
+        setError('Failed to load dashboard');
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+
+    initialize();
+
+    return () => {
+      mounted = false;
+      cleanup();
+    };
+  }, []);
+
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true);
+      const data = await DashboardService.getDashboardData();
+      restaurantIdRef.current = data.restaurantId;
+      const unique = [];
+      const seen = new Set();
+      for (const table of data.tables || []) {
+        const key = table.tableId ?? table.tableNumber;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        unique.push(table);
+      }
+      setTables(unique);
+      setError(null);
+    } catch (err) {
+      console.error('Error fetching dashboard:', err);
+      setError('Failed to load dashboard');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const setupSocketConnection = async (restaurantIdParam) => {
+    try {
+      // Get restaurant ID from token or user data
+      const token = localStorage.getItem('accessToken');
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
+      const restaurantId = restaurantIdParam || restaurantIdRef.current;
+      if (!restaurantId) {
+        console.error('Missing restaurantId for dashboard socket join');
+        return () => {};
+      }
+
+      restaurantIdRef.current = restaurantId;
+
+      // Connect to Socket.io
+      socketRef.current = await socketService.connect();
+
+      const onConnect = () => {
+        if (!restaurantIdRef.current) return;
+        socketRef.current.emit('join_dashboard', { restaurantId: restaurantIdRef.current });
+        console.log('✅ Re-joined dashboard room:', restaurantIdRef.current);
+      };
+
+      const onNewOrder = (data) => {
+        console.log('🔔 New order received:', data);
+        console.log('   Current queue length before:', orderPopupQueue.length);
+        console.log('   Order ID:', data.order?.order_id || data.order?.id);
+        console.log('   Order status:', data.order?.status);
+        handleNewOrder(data.order);
+      };
+
+      const onOrderStatusUpdate = (data) => {
+        console.log('📊 Order status updated from socket:', data);
+        console.log('   Current tables before update:', tables.map(t => `T${t.tableNumber}(${t.color})`).join(', '));
+        updateTableFromOrder(data.order);
+        console.log('   Tables updated via socket');
+      };
+
+      const onSessionStatusUpdate = (data) => {
+        console.log('🔄 Session status updated:', data);
+        updateTableFromSession(data.session);
+      };
+
+      socketRef.current.removeAllListeners('connect');
+      socketRef.current.removeAllListeners('new_order');
+      socketRef.current.removeAllListeners('order_status_update');
+      socketRef.current.removeAllListeners('session_status_update');
+
+      // Join dashboard room
+      socketRef.current.emit('join_dashboard', { restaurantId });
+      console.log('✅ Connected to dashboard room:', restaurantId);
+
+      socketRef.current.on('connect', onConnect);
+      socketRef.current.on('new_order', onNewOrder);
+      socketRef.current.on('order_status_update', onOrderStatusUpdate);
+      socketRef.current.on('session_status_update', onSessionStatusUpdate);
+
+      return () => {
+        if (!socketRef.current) return;
+        if (restaurantIdRef.current) {
+          socketRef.current.emit('leave_dashboard', { restaurantId: restaurantIdRef.current });
+        }
+        socketRef.current.off('connect', onConnect);
+        socketRef.current.off('new_order', onNewOrder);
+        socketRef.current.off('order_status_update', onOrderStatusUpdate);
+        socketRef.current.off('session_status_update', onSessionStatusUpdate);
+      };
+    } catch (err) {
+      console.error('Error setting up socket:', err);
+      return () => {};
+    }
+  };
+
+  const handleNewOrder = (order) => {
+    console.log('📥 handleNewOrder called with:', order);
+    
+    const normalizedItems = Array.isArray(order.items)
+      ? order.items.map((item) => {
+          const halfQuantity = Number(item.halfQuantity ?? item.half_quantity ?? 0);
+          const fullQuantity = Number(item.fullQuantity ?? item.full_quantity ?? 0);
+          const quantity = Number(item.quantity ?? (halfQuantity + fullQuantity));
+          return {
+            itemId: item.itemId ?? item.item_id,
+            name: item.name ?? item.item_name ?? 'Item',
+            quantity,
+            price: Number(item.price ?? 0),
+            halfQuantity,
+            fullQuantity
+          };
+        })
+      : [];
+
+    const normalizedOrder = {
+      orderId: order.orderId || order.order_id || order.id,
+      tableNumber: order.tableNumber || order.table_number,
+      status: order.status,
+      orderCreatedAt: order.orderCreatedAt || order.created_at || new Date().toISOString(),
+      itemCount: order.itemCount ?? order.item_count ?? normalizedItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0),
+      orderTotal: order.orderTotal ?? order.order_total ?? order.total_amount ?? 0,
+      items: normalizedItems
+    };
+
+    console.log('✅ Normalized order:', normalizedOrder);
+
+    // Check if this order status is "placed" (new order decision needed)
+    if (normalizedOrder.status === 'placed') {
+      console.log('🚨 Adding popup to queue for placed order, orderId:', normalizedOrder.orderId);
+      // Add to queue instead of replacing
+      setOrderPopupQueue(prev => {
+        console.log('   Previous queue:', prev);
+        // Check if this order is already in queue
+        if (prev.some(p => p.orderId === normalizedOrder.orderId)) {
+          console.log('   Order already in queue, skipping');
+          return prev;
+        }
+        const newQueue = [...prev, normalizedOrder];
+        console.log('   New queue:', newQueue);
+        return newQueue;
+      });
+      playNotificationSound();
+    } else {
+      // If order is no longer 'placed' (accepted/declined/decided), remove from queue
+      console.log('ℹ️ Order not placed, removing from queue if exists');
+      setOrderPopupQueue(prev => 
+        prev.filter(p => p.orderId !== normalizedOrder.orderId)
+      );
+    }
+    
+    // Update the table in grid
+    updateTableFromOrder(normalizedOrder);
+  };
+
+  const updateTableFromOrder = (order) => {
+    console.log('📦 updateTableFromOrder called with:', order);
+    const tableNumber = Number(order.table_number || order.tableNumber);
+    const nextOrderStatus = order.status;
+    const nextOrderId = order.order_id || order.orderId || order.id;
+    const nextCreatedAt = order.created_at || order.orderCreatedAt;
+    const nextItemCount = order.itemCount ?? order.item_count;
+    const nextOrderTotal = order.orderTotal ?? order.order_total ?? order.total_amount;
+
+    console.log(`   Parsed: Table=${tableNumber}, Status=${nextOrderStatus}, OrderID=${nextOrderId}`);
+    console.log(`   ItemCount=${nextItemCount}, Total=${nextOrderTotal}`);
+
+    // Cancel refresh fallback since socket delivered the update
+    cancelRefreshFallback();
+
+    setTables(prevTables => {
+      console.log('   Current tables in state:', prevTables.map(t => `T${t.tableNumber}(S:${t.sessionStatus},C:${t.color})`).join(', '));
+      
+      // Create completely new array to force React to detect change
+      const updated = prevTables.map(table => {
+        if (Number(table.tableNumber) === tableNumber) {
+          const nextSessionStatus = (
+            table.sessionStatus === 'active' && nextOrderStatus && nextOrderStatus !== 'cancelled' && nextOrderStatus !== 'paid'
+          )
+            ? 'orderPlaced'
+            : table.sessionStatus;
+          
+          const newColor = getTableColor(nextSessionStatus, nextOrderStatus);
+          console.log(`   ✅ TABLE MATCH T${tableNumber}: Session ${table.sessionStatus}→${nextSessionStatus}, Status ${table.orderStatus}→${nextOrderStatus}, Color ${table.color}→${newColor}`);
+          
+          // Return completely new object
+          return {
+            tableId: table.tableId,
+            tableNumber: table.tableNumber,
+            tableCode: table.tableCode,
+            orderId: nextOrderId,
+            orderStatus: nextOrderStatus,
+            orderCreatedAt: nextCreatedAt,
+            itemCount: nextItemCount ?? table.itemCount,
+            orderTotal: nextOrderTotal ?? table.orderTotal,
+            sessionStatus: nextSessionStatus,
+            sessionId: table.sessionId,
+            color: newColor
+          };
+        }
+        // Return new object even for unchanged tables
+        return { ...table };
+      });
+      
+      console.log('   Updated tables in state:', updated.map(t => `T${t.tableNumber}(S:${t.sessionStatus},C:${t.color})`).join(', '));
+      return updated;
+    });
+  };
+
+  const updateTableFromSession = (session) => {
+    console.log('🔄 Updating table from session:', session);
+    const incomingTableNumber = Number(session.table_number || session.tableNumber);
+    const nextSessionStatusRaw = session.status;
+
+    setTables(prevTables =>
+      prevTables.map(table => {
+        if (Number(table.tableNumber) === incomingTableNumber) {
+          const nextSessionStatus = nextSessionStatusRaw;
+
+          // When session closes/expires/active, clear order data
+          const isAvailableSession = ['closed', 'active', 'expired'].includes(nextSessionStatus);
+
+          // Preserve order status for color calculation unless session is available
+          const nextOrderStatus = isAvailableSession ? null : table.orderStatus;
+          
+          const newColor = getTableColor(nextSessionStatus, nextOrderStatus);
+          console.log(`   Table ${incomingTableNumber}: Session ${table.sessionStatus} → ${nextSessionStatus}, Color: ${table.color} → ${newColor}`);
+
+          return {
+            ...table,
+            sessionStatus: nextSessionStatus,
+            orderId: isAvailableSession ? null : table.orderId,
+            orderStatus: nextOrderStatus,
+            orderCreatedAt: isAvailableSession ? null : table.orderCreatedAt,
+            itemCount: isAvailableSession ? 0 : table.itemCount,
+            orderTotal: isAvailableSession ? 0 : table.orderTotal,
+            color: newColor
+          };
+        }
+        return table;
+      })
+    );
+  };
+
+  const getTableColor = (sessionStatus, orderStatus) => {
+    console.log(`🎨 getTableColor(session="${sessionStatus}", order="${orderStatus}")`);
+    
+    // Session is closed/expired → always white
+    if (sessionStatus === 'closed' || sessionStatus === 'expired') {
+      console.log(`   → white (closed/expired)`);
+      return 'white';
+    }
+
+    // Session is active (no order yet) → white
+    if (sessionStatus === 'active' && !orderStatus) {
+      console.log(`   → white (active, no order)`);
+      return 'white';
+    }
+
+    // Session is orderPlaced → check order status to determine color
+    if (sessionStatus === 'orderPlaced' && orderStatus) {
+      if (orderStatus === 'placed') {
+        console.log(`   → red (orderPlaced + placed)`);
+        return 'red';
+      }
+      if (orderStatus === 'accepted') {
+        console.log(`   → blue (orderPlaced + accepted)`);
+        return 'blue';
+      }
+      if (orderStatus === 'preparing') {
+        console.log(`   → yellow (orderPlaced + preparing)`);
+        return 'yellow';
+      }
+      if (orderStatus === 'ready' || orderStatus === 'served') {
+        console.log(`   → green (orderPlaced + ready/served)`);
+        return 'green';
+      }
+      if (orderStatus === 'paid' || orderStatus === 'cancelled') {
+        console.log(`   → white (orderPlaced + paid/cancelled)`);
+        return 'white';
+      }
+    }
+
+    // Fallback: check order status directly for any other cases
+    if (orderStatus) {
+      if (orderStatus === 'placed') {
+        console.log(`   → red (fallback: placed)`);
+        return 'red';
+      }
+      if (orderStatus === 'accepted') {
+        console.log(`   → blue (fallback: accepted)`);
+        return 'blue';
+      }
+      if (orderStatus === 'preparing') {
+        console.log(`   → yellow (fallback: preparing)`);
+        return 'yellow';
+      }
+      if (orderStatus === 'ready' || orderStatus === 'served') {
+        console.log(`   → green (fallback: ready/served)`);
+        return 'green';
+      }
+    }
+
+    console.log(`   → white (default fallback)`);
+    return 'white';
+  };
+
+  const playNotificationSound = () => {
+    const audio = new Audio('/notification.mp3');
+    audio.play().catch(err => console.log('Could not play sound:', err));
+  };
+
+  const handleTableClick = (table) => {
+    // If it's a red table (pending), show popup by adding to queue if not already there
+    if (table.color === 'red' && table.orderId) {
+      const order = {
+        orderId: table.orderId,
+        tableNumber: table.tableNumber,
+        orderCreatedAt: table.orderCreatedAt,
+        itemCount: table.itemCount,
+        orderTotal: table.orderTotal
+      };
+      setOrderPopupQueue(prev => {
+        if (prev.some(p => p.orderId === order.orderId)) {
+          return prev;
+        }
+        return [...prev, order];
+      });
+      return;
+    }
+
+    // If it has an accepted order, open sidebar
+    if (table.orderId && ['blue', 'yellow', 'green'].includes(table.color)) {
+      setSelectedTable(table);
+      setSidebarOpen(true);
+      return;
+    }
+  };
+
+  const handleKitchenStatusUpdate = async (orderId, status) => {
+    try {
+      await DashboardService.updateKitchenStatus(orderId, status);
+      fetchDashboardData();
+    } catch (err) {
+      console.error('Error updating kitchen status:', err);
+      setError('Failed to update kitchen status');
+    }
+  };
+
+  if (loading) {
+    return <div className="dashboard-loading">Loading dashboard...</div>;
+  }
+
+  return (
+    <>
+    <Navbar />
+    <div className="dashboard-container">
+      <header className="dashboard-header">
+        <h1>🍽️ Tables </h1>
+      </header>
+
+      {error && (
+        <div className="error-banner">
+          {error}
+          <button onClick={() => setError(null)}>×</button>
+        </div>
+      )}
+
+      <div className="dashboard-content">
+        <div className="tables-grid">
+          {tables.map(table => (
+            <TableBox
+              key={table.tableId ?? table.tableNumber}
+              table={table}
+              onClick={() => handleTableClick(table)}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Kitchen Status Control Panel (for testing) */}
+      {selectedTable?.orderId && (
+        <div className="kitchen-panel">
+          <span>Kitchen Status:</span>
+          <button onClick={() => handleKitchenStatusUpdate(selectedTable.orderId, 'preparing')}>
+            🍳 Preparing
+          </button>
+          <button onClick={() => handleKitchenStatusUpdate(selectedTable.orderId, 'ready')}>
+            ✓ Ready
+          </button>
+        </div>
+      )}
+
+      {/* Order Popup */}
+      {orderPopupQueue.length > 0 && (
+        <OrderPopup
+          order={orderPopupQueue[0]}
+          onClose={() => {
+            // Only remove from queue when closing (either by X button or after action)
+            console.log('🔴 Closing popup, removing from queue');
+            setOrderPopupQueue(prev => prev.slice(1));
+          }}
+          onAction={(action) => {
+            console.log(`🎯 Popup action: ${action} for table ${orderPopupQueue[0].tableNumber}`);
+            // Schedule fallback refresh if socket doesn't update in time
+            scheduleRefreshFallback();
+            // Let socket update handle table state - don't close immediately
+            // The onClose callback will handle removing from queue
+          }}
+        />
+      )}
+
+      {/* Bill Sidebar */}
+      {sidebarOpen && selectedTable?.orderId && (
+        <BillSidebar
+          table={selectedTable}
+          order={{
+            orderId: selectedTable.orderId,
+            sessionId: selectedTable.sessionId,
+            tableNumber: selectedTable.tableNumber,
+            orderStatus: selectedTable.orderStatus
+          }}
+          onClose={() => {
+            setSidebarOpen(false);
+            setSelectedTable(null);
+          }}
+          onStatusChange={() => {
+            fetchDashboardData();
+            setSidebarOpen(false);
+            setSelectedTable(null);
+          }}
+        />
+      )}
+    </div>
+    </>
+  );
+};
+
+export default Dashboard;

@@ -1,4 +1,5 @@
 const con = require('../config/database');
+const { emitNewOrder } = require('../config/socket');
 
 class OrderService {
     /**
@@ -120,11 +121,23 @@ class OrderService {
 
             await connection.commit();
 
-            return {
+            // Get restaurant_id and table info for dashboard notification
+            const [tableInfo] = await con.promise().query(
+                `SELECT ts.restaurant_id, ts.table_id, t.table_number
+                 FROM table_sessions ts
+                 JOIN tables t ON ts.table_id = t.table_id
+                 WHERE ts.session_id = ?`,
+                [sessionId]
+            );
+
+            const orderData = {
                 order_id: orderId,
                 session_id: sessionId,
                 status: 'placed',
                 total_amount: Number(totalAmount),
+                table_number: tableInfo[0]?.table_number,
+                created_at: new Date(),
+                item_count: cartRows.reduce((sum, row) => sum + Number(row.half_quantity || 0) + Number(row.full_quantity || 0), 0),
                 items: cartRows.map((row) => ({
                     item_id: row.item_id,
                     item_name: row.item_name,
@@ -133,6 +146,13 @@ class OrderService {
                     price: Number(row.full_price || 0)
                 }))
             };
+
+            // Emit to dashboard room for real-time update
+            if (tableInfo[0]?.restaurant_id) {
+                emitNewOrder(tableInfo[0].restaurant_id, orderData);
+            }
+
+            return orderData;
         } catch (error) {
             await connection.rollback();
             throw error;

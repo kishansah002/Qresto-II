@@ -1,0 +1,274 @@
+/**
+ * OrderPopup Styles
+ */
+
+.order-popup-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  animation: fadeIn 0.3s ease;
+}
+
+.order-popup-content {
+  background: white;
+  border-radius: 12px;
+  padding: 0;
+  max-width: 400px;
+  width: 90%;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  animation: slideUp 0.4s ease;
+  overflow: hidden;
+}
+
+.popup-header {
+  background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+  color: white;
+  padding: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.popup-header h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  color: white;
+  font-size: 28px;
+  cursor: pointer;
+  padding: 0;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s;
+}
+
+.close-btn:hover {
+  transform: scale(1.1);
+}
+
+.popup-body {
+  padding: 24px;
+}
+
+.order-info {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.table-number {
+  font-size: 18px;
+  color: #666;
+  margin: 0 0 8px 0;
+}
+
+.table-number .number {
+  font-size: 32px;
+  font-weight: 700;
+  color: #ff6b6b;
+  display: inline-block;
+  min-width: 50px;
+}
+
+.order-time {
+  font-size: 12px;
+  color: #999;
+  margin: 0;
+}
+
+.order-summary {
+  background: #f9f9f9;
+  border-radius: 8px;
+  padding: 12px;
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.popup-items {
+  margin-bottom: 16px;
+}
+
+.popup-items h3 {
+  margin: 0 0 10px 0;
+  font-size: 14px;
+  color: #333;
+}
+
+.popup-items-list {
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.popup-item-container {
+  border-bottom: 1px solid #f1f1f1;
+  padding: 8px 12px;
+}
+
+.popup-item-container:last-child {
+  border-bottom: none;
+}
+
+.popup-item-name-main {
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.popup-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0 4px 12px;
+}
+
+.popup-item-row:last-child {
+  border-bottom: none;
+}
+
+.popup-item-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.popup-item-variant {
+  font-size: 12px;
+  color: #666;
+  min-width: 35px;
+}
+
+.popup-item-name {
+  font-weight: 600;
+  color: #333;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+}
+
+.popup-item-qty {
+  color: #777;
+  font-size: 13px;
+}
+
+.popup-item-price {
+  font-weight: 700;
+  color: #222;
+}
+
+.order-summary p {
+  margin: 0;
+  color: #333;
+  font-weight: 600;
+}
+
+.order-summary .order-total {
+  font-size: 20px;
+  color: #ff6b6b;
+  margin-top: 4px;
+}
+
+.error-message {
+  background: #fee;
+  color: #c33;
+  padding: 12px;
+  border-radius: 6px;
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+
+.popup-actions {
+  display: flex;
+  gap: 8px;
+  padding: 16px;
+  background: #f9f9f9;
+  border-top: 1px solid #eee;
+}
+
+.btn {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.3s;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-accept {
+  background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+  color: white;
+}
+
+.btn-accept:hover:not(:disabled) {
+  background: linear-gradient(135deg, #218838 0%, #1aa179 100%);
+}
+
+.btn-later {
+  background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+  color: white;
+  order: -1;
+}
+
+.btn-later:hover:not(:disabled) {
+  background: linear-gradient(135deg, #e0a800 0%, #e68900 100%);
+}
+
+.btn-decline {
+  background: linear-gradient(135deg, #dc3545 0%, #ff6b6b 100%);
+  color: white;
+}
+
+.btn-decline:hover:not(:disabled) {
+  background: linear-gradient(135deg, #c82333 0%, #ff5252 100%);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}

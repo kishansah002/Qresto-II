@@ -29,7 +29,8 @@ function initializeSocket(server) {
         io = new Server(server, {
             cors: {
                 origin: (origin, callback) => {
-                    if (!origin || allowedSocketOrigins.includes(origin)) {
+                    const isLocalhost = /^http:\/\/localhost:\d+$/.test(origin || '');
+                    if (!origin || allowedSocketOrigins.includes(origin) || isLocalhost) {
                         callback(null, true);
                         return;
                     }
@@ -110,6 +111,43 @@ function initializeSocket(server) {
                     socketId: socket.id,
                     message: `User left session ${normalizedSessionId}`
                 });
+            });
+
+            /**
+             * Event: Dashboard user joins dashboard room
+             * Data: { restaurantId }
+             */
+            socket.on('join_dashboard', (data) => {
+                const restaurantId = data?.restaurantId;
+                if (!restaurantId) {
+                    console.error('❌ Invalid restaurantId provided to join_dashboard');
+                    socket.emit('error', { message: 'Invalid restaurant_id' });
+                    return;
+                }
+
+                const roomName = `dashboard-${restaurantId}`;
+                socket.join(roomName);
+                const clientsInRoom = getClientsInRoom(roomName);
+                console.log(`📊 Socket ${socket.id} joined dashboard room: ${roomName}`);
+                console.log(`   Dashboard clients: ${clientsInRoom.length}`);
+                
+                socket.emit('dashboard_joined', {
+                    restaurantId,
+                    roomName,
+                    message: 'Successfully joined dashboard'
+                });
+            });
+
+            /**
+             * Event: Dashboard user leaves dashboard room
+             */
+            socket.on('leave_dashboard', (data) => {
+                const restaurantId = data?.restaurantId;
+                if (!restaurantId) return;
+
+                const roomName = `dashboard-${restaurantId}`;
+                socket.leave(roomName);
+                console.log(`👋 Socket ${socket.id} left dashboard room: ${roomName}`);
             });
 
             /**
@@ -264,12 +302,106 @@ function getClientsInRoom(sessionId) {
     return room ? Array.from(room) : [];
 }
 
+/**
+ * Emit new order event to dashboard
+ * Called when customer places an order
+ */
+function emitNewOrder(restaurantId, orderData) {
+    if (!io) {
+        console.warn('⚠️ Socket.IO not initialized, cannot emit new order');
+        return;
+    }
+
+    const roomName = `dashboard-${restaurantId}`;
+    const clientsInRoom = getClientsInRoom(roomName);
+    
+    console.log(`🔔 Broadcasting new_order to dashboard room: ${roomName}`);
+    console.log(`   Clients in room: ${clientsInRoom.length}`);
+    console.log(`   Table: ${orderData.table_number}, Order ID: ${orderData.order_id}`);
+
+    io.to(roomName).emit('new_order', {
+        restaurant_id: restaurantId,
+        order: orderData,
+        timestamp: new Date().toISOString()
+    });
+}
+
+/**
+ * Emit order status update event to dashboard
+ */
+function emitOrderStatusUpdate(restaurantId, orderData) {
+    if (!io) {
+        console.warn('⚠️ Socket.IO not initialized, cannot emit order status update');
+        return;
+    }
+
+    const roomName = `dashboard-${restaurantId}`;
+    const clientsInRoom = getClientsInRoom(roomName);
+    
+    console.log(`📊 Broadcasting order_status_update to dashboard room: ${roomName}`);
+    console.log(`   Clients in room: ${clientsInRoom.length}`);
+    console.log(`   Order ID: ${orderData.order_id}, Status: ${orderData.status}`);
+
+    io.to(roomName).emit('order_status_update', {
+        restaurant_id: restaurantId,
+        order: orderData,
+        timestamp: new Date().toISOString()
+    });
+}
+
+/**
+ * Emit session status update event to dashboard
+ */
+function emitSessionStatusUpdate(restaurantId, sessionData) {
+    if (!io) {
+        console.warn('⚠️ Socket.IO not initialized, cannot emit session status update');
+        return;
+    }
+
+    const roomName = `dashboard-${restaurantId}`;
+    const clientsInRoom = getClientsInRoom(roomName);
+    
+    console.log(`🔄 Broadcasting session_status_update to dashboard room: ${roomName}`);
+    console.log(`   Clients in room: ${clientsInRoom.length}`);
+    console.log(`   Table: ${sessionData.table_number}, Status: ${sessionData.status}`);
+
+    io.to(roomName).emit('session_status_update', {
+        restaurant_id: restaurantId,
+        session: sessionData,
+        timestamp: new Date().toISOString()
+    });
+}
+
+/**
+ * Join dashboard room for a restaurant
+ * Called from frontend when user opens dashboard
+ */
+function joinDashboardRoom(socket, restaurantId) {
+    const roomName = `dashboard-${restaurantId}`;
+    socket.join(roomName);
+    console.log(`✅ Socket ${socket.id} joined dashboard room: ${roomName}`);
+}
+
+/**
+ * Leave dashboard room
+ */
+function leaveDashboardRoom(socket, restaurantId) {
+    const roomName = `dashboard-${restaurantId}`;
+    socket.leave(roomName);
+    console.log(`👋 Socket ${socket.id} left dashboard room: ${roomName}`);
+}
+
 module.exports = {
     initializeSocket,
     getIO,
     emitCartUpdate,
     emitCartCleared,
     emitOrderPlaced,
+    emitNewOrder,
+    emitOrderStatusUpdate,
+    emitSessionStatusUpdate,
+    joinDashboardRoom,
+    leaveDashboardRoom,
     getConnectedClientsCount,
     getClientsInRoom
 };

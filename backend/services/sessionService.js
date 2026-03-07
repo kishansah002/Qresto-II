@@ -16,14 +16,13 @@ class SessionService {
         return crypto.randomBytes(32).toString('hex');
     }
     /**
-     * Check if a session is valid (not expired, and has correct status)
-     * For 'active' sessions: must not be expired (expires_at > NOW())
-    * For 'orderPlaced' sessions: always valid (no expiration)
+     * Check if a session is valid (has correct status)
+     * Expiration is handled by sessionExpiryService.js based on last_activity_at
      */
     static async isSessionValid(sessionId) {
         return new Promise((resolve, reject) => {
             const sql = `
-                SELECT session_id, status, expires_at
+                SELECT session_id, status
                 FROM table_sessions
                 WHERE session_id = ?
                 LIMIT 1
@@ -48,14 +47,6 @@ class SessionService {
                     return;
                 }
 
-                // For 'active' state: check if not expired
-                if (session.status === 'active') {
-                    if (session.expires_at && new Date(session.expires_at) < new Date()) {
-                        resolve(false);
-                        return;
-                    }
-                }
-
                 resolve(true);
             });
         });
@@ -68,11 +59,12 @@ class SessionService {
     static async getTableSession(tableId, restaurantId) {
         return new Promise((resolve, reject) => {
             const sql = `
-                SELECT session_id, status, expires_at, last_activity_at
+                SELECT session_id, status, last_activity_at
                 FROM table_sessions
                 WHERE table_id = ? 
                 AND restaurant_id = ? 
                 AND status IN ('active', 'orderPlaced')
+                ORDER BY last_activity_at DESC, session_id DESC
                 LIMIT 1
             `;
 
@@ -87,17 +79,7 @@ class SessionService {
                     return;
                 }
 
-                const session = results[0];
-
-                // If active and expired, mark as expired and return null
-                if (session.status === 'active' && session.expires_at && new Date(session.expires_at) < new Date()) {
-                    // Mark session as expired (don't wait for completion)
-                    SessionService.expireSession(session.session_id).catch(console.error);
-                    resolve(null);
-                    return;
-                }
-
-                resolve(session);
+                resolve(results[0]);
             });
         });
     }
@@ -105,41 +87,99 @@ class SessionService {
     /**
      * Create a new session for QR scan (CONTROLLER - First Scan)
      * Requires: tableId, restaurantId
-     * Returns: { session_id, access_code, controller_token, expires_at }
+     * Returns: { session_id, access_code, controller_token }
      */
     static async createSession(tableId, restaurantId) {
         const sessionId = crypto.randomBytes(32).toString('hex');
         const accessCode = SessionService.generateAccessCode();
         const controllerToken = SessionService.generateControllerToken();
         const now = new Date();
-        const expiresAt = new Date(now.getTime() + 10 * 60 * 1000); // 10 minutes
+        const expiresAt = new Date(now.getTime() + 10 * 60 * 1000); // Database requirement only
 
         return new Promise((resolve, reject) => {
-            const sql = `
-                INSERT INTO table_sessions 
-                (session_id, table_id, restaurant_id, status, access_code, controller_token, started_at, expires_at, last_activity_at)
-                VALUES (?, ?, ?, 'active', ?, ?, ?, ?, ?)
-            `;
+            // Use transaction with row locking to prevent race condition
+            con.getConnection((connErr, connection) => {
+                if (connErr) {
+                    reject(connErr);
+                    return;
+                }
 
-            con.query(
-                sql,
-                [sessionId, tableId, restaurantId, accessCode, controllerToken, now, expiresAt, now],
-                (err, result) => {
-                    if (err) {
-                        reject(err);
+                connection.beginTransaction((transErr) => {
+                    if (transErr) {
+                        connection.release();
+                        reject(transErr);
                         return;
                     }
 
-                    resolve({
-                        session_id: sessionId,
-                        access_code: accessCode,
-                        controller_token: controllerToken,
-                        status: 'active',
-                        started_at: now,
-                        expires_at: expiresAt
+                    // Lock the row with SELECT FOR UPDATE to prevent concurrent inserts
+                    const lockSql = 'SELECT session_id, access_code, controller_token, status, started_at FROM table_sessions WHERE table_id = ? AND restaurant_id = ? AND status IN (?, ?) ORDER BY last_activity_at DESC LIMIT 1 FOR UPDATE';
+
+                    connection.query(lockSql, [tableId, restaurantId, 'active', 'orderPlaced'], (checkErr, existingSessions) => {
+                        if (checkErr) {
+                            connection.rollback(() => {
+                                connection.release();
+                                reject(checkErr);
+                            });
+                            return;
+                        }
+
+                        if (existingSessions && existingSessions.length > 0) {
+                            const existing = existingSessions[0];
+                            console.log('Race condition avoided: Found existing session for table', tableId);
+                            connection.commit((commitErr) => {
+                                if (commitErr) {
+                                    connection.rollback(() => {
+                                        connection.release();
+                                        reject(commitErr);
+                                    });
+                                    return;
+                                }
+                                connection.release();
+                                resolve({
+                                    session_id: existing.session_id,
+                                    access_code: existing.access_code,
+                                    controller_token: existing.controller_token,
+                                    status: existing.status,
+                                    started_at: existing.started_at
+                                });
+                            });
+                            return;
+                        }
+
+                        const insertSql = 'INSERT INTO table_sessions (session_id, table_id, restaurant_id, status, access_code, controller_token, started_at, expires_at, last_activity_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)';
+
+                        connection.query(insertSql, [sessionId, tableId, restaurantId, 'active', accessCode, controllerToken, now, expiresAt, now], (err, result) => {
+                            if (err) {
+                                connection.rollback(() => {
+                                    connection.release();
+                                    reject(err);
+                                });
+                                return;
+                            }
+
+                            connection.commit((commitErr) => {
+                                if (commitErr) {
+                                    connection.rollback(() => {
+                                        connection.release();
+                                        reject(commitErr);
+                                    });
+                                    return;
+                                }
+
+                                connection.release();
+                                console.log('New session created for table', tableId, ':', sessionId);
+                                resolve({
+                                    session_id: sessionId,
+                                    access_code: accessCode,
+                                    controller_token: controllerToken,
+                                    status: 'active',
+                                    started_at: now
+                                });
+                            });
+                        });
                     });
-                }
-            );
+                });
+            });
         });
     }
 
@@ -219,29 +259,6 @@ class SessionService {
     }
 
     /**
-     * Mark a session as expired
-     */
-    static async expireSession(sessionId) {
-        return new Promise((resolve, reject) => {
-            const now = new Date();
-            const sql = `
-                UPDATE table_sessions
-                SET status = 'expire', closed_at = ?
-                WHERE session_id = ? AND status = 'active'
-            `;
-
-            con.query(sql, [now, sessionId], (err, result) => {
-                if (err) {
-                    reject(err);
-                    return;
-                }
-
-                resolve(result.affectedRows > 0);
-            });
-        });
-    }
-
-    /**
      * Get session by ID
      */
     static async getSessionById(sessionId) {
@@ -268,7 +285,7 @@ class SessionService {
     static async validateAccessCode(tableId, accessCode) {
         return new Promise((resolve, reject) => {
             const sql = `
-                SELECT session_id, status, expires_at
+                SELECT session_id, status
                 FROM table_sessions
                 WHERE table_id = ? AND access_code = ? AND status IN ('active', 'orderPlaced')
                 LIMIT 1
@@ -286,13 +303,6 @@ class SessionService {
                 }
 
                 const session = results[0];
-
-                // Check if active session is expired
-                if (session.status === 'active' && session.expires_at && new Date(session.expires_at) < new Date()) {
-                    SessionService.expireSession(session.session_id).catch(console.error);
-                    resolve(null);
-                    return;
-                }
 
                 resolve({
                     session_id: session.session_id,
