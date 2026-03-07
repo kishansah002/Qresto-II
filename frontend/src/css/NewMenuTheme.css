@@ -9,7 +9,10 @@
   box-sizing: border-box;
   animation: fadeIn 0.8s ease forwards;
   position: relative;
-  height: auto;
+  height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   margin-top: 0;
@@ -163,6 +166,7 @@
   flex-direction: column;
   gap: 12px;
   overflow-y: auto;
+  min-height: 0;
   scroll-snap-type: y mandatory;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
