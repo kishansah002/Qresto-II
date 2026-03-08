@@ -23,7 +23,6 @@ const OrderPopup = ({ order, onClose, onAction }) => {
 
     const loadDetails = async () => {
       if (!order?.orderId) return;
-      if (Array.isArray(order.items) && order.items.length > 0) return;
 
       try {
         const result = await DashboardService.getOrderDetails(order.orderId);
@@ -40,16 +39,15 @@ const OrderPopup = ({ order, onClose, onAction }) => {
   }, [order?.orderId, order?.items]);
 
   const popupItems = useMemo(() => {
-    const source = (Array.isArray(order?.items) && order.items.length > 0)
-      ? order.items
-      : (Array.isArray(details?.items) ? details.items : []);
+    const source = (Array.isArray(details?.items) && details.items.length > 0)
+      ? details.items
+      : (Array.isArray(order?.items) ? order.items : []);
 
     return source.map((item) => {
       const halfQuantity = Number(item.halfQuantity ?? item.half_quantity ?? 0);
       const fullQuantity = Number(item.fullQuantity ?? item.full_quantity ?? 0);
       const fullPrice = Number(item.fullPrice ?? item.price ?? 0);
       const halfPrice = Number(item.halfPrice ?? item.half_price ?? 0);
-      
       return {
         itemId: item.itemId ?? item.item_id,
         name: item.name ?? item.item_name ?? 'Item',
@@ -189,10 +187,6 @@ const OrderPopup = ({ order, onClose, onAction }) => {
         </div>
       </div>
 
-      {/* Sound notification */}
-      <audio autoPlay>
-        <source src="/notification.mp3" type="audio/mpeg" />
-      </audio>
     </div>
   );
 };

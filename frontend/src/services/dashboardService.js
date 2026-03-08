@@ -26,6 +26,20 @@ class DashboardService {
     return response.data;
   }
 
+  static async freeTableSession(sessionId) {
+    const response = await api.post(`/api/dashboard/session/${sessionId}/free`, {});
+    return response.data;
+  }
+
+  static async updateOrderItem(orderId, itemId, halfQuantity, fullQuantity) {
+    const response = await api.post(`/api/dashboard/order/${orderId}/item`, {
+      itemId,
+      halfQuantity,
+      fullQuantity
+    });
+    return response.data;
+  }
+
   static async updateKitchenStatus(orderId, status) {
     const response = await api.post(`/api/dashboard/order/${orderId}/kitchen-status`, { status });
     return response.data;

@@ -143,7 +143,8 @@ class OrderService {
                     item_name: row.item_name,
                     half_quantity: Number(row.half_quantity || 0),
                     full_quantity: Number(row.full_quantity || 0),
-                    price: Number(row.full_price || 0)
+                    price: Number(row.full_price || 0),
+                    half_price: Number(row.half_price || 0)
                 }))
             };
 

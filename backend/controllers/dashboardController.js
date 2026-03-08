@@ -228,7 +228,7 @@ class DashboardController {
       );
 
       if (orders.length === 0) {
-        return res.json({ items: [], total: 0, orders: [] });
+        return res.json({ items: [], total: 0, orders: [], batches: [] });
       }
 
       const orderIds = orders.map(o => o.id);
@@ -250,9 +250,22 @@ class DashboardController {
         [orderIds]
       );
 
-      // Combine items with same name
+      // Combine items with same name (legacy summary)
       const itemsMap = new Map();
       let grandTotal = 0;
+
+      // Build batch-wise order map
+      const batchesMap = new Map();
+      orders.forEach((o) => {
+        batchesMap.set(o.id, {
+          orderId: o.id,
+          status: o.status,
+          total: parseFloat(o.total_amount || 0),
+          createdAt: o.created_at,
+          items: [],
+          batchTotal: 0
+        });
+      });
 
       allItems.forEach(item => {
         const halfQty = Number(item.half_quantity || 0);
@@ -277,14 +290,31 @@ class DashboardController {
         }
 
         grandTotal += (halfQty * halfPrice) + (fullQty * fullPrice);
+
+        if (batchesMap.has(item.order_id)) {
+          const batch = batchesMap.get(item.order_id);
+          const lineTotal = (halfQty * halfPrice) + (fullQty * fullPrice);
+          batch.items.push({
+            itemId: item.item_id,
+            name: item.item_name,
+            halfQuantity: halfQty,
+            fullQuantity: fullQty,
+            fullPrice,
+            halfPrice,
+            lineTotal
+          });
+          batch.batchTotal += lineTotal;
+        }
       });
 
       const combinedItems = Array.from(itemsMap.values());
+      const batches = Array.from(batchesMap.values());
 
       res.json({
         sessionId,
         items: combinedItems,
         total: grandTotal,
+        batches,
         orders: orders.map(o => ({
           orderId: o.id,
           status: o.status,
@@ -295,6 +325,144 @@ class DashboardController {
     } catch (error) {
       console.error('Error fetching session orders:', error);
       res.status(500).json({ message: 'Internal server error' });
+    }
+  }
+
+  /**
+   * Update quantities of an item inside an order batch
+   */
+  static async updateOrderItem(req, res) {
+    const { orderId } = req.params;
+    const { itemId, halfQuantity, fullQuantity } = req.body;
+    const email = req.user.email;
+
+    const nextHalf = Number(halfQuantity ?? 0);
+    const nextFull = Number(fullQuantity ?? 0);
+
+    if (!itemId || Number.isNaN(nextHalf) || Number.isNaN(nextFull) || nextHalf < 0 || nextFull < 0) {
+      return res.status(400).json({ message: 'Invalid itemId/quantities' });
+    }
+
+    let connection;
+    try {
+      connection = await con.promise().getConnection();
+      await connection.beginTransaction();
+
+      const [userResult] = await connection.query(
+        'SELECT restaurant_id FROM users WHERE email = ?',
+        [email]
+      );
+
+      if (userResult.length === 0) {
+        await connection.rollback();
+        return res.status(404).json({ message: 'User not found' });
+      }
+
+      const restaurantId = userResult[0].restaurant_id;
+
+      const [orderRows] = await connection.query(
+        `SELECT o.id, o.session_id, o.status
+         FROM orders o
+         JOIN table_sessions ts ON o.session_id = ts.session_id
+         WHERE o.id = ? AND ts.restaurant_id = ?
+         LIMIT 1`,
+        [orderId, restaurantId]
+      );
+
+      if (orderRows.length === 0) {
+        await connection.rollback();
+        return res.status(404).json({ message: 'Order not found' });
+      }
+
+      if (['preparing', 'prepared', 'ready', 'served', 'cancelled', 'paid'].includes(orderRows[0].status)) {
+        await connection.rollback();
+        return res.status(400).json({ message: 'Editing is not allowed in current order status' });
+      }
+
+      const [exists] = await connection.query(
+        'SELECT id FROM order_items WHERE order_id = ? AND item_id = ? LIMIT 1',
+        [orderId, itemId]
+      );
+
+      if (exists.length === 0) {
+        await connection.rollback();
+        return res.status(404).json({ message: 'Item not found in this order' });
+      }
+
+      if (nextHalf === 0 && nextFull === 0) {
+        await connection.query(
+          'DELETE FROM order_items WHERE order_id = ? AND item_id = ?',
+          [orderId, itemId]
+        );
+      } else {
+        await connection.query(
+          'UPDATE order_items SET half_quantity = ?, full_quantity = ? WHERE order_id = ? AND item_id = ?',
+          [nextHalf, nextFull, orderId, itemId]
+        );
+      }
+
+      const [totals] = await connection.query(
+        `SELECT
+            COALESCE(SUM(COALESCE(oi.half_quantity, 0) * COALESCE(m.half_price, oi.price / 2, 0)
+              + COALESCE(oi.full_quantity, 0) * COALESCE(oi.price, 0)), 0) AS total_amount,
+            COALESCE(SUM(COALESCE(oi.half_quantity, 0) + COALESCE(oi.full_quantity, 0)), 0) AS item_count
+         FROM order_items oi
+         LEFT JOIN menu m ON m.menuid = oi.item_id
+         WHERE oi.order_id = ?`,
+        [orderId]
+      );
+
+      const nextTotal = Number(totals[0]?.total_amount || 0);
+      const itemCount = Number(totals[0]?.item_count || 0);
+      const nextStatus = itemCount > 0 ? orderRows[0].status : 'cancelled';
+
+      await connection.query(
+        'UPDATE orders SET total_amount = ?, status = ?, updated_at = NOW() WHERE id = ?',
+        [nextTotal, nextStatus, orderId]
+      );
+
+      const [orderMeta] = await connection.query(
+        `SELECT o.id, o.session_id, o.status, o.total_amount, o.created_at,
+                ts.restaurant_id, t.table_number,
+                COALESCE(SUM(COALESCE(oi.half_quantity, 0) + COALESCE(oi.full_quantity, 0)), 0) AS item_count
+         FROM orders o
+         JOIN table_sessions ts ON o.session_id = ts.session_id
+         JOIN tables t ON ts.table_id = t.table_id
+         LEFT JOIN order_items oi ON oi.order_id = o.id
+         WHERE o.id = ?
+         GROUP BY o.id, o.session_id, o.status, o.total_amount, o.created_at, ts.restaurant_id, t.table_number`,
+        [orderId]
+      );
+
+      await connection.commit();
+
+      if (orderMeta[0]?.restaurant_id) {
+        emitOrderStatusUpdate(orderMeta[0].restaurant_id, {
+          order_id: Number(orderId),
+          session_id: orderMeta[0].session_id,
+          table_number: orderMeta[0].table_number,
+          status: orderMeta[0].status,
+          total_amount: Number(orderMeta[0].total_amount || 0),
+          item_count: Number(orderMeta[0].item_count || 0),
+          created_at: orderMeta[0].created_at,
+          action: 'edit-items'
+        });
+      }
+
+      res.json({
+        message: 'Order item updated',
+        orderId: Number(orderId),
+        itemId: Number(itemId),
+        total: nextTotal,
+        itemCount,
+        status: nextStatus
+      });
+    } catch (error) {
+      if (connection) await connection.rollback();
+      console.error('Error updating order item:', error);
+      res.status(500).json({ message: 'Internal server error' });
+    } finally {
+      if (connection) connection.release();
     }
   }
 
@@ -331,7 +499,7 @@ class DashboardController {
 
       // Get order details
       const [order] = await connection.query(
-        `SELECT o.id, o.session_id 
+        `SELECT o.id, o.session_id, o.status
          FROM orders o
          JOIN table_sessions ts ON o.session_id = ts.session_id
          WHERE o.id = ? AND ts.restaurant_id = ?`,
@@ -344,6 +512,12 @@ class DashboardController {
       }
 
       const orderData = order[0];
+
+      // Status guard rules for cancel action
+      if (action === 'cancel' && ['prepared', 'ready', 'served', 'paid', 'cancelled'].includes(orderData.status)) {
+        await connection.rollback();
+        return res.status(400).json({ message: 'Cancel is not allowed in current order status' });
+      }
 
       // Update order status based on action
       if (action === 'accept') {
@@ -495,6 +669,79 @@ class DashboardController {
     } catch (error) {
       if (connection) await connection.rollback();
       console.error('Error closing table session:', error);
+      res.status(500).json({ message: 'Internal server error' });
+    } finally {
+      if (connection) connection.release();
+    }
+  }
+
+  /**
+   * Free table immediately (set session to expired)
+   */
+  static async freeTableSession(req, res) {
+    const { sessionId } = req.params;
+    const email = req.user.email;
+
+    let connection;
+    try {
+      connection = await con.promise().getConnection();
+      await connection.beginTransaction();
+
+      const [userResult] = await connection.query(
+        'SELECT restaurant_id FROM users WHERE email = ?',
+        [email]
+      );
+
+      if (userResult.length === 0) {
+        await connection.rollback();
+        return res.status(404).json({ message: 'User not found' });
+      }
+
+      const restaurantId = userResult[0].restaurant_id;
+
+      const [sessionMeta] = await connection.query(
+        `SELECT ts.session_id, ts.restaurant_id, t.table_number
+         FROM table_sessions ts
+         JOIN tables t ON ts.table_id = t.table_id
+         WHERE ts.session_id = ? AND ts.restaurant_id = ?
+         LIMIT 1`,
+        [sessionId, restaurantId]
+      );
+
+      if (sessionMeta.length === 0) {
+        await connection.rollback();
+        return res.status(404).json({ message: 'Session not found' });
+      }
+
+      await connection.query(
+        `UPDATE orders
+         SET status = 'cancelled', updated_at = NOW()
+         WHERE session_id = ? AND status IN ('placed', 'accepted', 'preparing', 'ready', 'served')`,
+        [sessionId]
+      );
+
+      await connection.query(
+        `UPDATE table_sessions
+         SET status = 'expired', closed_at = NOW(), last_activity_at = NOW()
+         WHERE session_id = ?`,
+        [sessionId]
+      );
+
+      await connection.commit();
+
+      emitSessionStatusUpdate(restaurantId, {
+        session_id: sessionId,
+        table_number: sessionMeta[0].table_number,
+        status: 'expired'
+      });
+
+      res.json({
+        message: 'Table freed successfully',
+        sessionId
+      });
+    } catch (error) {
+      if (connection) await connection.rollback();
+      console.error('Error freeing table session:', error);
       res.status(500).json({ message: 'Internal server error' });
     } finally {
       if (connection) connection.release();

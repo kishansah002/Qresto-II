@@ -21,21 +21,72 @@ import '../css/Dashboard.css';
 import Navbar from '../components/Navbar';
 
 const Dashboard = () => {
+  const MOBILE_BREAKPOINT = 768;
   const navigate = useNavigate();
   const [tables, setTables] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedTable, setSelectedTable] = useState(null);
   const [orderPopupQueue, setOrderPopupQueue] = useState([]);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(
+    typeof window !== 'undefined' ? window.innerWidth > MOBILE_BREAKPOINT : true
+  );
+  const [isMobileView, setIsMobileView] = useState(
+    typeof window !== 'undefined' ? window.innerWidth <= MOBILE_BREAKPOINT : false
+  );
+  const [sidebarRefreshTick, setSidebarRefreshTick] = useState(0);
   const socketRef = useRef(null);
   const restaurantIdRef = useRef(null);
   const refreshTimeoutRef = useRef(null);
+  const notificationAudioRef = useRef(null);
+  const sidebarOpenRef = useRef(false);
+  const selectedTableRef = useRef(null);
+  const orderPopupQueueRef = useRef([]);
 
   // Debug: Log tables state changes
   useEffect(() => {
     console.log('🔄 TABLES STATE CHANGED:', tables.map(t => `T${t.tableNumber}:${t.color}(${t.orderStatus || 'none'})`).join(', '));
   }, [tables]);
+
+  useEffect(() => {
+    sidebarOpenRef.current = sidebarOpen;
+  }, [sidebarOpen]);
+
+  useEffect(() => {
+    selectedTableRef.current = selectedTable;
+  }, [selectedTable]);
+
+  useEffect(() => {
+    orderPopupQueueRef.current = orderPopupQueue;
+  }, [orderPopupQueue]);
+
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth <= MOBILE_BREAKPOINT;
+      setIsMobileView(mobile);
+    };
+
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  useEffect(() => {
+    if (!isMobileView) {
+      setSidebarOpen(true);
+    }
+  }, [isMobileView]);
+
+  // Preload notification sound once
+  useEffect(() => {
+    const audio = new Audio('/Notification.aac');
+    audio.preload = 'auto';
+    notificationAudioRef.current = audio;
+
+    return () => {
+      notificationAudioRef.current = null;
+    };
+  }, []);
 
   // Refresh dashboard data (used as fallback after actions)
   const refreshDashboardData = async () => {
@@ -182,6 +233,16 @@ const Dashboard = () => {
         console.log('📊 Order status updated from socket:', data);
         console.log('   Current tables before update:', tables.map(t => `T${t.tableNumber}(${t.color})`).join(', '));
         updateTableFromOrder(data.order);
+
+        const selected = selectedTableRef.current;
+        if (
+          sidebarOpenRef.current &&
+          selected &&
+          Number(selected.tableNumber) === Number(data?.order?.table_number || data?.order?.tableNumber)
+        ) {
+          console.log('🔄 Sidebar refresh tick (order status update)');
+          setSidebarRefreshTick((v) => v + 1);
+        }
         console.log('   Tables updated via socket');
       };
 
@@ -241,6 +302,7 @@ const Dashboard = () => {
 
     const normalizedOrder = {
       orderId: order.orderId || order.order_id || order.id,
+      sessionId: order.sessionId || order.session_id,
       tableNumber: order.tableNumber || order.table_number,
       status: order.status,
       orderCreatedAt: order.orderCreatedAt || order.created_at || new Date().toISOString(),
@@ -254,6 +316,8 @@ const Dashboard = () => {
     // Check if this order status is "placed" (new order decision needed)
     if (normalizedOrder.status === 'placed') {
       console.log('🚨 Adding popup to queue for placed order, orderId:', normalizedOrder.orderId);
+      const alreadyQueued = orderPopupQueueRef.current.some((p) => p.orderId === normalizedOrder.orderId);
+
       // Add to queue instead of replacing
       setOrderPopupQueue(prev => {
         console.log('   Previous queue:', prev);
@@ -266,7 +330,11 @@ const Dashboard = () => {
         console.log('   New queue:', newQueue);
         return newQueue;
       });
-      playNotificationSound();
+
+      // Play sound only when this order was not already queued
+      if (!alreadyQueued) {
+        playNotificationSound();
+      }
     } else {
       // If order is no longer 'placed' (accepted/declined/decided), remove from queue
       console.log('ℹ️ Order not placed, removing from queue if exists');
@@ -277,6 +345,16 @@ const Dashboard = () => {
     
     // Update the table in grid
     updateTableFromOrder(normalizedOrder);
+
+    const selected = selectedTableRef.current;
+    if (
+      sidebarOpenRef.current &&
+      selected &&
+      Number(selected.tableNumber) === Number(normalizedOrder.tableNumber)
+    ) {
+      console.log('🔄 Sidebar refresh tick (new batch arrived)');
+      setSidebarRefreshTick((v) => v + 1);
+    }
   };
 
   const updateTableFromOrder = (order) => {
@@ -284,6 +362,7 @@ const Dashboard = () => {
     const tableNumber = Number(order.table_number || order.tableNumber);
     const nextOrderStatus = order.status;
     const nextOrderId = order.order_id || order.orderId || order.id;
+    const nextSessionId = order.session_id || order.sessionId;
     const nextCreatedAt = order.created_at || order.orderCreatedAt;
     const nextItemCount = order.itemCount ?? order.item_count;
     const nextOrderTotal = order.orderTotal ?? order.order_total ?? order.total_amount;
@@ -320,7 +399,7 @@ const Dashboard = () => {
             itemCount: nextItemCount ?? table.itemCount,
             orderTotal: nextOrderTotal ?? table.orderTotal,
             sessionStatus: nextSessionStatus,
-            sessionId: table.sessionId,
+            sessionId: nextSessionId ?? table.sessionId,
             color: newColor
           };
         }
@@ -431,12 +510,52 @@ const Dashboard = () => {
     return 'white';
   };
 
-  const playNotificationSound = () => {
-    const audio = new Audio('/notification.mp3');
-    audio.play().catch(err => console.log('Could not play sound:', err));
+  const playNotificationSound = async () => {
+    const playFallbackTone = () => {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+
+        const ctx = new AudioContextClass();
+        const oscillator = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(880, ctx.currentTime);
+
+        gainNode.gain.setValueAtTime(0.0001, ctx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.02);
+        gainNode.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.25);
+
+        oscillator.connect(gainNode);
+        gainNode.connect(ctx.destination);
+        oscillator.start();
+        oscillator.stop(ctx.currentTime + 0.25);
+      } catch (fallbackErr) {
+        console.log('Fallback tone failed:', fallbackErr);
+      }
+    };
+
+    try {
+      if (!notificationAudioRef.current) {
+        playFallbackTone();
+        return;
+      }
+
+      notificationAudioRef.current.currentTime = 0;
+      await notificationAudioRef.current.play();
+    } catch (err) {
+      console.log('Could not play notification.mp3, using fallback tone:', err);
+      playFallbackTone();
+    }
   };
 
   const handleTableClick = (table) => {
+    setSelectedTable(table);
+    if (isMobileView) {
+      setSidebarOpen(true);
+    }
+
     // If it's a red table (pending), show popup by adding to queue if not already there
     if (table.color === 'red' && table.orderId) {
       const order = {
@@ -452,14 +571,6 @@ const Dashboard = () => {
         }
         return [...prev, order];
       });
-      return;
-    }
-
-    // If it has an accepted order, open sidebar
-    if (table.orderId && ['blue', 'yellow', 'green'].includes(table.color)) {
-      setSelectedTable(table);
-      setSidebarOpen(true);
-      return;
     }
   };
 
@@ -537,23 +648,20 @@ const Dashboard = () => {
       )}
 
       {/* Bill Sidebar */}
-      {sidebarOpen && selectedTable?.orderId && (
+      {(!isMobileView || sidebarOpen) && (
         <BillSidebar
+          isMobileView={isMobileView}
+          onMobileClose={() => setSidebarOpen(false)}
           table={selectedTable}
-          order={{
+          refreshKey={sidebarRefreshTick}
+          order={selectedTable ? {
             orderId: selectedTable.orderId,
             sessionId: selectedTable.sessionId,
             tableNumber: selectedTable.tableNumber,
             orderStatus: selectedTable.orderStatus
-          }}
-          onClose={() => {
-            setSidebarOpen(false);
-            setSelectedTable(null);
-          }}
+          } : null}
           onStatusChange={() => {
             fetchDashboardData();
-            setSidebarOpen(false);
-            setSelectedTable(null);
           }}
         />
       )}

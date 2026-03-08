@@ -15,22 +15,41 @@ import React, { useState, useEffect } from 'react';
 import DashboardService from '../services/dashboardService';
 import '../css/BillSidebar.css';
 
-const BillSidebar = ({ table, order, onClose, onStatusChange }) => {
-  const [orderDetails, setOrderDetails] = useState(order);
+const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileView = false, onMobileClose }) => {
+  const [orderDetails, setOrderDetails] = useState({ items: [], total: 0, orders: [], batches: [] });
   const [phoneNumber, setPhoneNumber] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [contentCollapsed, setContentCollapsed] = useState(false);
+
+  const normalizeStatus = (status) => String(status || '').toLowerCase();
+  const canEditBatch = (status) => {
+    const s = normalizeStatus(status);
+    return !['preparing', 'prepared', 'ready', 'served', 'cancelled', 'paid'].includes(s);
+  };
+  const canCancelBatch = (status) => {
+    const s = normalizeStatus(status);
+    return !['prepared', 'ready', 'served', 'cancelled', 'paid'].includes(s);
+  };
 
   useEffect(() => {
     if (order?.sessionId) {
       fetchSessionOrders();
+    } else {
+      setOrderDetails({ items: [], total: 0, orders: [], batches: [] });
     }
-  }, [order?.sessionId]);
+  }, [order?.sessionId, refreshKey]);
+
+  useEffect(() => {
+    if (table) {
+      setContentCollapsed(false);
+    }
+  }, [table?.tableNumber]);
 
   const fetchSessionOrders = async () => {
     try {
       const details = await DashboardService.getSessionOrders(order.sessionId);
-      setOrderDetails(details);
+      setOrderDetails(details || { items: [], total: 0, orders: [], batches: [] });
     } catch (err) {
       console.error('Error fetching session orders:', err);
       setError('Failed to load order details');
@@ -38,6 +57,11 @@ const BillSidebar = ({ table, order, onClose, onStatusChange }) => {
   };
 
   const handlePrintBill = async () => {
+    if (!order?.sessionId) {
+      setError('No active session for this table');
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
@@ -46,7 +70,6 @@ const BillSidebar = ({ table, order, onClose, onStatusChange }) => {
       // For now, just close the table session
       await DashboardService.closeTableSession(order.sessionId);
       onStatusChange();
-      onClose();
     } catch (err) {
       setError('Failed to print bill');
       console.error(err);
@@ -56,6 +79,11 @@ const BillSidebar = ({ table, order, onClose, onStatusChange }) => {
   };
 
   const handleSendBill = async () => {
+    if (!order?.sessionId) {
+      setError('No active session for this table');
+      return;
+    }
+
     if (!phoneNumber.trim()) {
       setError('Please enter phone number');
       return;
@@ -69,7 +97,6 @@ const BillSidebar = ({ table, order, onClose, onStatusChange }) => {
       // For now, just close the table session
       await DashboardService.closeTableSession(order.sessionId);
       onStatusChange();
-      onClose();
     } catch (err) {
       setError('Failed to send bill');
       console.error(err);
@@ -78,8 +105,13 @@ const BillSidebar = ({ table, order, onClose, onStatusChange }) => {
     }
   };
 
-  const handleCancelOrder = async () => {
-    if (!window.confirm('Are you sure you want to cancel this order?')) {
+  const handleCancelBatch = async (batchOrderId, batchStatus) => {
+    if (!canCancelBatch(batchStatus)) {
+      setError('Cancel is not allowed in this status');
+      return;
+    }
+
+    if (!window.confirm('Are you sure you want to cancel this batch?')) {
       return;
     }
 
@@ -87,60 +119,191 @@ const BillSidebar = ({ table, order, onClose, onStatusChange }) => {
     setError(null);
 
     try {
-      await DashboardService.updateOrderStatus(order.orderId, 'cancel');
+      await DashboardService.updateOrderStatus(batchOrderId, 'cancel');
+      await fetchSessionOrders();
       onStatusChange();
-      onClose();
     } catch (err) {
-      setError('Failed to cancel order');
+      setError('Failed to cancel batch');
       console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
-  if (!order) {
-    return null;
-  }
+  const handleFreeTable = async () => {
+    if (!order?.sessionId) {
+      setError('No active session for this table');
+      return;
+    }
+
+    if (!window.confirm('Free this table now? This will expire the table session.')) {
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      await DashboardService.freeTableSession(order.sessionId);
+      onStatusChange();
+      setContentCollapsed(true);
+    } catch (err) {
+      setError('Failed to free table');
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleItemQuantityChange = async (batchOrderId, batchStatus, item, variant, delta) => {
+    if (!canEditBatch(batchStatus)) {
+      setError('Editing is not allowed in this status');
+      return;
+    }
+
+    const currentHalf = Number(item.halfQuantity || 0);
+    const currentFull = Number(item.fullQuantity || 0);
+
+    const nextHalf = variant === 'half'
+      ? Math.max(0, currentHalf + delta)
+      : currentHalf;
+    const nextFull = variant === 'full'
+      ? Math.max(0, currentFull + delta)
+      : currentFull;
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      await DashboardService.updateOrderItem(batchOrderId, item.itemId, nextHalf, nextFull);
+      await fetchSessionOrders();
+      onStatusChange();
+    } catch (err) {
+      setError('Failed to update item quantity');
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const hasSelectedTable = Boolean(table);
+  const hasOrders = Boolean(orderDetails?.batches && orderDetails.batches.length > 0);
 
   return (
     <div className="bill-sidebar">
       <div className="sidebar-header">
-        <h2>Table {table.tableNumber}</h2>
-        <button className="close-btn" onClick={onClose}>×</button>
+        <h2>{hasSelectedTable ? `Table ${table.tableNumber}` : 'Select a table'}</h2>
+        <button
+          className="close-btn"
+          onClick={() => {
+            if (isMobileView) {
+              if (typeof onMobileClose === 'function') onMobileClose();
+              return;
+            }
+            setContentCollapsed((prev) => !prev);
+          }}
+          title={isMobileView ? 'Close panel' : (contentCollapsed ? 'Expand panel' : 'Collapse panel')}
+        >
+          {isMobileView ? '×' : (contentCollapsed ? '▸' : '×')}
+        </button>
       </div>
 
+      {!contentCollapsed && (
       <div className="sidebar-content">
+        {!hasSelectedTable ? (
+          <p className="no-items">No table selected</p>
+        ) : (
+          <>
         {/* Order Items */}
         <div className="order-items-section">
-          <h3>Order Details</h3>
-          {orderDetails?.items && orderDetails.items.length > 0 ? (
-            <div className="items-list">
-              {orderDetails.items.map((item, index) => {
-                const halfQty = item.halfQuantity || 0;
-                const fullQty = item.fullQuantity || 0;
-                const halfPrice = item.halfPrice || item.fullPrice / 2;
-                const fullPrice = item.fullPrice || item.price;
-                const itemTotal = (halfQty * halfPrice) + (fullQty * fullPrice);
-
-                return (
-                  <div key={`${item.itemId || item.name}-${index}`} className="item-row">
-                    <div className="item-details">
-                      <div className="item-name">{item.name}</div>
-                      <div className="item-qty">
-                        {halfQty > 0 && <span>Half: ×{halfQty} (₹{Math.floor(halfPrice)})</span>}
-                        {halfQty > 0 && fullQty > 0 && <span> + </span>}
-                        {fullQty > 0 && <span>Full: ×{fullQty} (₹{Math.floor(fullPrice)})</span>}
+          <h3>Order Batches</h3>
+          {hasOrders ? (
+            <div className="batch-list">
+              {orderDetails.batches.map((batch, batchIndex) => (
+                <div key={batch.orderId} className="batch-card">
+                  <div className="batch-header">
+                    <div>
+                      <div className="batch-title">Batch {batchIndex + 1} • Order #{batch.orderId}</div>
+                      <div className="batch-meta">
+                        {new Date(batch.createdAt).toLocaleTimeString()} • {batch.status}
                       </div>
                     </div>
-                    <div className="item-price">
-                      ₹{Math.floor(itemTotal)}
-                    </div>
+                    <button
+                      className="btn btn-cancel-batch"
+                      onClick={() => handleCancelBatch(batch.orderId, batch.status)}
+                      disabled={loading || !canCancelBatch(batch.status)}
+                    >
+                      Cancel Batch
+                    </button>
                   </div>
-                );
-              })}
+
+                  <div className="items-list">
+                    {batch.items.map((item, index) => {
+                      const halfQty = Number(item.halfQuantity || 0);
+                      const fullQty = Number(item.fullQuantity || 0);
+                      const halfPrice = Number(item.halfPrice || 0);
+                      const fullPrice = Number(item.fullPrice || item.price || 0);
+                      const showHalfControls = halfPrice > 0;
+                      const itemTotal = (halfQty * halfPrice) + (fullQty * fullPrice);
+
+                      return (
+                        <div key={`${batch.orderId}-${item.itemId || item.name}-${index}`} className="item-row">
+                          <div className="item-details">
+                            <div className="item-name">{item.name}</div>
+                            <div className="item-qty-editors">
+                              {showHalfControls && (
+                                <div className="qty-editor-row">
+                                  <span className="variant-label">Half (₹{Math.floor(halfPrice)})</span>
+                                  <button
+                                    className="qty-btn"
+                                    onClick={() => handleItemQuantityChange(batch.orderId, batch.status, item, 'half', -1)}
+                                    disabled={loading || halfQty <= 0 || !canEditBatch(batch.status)}
+                                  >
+                                    -
+                                  </button>
+                                  <span className="qty-value">{halfQty}</span>
+                                  <button
+                                    className="qty-btn"
+                                    onClick={() => handleItemQuantityChange(batch.orderId, batch.status, item, 'half', 1)}
+                                    disabled={loading || !canEditBatch(batch.status)}
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              )}
+
+                              <div className="qty-editor-row">
+                                <span className="variant-label">Full (₹{Math.floor(fullPrice)})</span>
+                                <button
+                                  className="qty-btn"
+                                  onClick={() => handleItemQuantityChange(batch.orderId, batch.status, item, 'full', -1)}
+                                  disabled={loading || fullQty <= 0 || !canEditBatch(batch.status)}
+                                >
+                                  -
+                                </button>
+                                <span className="qty-value">{fullQty}</span>
+                                <button
+                                  className="qty-btn"
+                                  onClick={() => handleItemQuantityChange(batch.orderId, batch.status, item, 'full', 1)}
+                                  disabled={loading || !canEditBatch(batch.status)}
+                                >
+                                  +
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="item-price">₹{Math.floor(itemTotal)}</div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="batch-total">Batch Total: ₹{Math.floor(batch.batchTotal || 0)}</div>
+                </div>
+              ))}
             </div>
           ) : (
-            <p className="no-items">No items</p>
+            <p className="no-items">No orders yet</p>
           )}
         </div>
 
@@ -176,28 +339,31 @@ const BillSidebar = ({ table, order, onClose, onStatusChange }) => {
           <button
             className="btn btn-print"
             onClick={handlePrintBill}
-            disabled={loading}
+            disabled={loading || !order?.sessionId || !hasOrders}
           >
             {loading ? 'Processing...' : '🖨️ Print Bill'}
           </button>
           <button
             className="btn btn-send"
             onClick={handleSendBill}
-            disabled={loading}
+            disabled={loading || !order?.sessionId || !hasOrders}
           >
             {loading ? 'Sending...' : '📧 Send Bill'}
           </button>
         </div>
 
-        {/* Cancel Order */}
+        {/* Free Table */}
         <button
           className="btn btn-cancel-order"
-          onClick={handleCancelOrder}
-          disabled={loading}
+          onClick={handleFreeTable}
+          disabled={loading || !order?.sessionId}
         >
-          ✕ Cancel Order
+          🧹 Free This Table
         </button>
+          </>
+        )}
       </div>
+      )}
     </div>
   );
 };
