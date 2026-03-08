@@ -243,7 +243,7 @@ class SessionService {
             const now = new Date();
             const sql = `
                 UPDATE table_sessions
-                SET status = 'close', closed_at = ?
+                SET status = 'closed', closed_at = ?
                 WHERE session_id = ? AND status IN ('active', 'orderPlaced')
             `;
 

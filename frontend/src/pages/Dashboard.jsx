@@ -39,6 +39,8 @@ const Dashboard = () => {
   const restaurantIdRef = useRef(null);
   const refreshTimeoutRef = useRef(null);
   const notificationAudioRef = useRef(null);
+  const fallbackAudioContextRef = useRef(null);
+  const audioUnlockedRef = useRef(false);
   const sidebarOpenRef = useRef(false);
   const selectedTableRef = useRef(null);
   const orderPopupQueueRef = useRef([]);
@@ -83,9 +85,44 @@ const Dashboard = () => {
     audio.preload = 'auto';
     notificationAudioRef.current = audio;
 
-    return () => {
-      notificationAudioRef.current = null;
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass && !fallbackAudioContextRef.current) {
+      fallbackAudioContextRef.current = new AudioContextClass();
+    }
+
+    const unlockAudio = async () => {
+      try {
+        if (fallbackAudioContextRef.current?.state === 'suspended') {
+          await fallbackAudioContextRef.current.resume();
+        }
+        audioUnlockedRef.current = true;
+      } catch (err) {
+        console.log('Audio unlock blocked (will retry on next gesture):', err);
+      }
     };
+
+    window.addEventListener('pointerdown', unlockAudio, { passive: true });
+    window.addEventListener('keydown', unlockAudio);
+
+    return () => {
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+      notificationAudioRef.current = null;
+      if (fallbackAudioContextRef.current) {
+        fallbackAudioContextRef.current.close().catch(() => {});
+        fallbackAudioContextRef.current = null;
+      }
+      audioUnlockedRef.current = false;
+    };
+  }, []);
+
+  // Safety-net fallback: periodic refresh in case socket event was missed
+  useEffect(() => {
+    const interval = setInterval(() => {
+      refreshDashboardData();
+    }, 15000);
+
+    return () => clearInterval(interval);
   }, []);
 
   // Refresh dashboard data (used as fallback after actions)
@@ -219,6 +256,9 @@ const Dashboard = () => {
         if (!restaurantIdRef.current) return;
         socketRef.current.emit('join_dashboard', { restaurantId: restaurantIdRef.current });
         console.log('✅ Re-joined dashboard room:', restaurantIdRef.current);
+
+        // Recover any missed events during disconnect window
+        refreshDashboardData();
       };
 
       const onNewOrder = (data) => {
@@ -511,12 +551,28 @@ const Dashboard = () => {
   };
 
   const playNotificationSound = async () => {
-    const playFallbackTone = () => {
+    const playFallbackTone = async () => {
       try {
+        let ctx = fallbackAudioContextRef.current;
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextClass) return;
 
-        const ctx = new AudioContextClass();
+        if (!ctx && AudioContextClass) {
+          ctx = new AudioContextClass();
+          fallbackAudioContextRef.current = ctx;
+        }
+
+        if (!ctx) return;
+
+        if (ctx.state === 'suspended') {
+          await ctx.resume();
+        }
+
+        // If still not running, browser is blocking autoplay (no gesture yet)
+        if (ctx.state !== 'running' && !audioUnlockedRef.current) {
+          console.log('Fallback tone blocked: audio context not unlocked yet');
+          return;
+        }
+
         const oscillator = ctx.createOscillator();
         const gainNode = ctx.createGain();
 
@@ -538,15 +594,15 @@ const Dashboard = () => {
 
     try {
       if (!notificationAudioRef.current) {
-        playFallbackTone();
+        await playFallbackTone();
         return;
       }
 
       notificationAudioRef.current.currentTime = 0;
       await notificationAudioRef.current.play();
     } catch (err) {
-      console.log('Could not play notification.mp3, using fallback tone:', err);
-      playFallbackTone();
+      console.log('Could not play notification.aac, using fallback tone:', err);
+      await playFallbackTone();
     }
   };
 

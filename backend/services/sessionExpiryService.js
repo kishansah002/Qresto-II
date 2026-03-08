@@ -1,4 +1,5 @@
 const con = require('../config/database');
+const { emitSessionStatusUpdate } = require('../config/socket');
 
 /**
  * Session Expiry Service
@@ -14,36 +15,61 @@ class SessionExpiryService {
      * - Set: status = 'expire', table_session_id = null, session_start_time = null, last_activity_time = null
      */
     static async expireStaleActiveSessions() {
-        return new Promise((resolve, reject) => {
-            const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000); // 10 minutes ago
+        const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000); // 10 minutes ago
+        const connection = await con.promise().getConnection();
 
-            const sql = `
-                UPDATE table_sessions
-                SET 
-                    status = 'expired',
-                    closed_at = NOW()
-                WHERE 
-                    status = 'active' 
-                    AND last_activity_at IS NOT NULL
-                    AND last_activity_at < ?
-            `;
+        try {
+            await connection.beginTransaction();
 
-            con.query(sql, [tenMinutesAgo], (err, result) => {
-                if (err) {
-                    console.error('❌ Error expiring stale sessions:', err);
-                    reject(err);
-                    return;
-                }
+            const [staleSessions] = await connection.query(
+                `SELECT ts.session_id, ts.restaurant_id, t.table_number
+                 FROM table_sessions ts
+                 JOIN tables t ON t.table_id = ts.table_id
+                 WHERE ts.status = 'active'
+                   AND ts.last_activity_at IS NOT NULL
+                   AND ts.last_activity_at < ?`,
+                [tenMinutesAgo]
+            );
 
-                if (result.affectedRows > 0) {
-                    console.log(`✅ Expired ${result.affectedRows} stale active session(s)`);
-                }
-                resolve({
-                    expiredCount: result.affectedRows,
+            if (staleSessions.length === 0) {
+                await connection.commit();
+                return {
+                    expiredCount: 0,
                     timestamp: new Date()
+                };
+            }
+
+            const staleSessionIds = staleSessions.map((s) => s.session_id);
+
+            await connection.query(
+                `UPDATE table_sessions
+                 SET status = 'expired', closed_at = NOW()
+                 WHERE session_id IN (?) AND status = 'active'`,
+                [staleSessionIds]
+            );
+
+            await connection.commit();
+
+            for (const session of staleSessions) {
+                emitSessionStatusUpdate(session.restaurant_id, {
+                    session_id: session.session_id,
+                    table_number: session.table_number,
+                    status: 'expired'
                 });
-            });
-        });
+            }
+
+            console.log(`✅ Expired ${staleSessions.length} stale active session(s)`);
+            return {
+                expiredCount: staleSessions.length,
+                timestamp: new Date()
+            };
+        } catch (err) {
+            await connection.rollback();
+            console.error('❌ Error expiring stale sessions:', err);
+            throw err;
+        } finally {
+            connection.release();
+        }
     }
 
     /**
@@ -80,7 +106,7 @@ class SessionExpiryService {
                     MIN(closed_at) as oldest_expiry,
                     MAX(closed_at) as latest_expiry
                 FROM table_sessions
-                WHERE status = 'expire'
+                WHERE status = 'expired'
             `;
 
             con.query(sql, (err, results) => {
