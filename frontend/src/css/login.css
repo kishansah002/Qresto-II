@@ -433,6 +433,63 @@
     z-index: 9999;
 }
 
+/* ── Login Mode Toggle Slider ── */
+.login-mode-toggle {
+    position: relative;
+    display: flex;
+    align-items: center;
+    background: #f3f4f6;
+    border-radius: 999px;
+    padding: 4px;
+    gap: 0;
+    width: 100%;
+}
+
+.login-mode-slider {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: calc(50% - 4px);
+    height: calc(100% - 8px);
+    background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+    border-radius: 999px;
+    box-shadow: 0 2px 8px rgba(255, 107, 53, 0.3);
+    transition: transform 0.3s ease;
+    z-index: 0;
+}
+
+.login-mode-slider.slide-right {
+    transform: translateX(100%);
+}
+
+.login-mode-btn {
+    flex: 1;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.55rem 1rem;
+    border: none;
+    background: transparent;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #9ca3af;
+    cursor: pointer;
+    transition: color 0.25s ease;
+    white-space: nowrap;
+}
+
+.login-mode-btn.active {
+    color: white;
+}
+
+.login-mode-btn:hover:not(.active) {
+    color: #ff6b35;
+}
+
 /* Responsive design */
 @media (max-width: 1024px) {
     .login-container {

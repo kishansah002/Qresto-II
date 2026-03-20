@@ -85,7 +85,7 @@ class AuthController {
         }
     }
 
-    // User login with Access and Refresh Tokens
+    // User login with Access and Refresh Tokens (Admin)
     static async login(req, res) {
         const { email, password } = req.body;
         const sql = 'SELECT * FROM users WHERE email = ? AND password = ?';
@@ -98,8 +98,8 @@ class AuthController {
                     return res.status(401).json({ message: 'Please verify your email before logging in.' });
                 }
 
-                // Generate access and refresh tokens
-                const tokens = await TokenService.generateTokenPair(user);
+                // Generate access and refresh tokens for admin
+                const tokens = await TokenService.generateAdminTokenPair(user);
                 
                 res.json({
                     message: 'Login successful',
@@ -109,7 +109,8 @@ class AuthController {
                     user: {
                         email: user.email,
                         cafename: user.cafename,
-                        restaurantId: user.restaurant_id
+                        restaurantId: user.restaurant_id,
+                        role: 'admin'
                     }
                 });
             } else {
@@ -121,7 +122,7 @@ class AuthController {
         }
     }
 
-    // Refresh access token
+    // Refresh access token for admin
     static async refreshToken(req, res) {
         try {
             const { refreshToken } = req.body;
@@ -136,38 +137,83 @@ class AuthController {
                 return res.status(401).json({ message: 'Invalid or expired refresh token' });
             }
 
-            const restaurantId = verification.user.restaurantId;
+            const role = verification.user.role;
 
-            // Verify refresh token exists in database and is not revoked
-            const isValidInDb = await TokenService.validateRefreshTokenInDb(restaurantId, refreshToken);
-            if (!isValidInDb) {
-                return res.status(401).json({ message: 'Refresh token has been revoked or expired' });
-            }
+            // Handle admin token refresh
+            if (role === 'admin') {
+                const restaurantId = verification.user.restaurantId;
 
-            // Get user details using restaurant_id
-            const [userResult] = await con.promise().query(
-                'SELECT * FROM users WHERE restaurant_id = ?',
-                [restaurantId]
-            );
-
-            if (userResult.length === 0) {
-                return res.status(404).json({ message: 'User not found' });
-            }
-
-            const user = userResult[0];
-
-            // Generate new access token
-            const newAccessToken = TokenService.generateAccessToken(user);
-
-            res.json({
-                accessToken: newAccessToken,
-                expiresIn: '15m',
-                user: {
-                    email: user.email,
-                    cafename: user.cafename,
-                    restaurantId: user.restaurant_id
+                // Verify refresh token exists in database and is not revoked
+                const isValidInDb = await TokenService.validateAdminRefreshTokenInDb(restaurantId, refreshToken);
+                if (!isValidInDb) {
+                    return res.status(401).json({ message: 'Refresh token has been revoked or expired' });
                 }
-            });
+
+                // Get user details using restaurant_id
+                const [userResult] = await con.promise().query(
+                    'SELECT * FROM users WHERE restaurant_id = ?',
+                    [restaurantId]
+                );
+
+                if (userResult.length === 0) {
+                    return res.status(404).json({ message: 'User not found' });
+                }
+
+                const user = userResult[0];
+
+                // Generate new access token
+                const newAccessToken = TokenService.generateAdminAccessToken(user);
+
+                return res.json({
+                    accessToken: newAccessToken,
+                    expiresIn: '15m',
+                    user: {
+                        email: user.email,
+                        cafename: user.cafename,
+                        restaurantId: user.restaurant_id,
+                        role: 'admin'
+                    }
+                });
+            }
+            
+            // Handle kitchen token refresh
+            if (role === 'kitchen') {
+                const kitchenId = verification.user.kitchenId;
+
+                // Verify refresh token exists in database and is not revoked
+                const isValidInDb = await TokenService.validateKitchenRefreshTokenInDb(kitchenId, refreshToken);
+                if (!isValidInDb) {
+                    return res.status(401).json({ message: 'Refresh token has been revoked or expired' });
+                }
+
+                // Get kitchen user details
+                const [kitchenResult] = await con.promise().query(
+                    'SELECT * FROM kitchen_users WHERE id = ?',
+                    [kitchenId]
+                );
+
+                if (kitchenResult.length === 0) {
+                    return res.status(404).json({ message: 'Kitchen user not found' });
+                }
+
+                const kitchenUser = kitchenResult[0];
+
+                // Generate new access token
+                const newAccessToken = TokenService.generateKitchenAccessToken(kitchenUser);
+
+                return res.json({
+                    accessToken: newAccessToken,
+                    expiresIn: '15m',
+                    user: {
+                        id: kitchenUser.id,
+                        username: kitchenUser.username,
+                        restaurantId: kitchenUser.restaurant_id,
+                        role: 'kitchen'
+                    }
+                });
+            }
+
+            res.status(401).json({ message: 'Invalid token role' });
 
         } catch (err) {
             console.error('Error refreshing token:', err);
@@ -175,13 +221,19 @@ class AuthController {
         }
     }
 
-    // Logout
+    // Logout - works for both admin and kitchen
     static async logout(req, res) {
         try {
-            const restaurantId = req.user.restaurantId;
+            const user = req.user;
+            const role = user.role || 'admin'; // Default to admin for backward compatibility
 
-            // Revoke refresh token
-            await TokenService.revokeRefreshToken(restaurantId);
+            if (role === 'admin') {
+                const restaurantId = user.restaurantId;
+                await TokenService.revokeAdminRefreshToken(restaurantId);
+            } else if (role === 'kitchen') {
+                const kitchenId = user.kitchenId;
+                await TokenService.revokeKitchenRefreshToken(kitchenId);
+            }
 
             res.json({ message: 'Logout successful' });
         } catch (err) {

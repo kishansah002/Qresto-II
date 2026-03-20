@@ -1,0 +1,786 @@
+/* Reset and base styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Main wrapper */
+.kitchen-access-wrapper {
+    min-height: 100vh;
+    height: 100vh;
+    overflow: hidden;
+    background: linear-gradient(135deg, #fff5eb 0%, #ffe5cc 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    padding-left: 280px;
+}
+
+/* Main container - Split Layout */
+.kitchen-access-container {
+    display: flex;
+    width: 90%;
+    max-width: 1700px;
+    height: calc(100vh - 120px);
+    max-height: 850px;
+    background: white;
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(255, 107, 53, 0.15);
+}
+
+/* Left Section */
+.kitchen-access-left {
+    flex: 0 0 45%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+    position: relative;
+    overflow: hidden;
+    padding: 2rem 1.5rem;
+}
+
+.kitchen-access-left::before {
+    content: '';
+    position: absolute;
+    top: -60px;
+    right: -60px;
+    width: 180px;
+    height: 180px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.kitchen-access-left::after {
+    content: '';
+    position: absolute;
+    bottom: -30px;
+    left: -30px;
+    width: 120px;
+    height: 120px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.kitchen-display-section {
+    text-align: center;
+    position: relative;
+    z-index: 2;
+    width: 100%;
+}
+
+.kitchen-icon-wrapper {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    width: 140px;
+    height: 140px;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+}
+
+.kitchen-icon-wrapper svg {
+    width: 72px;
+    height: 72px;
+    color: white;
+    stroke: white;
+}
+
+.kitchen-left-title {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: white;
+    margin: 0 0 0.5rem 0;
+    letter-spacing: -0.3px;
+}
+
+.kitchen-left-subtitle {
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 0.88rem;
+    font-weight: 500;
+    margin: 0;
+    line-height: 1.5;
+}
+
+/* Status badge on left */
+.kitchen-status-display {
+    margin-top: 1.5rem;
+}
+
+.status-badge-large {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1.25rem;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+
+.status-badge-large.active {
+    background: rgba(255, 255, 255, 0.25);
+    color: white;
+    border: 2px solid rgba(255, 255, 255, 0.5);
+}
+
+.status-badge-large.disabled {
+    background: rgba(0, 0, 0, 0.15);
+    color: rgba(255, 255, 255, 0.85);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.status-dot.active {
+    background: #86efac;
+    box-shadow: 0 0 6px rgba(134, 239, 172, 0.8);
+}
+
+.status-dot.disabled {
+    background: rgba(255, 255, 255, 0.5);
+}
+
+/* Right Section */
+.kitchen-access-right {
+    flex: 0 0 55%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    padding: 2rem 1.75rem;
+    overflow-y: auto;
+}
+
+.kitchen-access-right::-webkit-scrollbar {
+    width: 5px;
+}
+
+.kitchen-access-right::-webkit-scrollbar-track {
+    background: #f9fafb;
+}
+
+.kitchen-access-right::-webkit-scrollbar-thumb {
+    background: #d1d5db;
+    border-radius: 3px;
+}
+
+.kitchen-access-right::-webkit-scrollbar-thumb:hover {
+    background: #9ca3af;
+}
+
+.kitchen-controls-wrapper {
+    width: 100%;
+    max-width: 420px;
+}
+
+/* Header */
+.kitchen-access-header {
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 2px solid #f3f4f6;
+}
+
+.kitchen-access-header h1 {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #1f2937;
+    margin-bottom: 0.35rem;
+    background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.3px;
+}
+
+.kitchen-access-subtitle {
+    font-size: 0.8rem;
+    color: #6b7280;
+    margin: 0;
+    line-height: 1.4;
+}
+
+/* Control Sections */
+.kitchen-control-section {
+    margin-bottom: 1.25rem;
+}
+
+.kitchen-section-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.7rem;
+}
+
+.kitchen-section-icon {
+    width: 18px;
+    height: 18px;
+    color: #ff6b35;
+}
+
+.kitchen-section-header h3 {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #1f2937;
+    margin: 0;
+}
+
+/* Form styles */
+.kitchen-form-group {
+    margin-bottom: 1rem;
+}
+
+.kitchen-form-group label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 0.4rem;
+}
+
+.kitchen-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.kitchen-input {
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    color: #1f2937;
+    background: white;
+    transition: all 0.2s ease;
+    outline: none;
+    font-weight: 500;
+}
+
+.kitchen-input:hover {
+    border-color: #ff6b35;
+}
+
+.kitchen-input:focus {
+    border-color: #ff6b35;
+    box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+}
+
+.kitchen-input-icon {
+    position: absolute;
+    right: 0.75rem;
+    width: 16px;
+    height: 16px;
+    color: #9ca3af;
+}
+
+.kitchen-password-toggle {
+    position: absolute;
+    right: 0.75rem;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #9ca3af;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: color 0.2s;
+}
+
+.kitchen-password-toggle:hover {
+    color: #ff6b35;
+}
+
+/* Info Row for existing user */
+.kitchen-info-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    background: #f9fafb;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+}
+
+.kitchen-info-label {
+    font-size: 0.8rem;
+    color: #6b7280;
+    font-weight: 500;
+}
+
+.kitchen-info-value {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #1f2937;
+}
+
+.status-badge-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.status-badge-inline.active {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.status-badge-inline.disabled {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.status-dot-inline {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+}
+
+.status-dot-inline.active {
+    background: #22c55e;
+}
+
+.status-dot-inline.disabled {
+    background: #ef4444;
+}
+
+/* Action buttons */
+.kitchen-actions-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.kitchen-action-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 0.75rem 1.1rem;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    outline: none;
+    width: 100%;
+}
+
+.kitchen-action-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none !important;
+}
+
+.kitchen-button-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+    color: white;
+    box-shadow: 0 2px 8px rgba(255, 107, 53, 0.25);
+}
+
+.btn-primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(255, 107, 53, 0.35);
+}
+
+.btn-secondary {
+    background: white;
+    color: #ff6b35;
+    border: 2px solid #ff6b35;
+}
+
+.btn-secondary:hover:not(:disabled) {
+    background: #ff6b35;
+    color: white;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(255, 107, 53, 0.25);
+}
+
+.btn-success {
+    background: white;
+    color: #15803d;
+    border: 2px solid #22c55e;
+}
+
+.btn-success:hover:not(:disabled) {
+    background: #22c55e;
+    color: white;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(34, 197, 94, 0.25);
+}
+
+.btn-danger {
+    background: white;
+    color: #b91c1c;
+    border: 2px solid #ef4444;
+}
+
+.btn-danger:hover:not(:disabled) {
+    background: #ef4444;
+    color: white;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(239, 68, 68, 0.25);
+}
+
+.kitchen-action-button:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+/* Info/tip box */
+.kitchen-info-box {
+    background: linear-gradient(135deg, #fef3c7 0%, #fed7aa 100%);
+    border-radius: 10px;
+    padding: 1rem;
+    border-left: 3px solid #ff6b35;
+}
+
+.kitchen-info-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.7rem;
+}
+
+.kitchen-info-icon {
+    width: 18px;
+    height: 18px;
+    color: #ff6b35;
+    flex-shrink: 0;
+}
+
+.kitchen-info-header h4 {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #1f2937;
+    margin: 0;
+}
+
+.kitchen-info-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.kitchen-info-list li {
+    color: #374151;
+    font-size: 0.8rem;
+    padding-left: 1.2rem;
+    position: relative;
+    line-height: 1.4;
+}
+
+.kitchen-info-list li::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    color: #ff6b35;
+    font-weight: 700;
+    font-size: 0.75rem;
+}
+
+/* Change password inline form */
+.kitchen-change-password-form {
+    background: #f9fafb;
+    border-radius: 10px;
+    padding: 1rem;
+    border: 1px solid #e5e7eb;
+    margin-top: 0.75rem;
+    animation: slideDown 0.2s ease;
+}
+
+@keyframes slideDown {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.kitchen-change-password-form .kitchen-form-group {
+    margin-bottom: 0.75rem;
+}
+
+.kitchen-change-password-form .kitchen-form-group:last-of-type {
+    margin-bottom: 0;
+}
+
+/* Loading spinner */
+.kitchen-loading-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem;
+    gap: 1rem;
+}
+
+.kitchen-spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid #f3f4f6;
+    border-top-color: #ff6b35;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.kitchen-loading-text {
+    font-size: 0.875rem;
+    color: #6b7280;
+    font-weight: 500;
+}
+
+/* Alert messages */
+.kitchen-alert {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.kitchen-alert.success {
+    background: #dcfce7;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+}
+
+.kitchen-alert.error {
+    background: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+}
+
+.kitchen-alert-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+/* Divider */
+.kitchen-divider {
+    height: 1px;
+    background: #f3f4f6;
+    margin: 1rem 0;
+}
+
+/* Toggle Slider */
+.kitchen-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    background: #f9fafb;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+}
+
+.kitchen-toggle-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.kitchen-toggle-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.kitchen-toggle-status {
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.kitchen-toggle-status.active {
+    color: #15803d;
+}
+
+.kitchen-toggle-status.disabled {
+    color: #b91c1c;
+}
+
+.kitchen-toggle-switch {
+    position: relative;
+    width: 52px;
+    height: 28px;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+    transition: background 0.3s ease;
+    flex-shrink: 0;
+    padding: 0;
+}
+
+.kitchen-toggle-switch.on {
+    background: linear-gradient(135deg, #ff6b35, #f7931e);
+    box-shadow: 0 2px 8px rgba(255, 107, 53, 0.35);
+}
+
+.kitchen-toggle-switch.off {
+    background: #d1d5db;
+}
+
+.kitchen-toggle-switch:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.kitchen-toggle-thumb {
+    position: absolute;
+    top: 3px;
+    width: 22px;
+    height: 22px;
+    background: white;
+    border-radius: 50%;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+    transition: left 0.3s ease;
+}
+
+.kitchen-toggle-switch.on .kitchen-toggle-thumb {
+    left: 27px;
+}
+
+.kitchen-toggle-switch.off .kitchen-toggle-thumb {
+    left: 3px;
+}
+
+/* Responsive - Tablet */
+@media (max-width: 1024px) {
+    .kitchen-access-wrapper {
+        padding-left: 0;
+    }
+
+    .kitchen-access-container {
+        flex-direction: column;
+        max-width: 600px;
+        width: 95%;
+        height: auto;
+        max-height: none;
+        min-height: calc(100vh - 100px);
+        margin: 80px auto;
+    }
+
+    .kitchen-access-left {
+        flex: 0 0 auto;
+        min-height: 240px;
+        padding: 1.75rem 1.5rem;
+    }
+
+    .kitchen-icon-wrapper {
+        width: 110px;
+        height: 110px;
+        margin-bottom: 1rem;
+    }
+
+    .kitchen-icon-wrapper svg {
+        width: 56px;
+        height: 56px;
+    }
+
+    .kitchen-access-right {
+        flex: 1;
+        padding: 1.75rem 1.5rem;
+    }
+}
+
+/* Responsive - Mobile */
+@media (max-width: 768px) {
+    .kitchen-access-wrapper {
+        height: auto;
+        min-height: 100vh;
+        padding: 0.75rem;
+    }
+
+    .kitchen-access-container {
+        margin: 70px 0.75rem 0.75rem;
+        max-width: 100%;
+        border-radius: 20px;
+        min-height: auto;
+    }
+
+    .kitchen-access-left {
+        min-height: 200px;
+        padding: 1.5rem 1rem;
+    }
+
+    .kitchen-icon-wrapper {
+        width: 90px;
+        height: 90px;
+        margin-bottom: 0.85rem;
+    }
+
+    .kitchen-icon-wrapper svg {
+        width: 46px;
+        height: 46px;
+    }
+
+    .kitchen-left-title {
+        font-size: 1.25rem;
+    }
+
+    .kitchen-left-subtitle {
+        font-size: 0.8rem;
+    }
+
+    .kitchen-access-right {
+        padding: 1.5rem 1.25rem;
+    }
+
+    .kitchen-controls-wrapper {
+        max-width: 100%;
+    }
+
+    .kitchen-access-header {
+        margin-bottom: 1.25rem;
+        padding-bottom: 1rem;
+    }
+
+    .kitchen-access-header h1 {
+        font-size: 1.3rem;
+    }
+
+    .kitchen-control-section {
+        margin-bottom: 1.1rem;
+    }
+
+    .kitchen-action-button {
+        padding: 0.7rem 1rem;
+        font-size: 0.8rem;
+    }
+}

@@ -52,6 +52,62 @@ const authenticateJWT = (req, res, next) => {
     next();
 };
 
+// Middleware to require specific role
+const requireRole = (allowedRoles) => {
+    return (req, res, next) => {
+        if (!req.user) {
+            return res.status(401).json({ message: 'Unauthorized - No user data' });
+        }
+
+        const userRole = req.user.role || 'admin'; // Default to admin for backward compatibility
+        
+        if (!allowedRoles.includes(userRole)) {
+            return res.status(403).json({ 
+                message: `Forbidden - This endpoint requires ${allowedRoles.join(' or ')} role`,
+                requiredRole: allowedRoles,
+                userRole: userRole
+            });
+        }
+
+        next();
+    };
+};
+
+// Middleware to require kitchen role
+const requireKitchenRole = (req, res, next) => {
+    if (!req.user) {
+        return res.status(401).json({ message: 'Unauthorized - No user data' });
+    }
+
+    if (req.user.role !== 'kitchen') {
+        return res.status(403).json({ 
+            message: 'Forbidden - Only kitchen staff can access this endpoint',
+            requiredRole: 'kitchen',
+            userRole: req.user.role
+        });
+    }
+
+    next();
+};
+
+// Middleware to require admin role
+const requireAdminRole = (req, res, next) => {
+    if (!req.user) {
+        return res.status(401).json({ message: 'Unauthorized - No user data' });
+    }
+
+    const userRole = req.user.role || 'admin'; // Default to admin for backward compatibility
+    if (userRole !== 'admin') {
+        return res.status(403).json({ 
+            message: 'Forbidden - Only admin staff can access this endpoint',
+            requiredRole: 'admin',
+            userRole: userRole
+        });
+    }
+
+    next();
+};
+
 // Middleware to verify refresh token
 const authenticateRefreshToken = (req, res, next) => {
     const authHeader = req.headers.authorization;
@@ -99,4 +155,10 @@ const authenticateRefreshToken = (req, res, next) => {
     next();
 };
 
-module.exports = { authenticateJWT, authenticateRefreshToken };
+module.exports = { 
+    authenticateJWT, 
+    authenticateRefreshToken,
+    requireRole,
+    requireKitchenRole,
+    requireAdminRole
+};

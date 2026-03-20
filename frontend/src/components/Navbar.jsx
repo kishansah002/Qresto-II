@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { 
     LayoutDashboard, 
+    ChefHat,
     UtensilsCrossed, 
     QrCode, 
     BarChart3, 
@@ -138,6 +139,12 @@ const Navbar = () => {
             path: '/generate-qr', 
             icon: QrCode,
             onClick: handleGenerateQrNavigation 
+        },
+        { 
+            id: 'kitchen-access', 
+            label: 'Kitchen Access', 
+            path: '/kitchen-access', 
+            icon: ChefHat,
         },
         { 
             id: 'analytics', 

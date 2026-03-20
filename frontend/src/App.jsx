@@ -7,6 +7,7 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import PrivateRoute from './components/PrivateRoute';
 import AuthenticatedRoute from './components/AuthenticatedRoute';
+import KitchenRoute from './components/KitchenRoute';
 import UploadBanner from './pages/UploadBanner';
 import EmailVerified from './pages/EmailVerified';
 import UserName from './components/Username';
@@ -21,6 +22,8 @@ import GenerateQrWrapper from './pages/GenerateQrWrapper';
 import Feedback from './pages/Feedback';
 import CreateMenu from './pages/CreateMenu';
 import SessionExpired from './pages/SessionExpired';
+import KitchenDashboard from './pages/KitchenDashboard';
+import KitchenAccess from './pages/KitchenAccess';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
@@ -29,6 +32,8 @@ const App = () => {
     <>
       <Routes>
         <Route path="/" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
+        <Route path="/kitchen-access" element={<PrivateRoute><KitchenAccess /></PrivateRoute>} />
+        <Route path="/kitchen-dashboard" element={<KitchenRoute><KitchenDashboard /></KitchenRoute>} />
         <Route path="/signup" element={<AuthenticatedRoute><Signup /></AuthenticatedRoute>} />
         <Route path="/login" element={<AuthenticatedRoute><Login /></AuthenticatedRoute>} />
         <Route path="/forgot-password" element={<AuthenticatedRoute><ForgotPassword /></AuthenticatedRoute>} />
