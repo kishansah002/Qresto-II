@@ -2,20 +2,18 @@ import React from 'react';
 import { Navigate } from 'react-router-dom';
 
 const AuthenticatedRoute = ({ children }) => {
-    const adminToken = localStorage.getItem('accessToken');
+    const token = localStorage.getItem('accessToken');
+    const adminUser = localStorage.getItem('user');
     const kitchenUser = localStorage.getItem('kitchenUser');
 
-    // If admin is logged in, redirect to dashboard
-    if (adminToken) {
-        return <Navigate to="/" />;
-    }
-
-    // If kitchen user is logged in, redirect to kitchen dashboard
-    if (kitchenUser) {
+    if (token && kitchenUser) {
         return <Navigate to="/kitchen-dashboard" />;
     }
 
-    // Neither admin nor kitchen logged in, show login page
+    if (token && adminUser) {
+        return <Navigate to="/" />;
+    }
+
     return children;
 };
 

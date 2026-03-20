@@ -40,6 +40,7 @@ function Login() {
         try {
             const res = await api.post('/api/auth/login', user);
             if (res.data.message === 'Login successful') {
+                localStorage.removeItem('kitchenUser');
                 localStorage.setItem('accessToken', res.data.accessToken);
                 localStorage.setItem('refreshToken', res.data.refreshToken);
                 localStorage.setItem('user', JSON.stringify(res.data.user));
@@ -65,6 +66,9 @@ function Login() {
                 password: kitchenPassword,
             });
             if (res.data.kitchen) {
+                localStorage.removeItem('user');
+                localStorage.setItem('accessToken', res.data.accessToken);
+                localStorage.setItem('refreshToken', res.data.refreshToken);
                 localStorage.setItem('kitchenUser', JSON.stringify(res.data.kitchen));
                 toast.info('Kitchen login successful');
                 setTimeout(() => { navigate('/kitchen-dashboard'); }, 1000);

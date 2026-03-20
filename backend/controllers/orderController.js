@@ -1,12 +1,32 @@
 const SessionService = require('../services/sessionService');
 const OrderService = require('../services/orderService');
-const { emitCartUpdate, emitOrderPlaced } = require('../config/socket');
+const con = require('../config/database');
+const { emitCartUpdate, emitOrderPlaced, emitOrderStatusUpdate } = require('../config/socket');
 
 /**
  * Order Controller - All order operations MUST validate session before processing
  * Sessions are the source of truth for table state, not tables.status
  */
 class OrderController {
+    static async resolveRestaurantId(reqUser) {
+        if (reqUser?.role === 'kitchen' && reqUser?.restaurantId) {
+            return Number(reqUser.restaurantId);
+        }
+
+        if (reqUser?.email) {
+            const [userRows] = await con.promise().query(
+                'SELECT restaurant_id FROM users WHERE email = ? LIMIT 1',
+                [reqUser.email]
+            );
+
+            if (userRows.length > 0) {
+                return Number(userRows[0].restaurant_id);
+            }
+        }
+
+        return null;
+    }
+
     /**
      * Place a new order or add items to existing order
      * REQUIRES: session_id AND controller_token
@@ -146,6 +166,155 @@ class OrderController {
                 message: 'Internal server error',
                 code: 'ORDER_ERROR'
             });
+        }
+    }
+
+    /**
+     * Get today's kitchen dashboard orders
+     * Returns only accepted/preparing/ready orders for authenticated restaurant
+     */
+    static async getKitchenOrders(req, res) {
+        try {
+            const restaurantId = await OrderController.resolveRestaurantId(req.user);
+
+            if (!restaurantId) {
+                return res.status(404).json({ message: 'Restaurant not found for current user' });
+            }
+
+            const [rows] = await con.promise().query(
+                `SELECT
+                    o.id,
+                    o.session_id,
+                    o.status,
+                    o.total_amount,
+                    o.created_at,
+                    t.table_number,
+                    COALESCE(SUM(COALESCE(oi.half_quantity, 0) + COALESCE(oi.full_quantity, 0)), 0) AS item_count
+                 FROM orders o
+                 JOIN table_sessions ts ON o.session_id = ts.session_id
+                 JOIN tables t ON ts.table_id = t.table_id
+                 LEFT JOIN order_items oi ON oi.order_id = o.id
+                 WHERE ts.restaurant_id = ?
+                   AND DATE(o.created_at) = CURDATE()
+                   AND o.status IN ('accepted', 'preparing', 'ready')
+                 GROUP BY o.id, o.session_id, o.status, o.total_amount, o.created_at, t.table_number
+                 ORDER BY o.created_at DESC, o.id DESC`,
+                [restaurantId]
+            );
+
+            return res.json({
+                message: 'Orders fetched successfully',
+                orders: rows.map((row) => ({
+                    id: row.id,
+                    session_id: row.session_id,
+                    table_number: row.table_number,
+                    status: row.status,
+                    total_amount: Number(row.total_amount || 0),
+                    item_count: Number(row.item_count || 0),
+                    created_at: row.created_at
+                }))
+            });
+        } catch (error) {
+            console.error('Error fetching kitchen orders:', error);
+            return res.status(500).json({ message: 'Internal server error' });
+        }
+    }
+
+    /**
+     * Kitchen workflow status update endpoint
+     * PUT /api/orders/:orderId/status
+     */
+    static async updateKitchenOrderStatus(req, res) {
+        const { orderId } = req.params;
+        const { status } = req.body;
+
+        if (!['preparing', 'ready'].includes(status)) {
+            return res.status(400).json({ message: 'Invalid status. Allowed: preparing, ready' });
+        }
+
+        try {
+            const restaurantId = await OrderController.resolveRestaurantId(req.user);
+
+            if (!restaurantId) {
+                return res.status(404).json({ message: 'Restaurant not found for current user' });
+            }
+
+            const [orderRows] = await con.promise().query(
+                `SELECT o.id, o.session_id, o.status, o.total_amount, o.created_at, t.table_number
+                 FROM orders o
+                 JOIN table_sessions ts ON o.session_id = ts.session_id
+                 JOIN tables t ON ts.table_id = t.table_id
+                 WHERE o.id = ? AND ts.restaurant_id = ?
+                 LIMIT 1`,
+                [orderId, restaurantId]
+            );
+
+            if (orderRows.length === 0) {
+                return res.status(404).json({ message: 'Order not found' });
+            }
+
+            const currentStatus = orderRows[0].status;
+            const invalidTransition =
+                (status === 'preparing' && currentStatus !== 'accepted') ||
+                (status === 'ready' && currentStatus !== 'preparing');
+
+            if (invalidTransition) {
+                return res.status(409).json({
+                    message: `Invalid status transition from ${currentStatus} to ${status}`,
+                    currentStatus
+                });
+            }
+
+            await con.promise().query(
+                'UPDATE orders SET status = ? WHERE id = ?',
+                [status, orderId]
+            );
+
+            const [updatedRows] = await con.promise().query(
+                `SELECT
+                    o.id,
+                    o.session_id,
+                    o.status,
+                    o.total_amount,
+                    o.created_at,
+                    t.table_number,
+                    COALESCE(SUM(COALESCE(oi.half_quantity, 0) + COALESCE(oi.full_quantity, 0)), 0) AS item_count
+                 FROM orders o
+                 JOIN table_sessions ts ON o.session_id = ts.session_id
+                 JOIN tables t ON ts.table_id = t.table_id
+                 LEFT JOIN order_items oi ON oi.order_id = o.id
+                 WHERE o.id = ?
+                 GROUP BY o.id, o.session_id, o.status, o.total_amount, o.created_at, t.table_number`,
+                [orderId]
+            );
+
+            const updatedOrder = updatedRows[0];
+
+            emitOrderStatusUpdate(restaurantId, {
+                order_id: updatedOrder.id,
+                session_id: updatedOrder.session_id,
+                table_number: updatedOrder.table_number,
+                status: updatedOrder.status,
+                total_amount: Number(updatedOrder.total_amount || 0),
+                item_count: Number(updatedOrder.item_count || 0),
+                created_at: updatedOrder.created_at
+            });
+
+            return res.json({
+                message: 'Order status updated successfully',
+                order: {
+                    id: updatedOrder.id,
+                    session_id: updatedOrder.session_id,
+                    table_number: updatedOrder.table_number,
+                    status: updatedOrder.status,
+                    total_amount: Number(updatedOrder.total_amount || 0),
+                    item_count: Number(updatedOrder.item_count || 0),
+                    created_at: updatedOrder.created_at
+                }
+            });
+        } catch (error) {
+            console.error('Error updating kitchen order status:', error);
+            return res.status(500).json({ message: 'Internal server error' });
         }
     }
 

@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const OrderController = require('../controllers/orderController');
+const { authenticateJWT, requireRole } = require('../middleware/auth');
 
 /**
  * Order Routes
@@ -13,6 +14,12 @@ const OrderController = require('../controllers/orderController');
 // Viewers will get 403 error if they try to place order
 router.post('/', OrderController.placeOrder);
 router.post('/place', OrderController.placeOrder);
+
+// Kitchen dashboard orders (today only)
+router.get('/', authenticateJWT, requireRole(['admin', 'kitchen']), OrderController.getKitchenOrders);
+
+// Kitchen workflow status change: accepted -> preparing -> ready
+router.put('/:orderId/status', authenticateJWT, requireRole(['admin', 'kitchen']), OrderController.updateKitchenOrderStatus);
 
 // Get order by session ID
 router.get('/:session_id', OrderController.getOrderBySession);

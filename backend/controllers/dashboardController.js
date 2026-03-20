@@ -11,6 +11,25 @@ const con = require('../config/database');
 const { emitOrderStatusUpdate, emitSessionStatusUpdate } = require('../config/socket');
 
 class DashboardController {
+  static async resolveRestaurantId(reqUser) {
+    if (reqUser?.restaurantId) {
+      return Number(reqUser.restaurantId);
+    }
+
+    if (reqUser?.email) {
+      const [userResult] = await con.promise().query(
+        'SELECT restaurant_id FROM users WHERE email = ? LIMIT 1',
+        [reqUser.email]
+      );
+
+      if (userResult.length > 0) {
+        return Number(userResult[0].restaurant_id);
+      }
+    }
+
+    return null;
+  }
+
   /**
    * Get dashboard data for restaurant
    * Returns all tables with their current session and order status
@@ -105,7 +124,7 @@ class DashboardController {
             color: DashboardController.getTableColor(table.session_status, order?.status || null)
           };
 
-          console.log(`  T${result.tableNumber}: session=${result.sessionStatus}, order=${result.orderStatus} → color=${result.color}`);
+          // console.log(`  T${result.tableNumber}: session=${result.sessionStatus}, order=${result.orderStatus} → color=${result.color}`);
           return result;
         })
       );
@@ -129,16 +148,12 @@ class DashboardController {
    */
   static async getOrderDetails(req, res) {
     const { orderId } = req.params;
-    const email = req.user.email;
 
     try {
-      const [userResult] = await con.promise().query(
-        'SELECT restaurant_id FROM users WHERE email = ?',
-        [email]
-      );
+      const restaurantId = await DashboardController.resolveRestaurantId(req.user);
 
-      if (userResult.length === 0) {
-        return res.status(404).json({ message: 'User not found' });
+      if (!restaurantId) {
+        return res.status(404).json({ message: 'Restaurant not found for current user' });
       }
 
       // Get order header
@@ -150,7 +165,7 @@ class DashboardController {
         LEFT JOIN tables t ON ts.table_id = t.table_id
         WHERE o.id = ? AND t.restaurant_id = ?
         LIMIT 1`,
-        [orderId, userResult[0].restaurant_id]
+        [orderId, restaurantId]
       );
 
       if (order.length === 0) {

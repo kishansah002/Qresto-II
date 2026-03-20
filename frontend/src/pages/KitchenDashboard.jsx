@@ -1,48 +1,312 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogOut, ChefHat, Clock, AlertCircle } from 'lucide-react';
+import { ChefHat, LogOut, Bell, Clock3 } from 'lucide-react';
+import api from '../services/api';
+import socketService from '../services/socketService';
+import Swal from 'sweetalert2';
+import 'sweetalert2/dist/sweetalert2.min.css';
 import '../css/kitchenDashboard.css';
+import '../css/OrderPopup.css';
 
 const KitchenDashboard = () => {
   const navigate = useNavigate();
   const [kitchenUser, setKitchenUser] = useState(null);
+  const [orders, setOrders] = useState([]);
+  const [activeTab, setActiveTab] = useState('accepted');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [actionLoadingId, setActionLoadingId] = useState(null);
+  const [popupOrder, setPopupOrder] = useState(null);
+  const [menuPopupOrder, setMenuPopupOrder] = useState(null);
+  const [menuPopupLoading, setMenuPopupLoading] = useState(false);
+  const [menuPopupError, setMenuPopupError] = useState('');
+  const socketRef = useRef(null);
 
-  useEffect(() => {
-    // Check if kitchen user is logged in
-    const storedKitchenUser = localStorage.getItem('kitchenUser');
-    
-    // If not a kitchen user, redirect to login
-    if (!storedKitchenUser) {
-      navigate('/login');
+  const isToday = (dateValue) => {
+    if (!dateValue) return false;
+    const d = new Date(dateValue);
+    if (Number.isNaN(d.getTime())) return false;
+    const now = new Date();
+
+    return (
+      d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() &&
+      d.getDate() === now.getDate()
+    );
+  };
+
+  const normalizeOrder = (rawOrder) => {
+    if (!rawOrder) return null;
+    const id = rawOrder.id || rawOrder.order_id || rawOrder.orderId;
+    if (!id) return null;
+
+    return {
+      id: Number(id),
+      session_id: rawOrder.session_id || rawOrder.sessionId || null,
+      table_number: Number(rawOrder.table_number || rawOrder.tableNumber || 0),
+      status: rawOrder.status,
+      total_amount: Number(rawOrder.total_amount || rawOrder.orderTotal || 0),
+      item_count: Number(rawOrder.item_count || rawOrder.itemCount || 0),
+      created_at: rawOrder.created_at || rawOrder.orderCreatedAt || new Date().toISOString()
+    };
+  };
+
+  const upsertOrder = (incomingOrder, fromSocket = false) => {
+    const order = normalizeOrder(incomingOrder);
+    if (!order || !isToday(order.created_at)) return;
+
+    if (!['accepted', 'preparing', 'ready'].includes(order.status)) {
+      setOrders((prev) => prev.filter((o) => o.id !== order.id));
       return;
     }
 
-    try {
-      const user = JSON.parse(storedKitchenUser);
-      setKitchenUser(user);
-    } catch (err) {
-      console.error('Error parsing kitchen user:', err);
-      handleLogout();
-    }
-  }, [navigate]);
+    setOrders((prev) => {
+      const withoutCurrent = prev.filter((o) => o.id !== order.id);
+      const next = [order, ...withoutCurrent];
+      next.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      return next;
+    });
 
-  const handleLogout = () => {
-    localStorage.removeItem('kitchenUser');
-    navigate('/login');
+    if (fromSocket && order.status === 'accepted') {
+      setPopupOrder(order);
+      setTimeout(() => {
+        setPopupOrder((current) => (current?.id === order.id ? null : current));
+      }, 5000);
+    }
   };
 
-  if (!kitchenUser) {
+  const fetchOrders = async () => {
+    try {
+      setLoading(true);
+      const res = await api.get('/api/orders');
+      const nextOrders = (res.data?.orders || [])
+        .map(normalizeOrder)
+        .filter(Boolean)
+        .filter((o) => isToday(o.created_at));
+
+      setOrders(nextOrders);
+      setError('');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to fetch orders');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const storedKitchenUser = localStorage.getItem('kitchenUser');
+    const token = localStorage.getItem('accessToken');
+
+    if (!storedKitchenUser || !token) {
+      navigate('/login');
+      return undefined;
+    }
+
+    let parsedKitchenUser;
+
+    try {
+      parsedKitchenUser = JSON.parse(storedKitchenUser);
+      setKitchenUser(parsedKitchenUser);
+    } catch (err) {
+      handleLogout();
+      return undefined;
+    }
+
+    fetchOrders();
+
+    let removeNewOrderListener = null;
+    let removeStatusListener = null;
+
+    const connectSocket = async () => {
+      try {
+        const socket = await socketService.connect();
+        socketRef.current = socket;
+
+        const restaurantId = parsedKitchenUser.restaurant_id || parsedKitchenUser.restaurantId;
+        if (restaurantId) {
+          socket.emit('join_dashboard', { restaurantId });
+        }
+
+        const onNewOrder = (payload) => {
+          const order = normalizeOrder(payload?.order);
+          if (order?.status === 'accepted') {
+            upsertOrder(order, true);
+          }
+        };
+
+        const onOrderStatusUpdate = (payload) => {
+          upsertOrder(payload?.order, true);
+        };
+
+        socket.on('new_order', onNewOrder);
+        socket.on('order_status_update', onOrderStatusUpdate);
+
+        removeNewOrderListener = () => socket.off('new_order', onNewOrder);
+        removeStatusListener = () => socket.off('order_status_update', onOrderStatusUpdate);
+      } catch (err) {
+        console.error('Kitchen socket connection failed:', err);
+      }
+    };
+
+    connectSocket();
+
+    const todayCleanupInterval = setInterval(() => {
+      setOrders((prev) => prev.filter((o) => isToday(o.created_at)));
+    }, 60000);
+
+    return () => {
+      clearInterval(todayCleanupInterval);
+      removeNewOrderListener?.();
+      removeStatusListener?.();
+
+      const restaurantId = parsedKitchenUser?.restaurant_id || parsedKitchenUser?.restaurantId;
+      if (socketRef.current && restaurantId) {
+        socketRef.current.emit('leave_dashboard', { restaurantId });
+      }
+    };
+  }, [navigate]);
+
+  const groupedOrders = useMemo(() => {
+    const arrived = orders.filter((o) => o.status === 'accepted');
+    const preparing = orders.filter((o) => o.status === 'preparing');
+    const ready = orders.filter((o) => o.status === 'ready');
+
+    return { accepted: arrived, preparing, ready };
+  }, [orders]);
+
+  const handleStatusUpdate = async (orderId, nextStatus) => {
+    try {
+      setActionLoadingId(orderId);
+      const res = await api.put(`/api/orders/${orderId}/status`, { status: nextStatus });
+      if (res.data?.order) {
+        upsertOrder(res.data.order, false);
+      } else {
+        fetchOrders();
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to update order status');
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleShowMenuList = async (order) => {
+    try {
+      setMenuPopupError('');
+      setMenuPopupLoading(true);
+      setMenuPopupOrder({
+        orderId: order.id,
+        tableNumber: order.table_number,
+        createdAt: order.created_at,
+        items: [],
+        total: order.total_amount,
+        itemCount: order.item_count
+      });
+
+      const res = await api.get(`/api/dashboard/order/${order.id}`);
+      const details = res.data || {};
+      const normalizedItems = (details.items || []).map((item) => ({
+        itemId: item.itemId ?? item.item_id,
+        name: item.name ?? item.item_name ?? 'Item',
+        halfQuantity: Number(item.halfQuantity ?? item.half_quantity ?? 0),
+        fullQuantity: Number(item.fullQuantity ?? item.full_quantity ?? 0),
+        halfPrice: Number(item.halfPrice ?? item.half_price ?? 0),
+        fullPrice: Number(item.fullPrice ?? item.price ?? 0)
+      }));
+
+      setMenuPopupOrder({
+        orderId: details.orderId || order.id,
+        tableNumber: details.tableNumber || order.table_number,
+        createdAt: details.createdAt || order.created_at,
+        items: normalizedItems,
+        total: Number(details.total ?? order.total_amount ?? 0),
+        itemCount: normalizedItems.reduce(
+          (sum, item) => sum + Number(item.halfQuantity || 0) + Number(item.fullQuantity || 0),
+          0
+        )
+      });
+    } catch (err) {
+      setMenuPopupError(err.response?.data?.message || 'Failed to load order items');
+    } finally {
+      setMenuPopupLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    const result = await Swal.fire({
+      title: 'Are you sure?',
+      text: 'You will be logged out of kitchen dashboard!',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#ff6b35',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: 'Yes, log out!',
+      cancelButtonText: 'Cancel'
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+      await api.post('/api/auth/logout');
+    } catch (error) {
+      // Continue local cleanup even if server logout fails
+    }
+
+    localStorage.removeItem('kitchenUser');
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('user');
+    navigate('/login');
+
+    Swal.fire({
+      title: 'Logged Out!',
+      text: 'You have been successfully logged out.',
+      icon: 'success',
+      confirmButtonColor: '#ff6b35'
+    });
+  };
+
+  const visibleOrders = groupedOrders[activeTab] || [];
+
+  const renderActionButton = (order) => {
+    if (order.status === 'accepted') {
+      return (
+        <button
+          className="kitchen-order-btn"
+          onClick={() => handleStatusUpdate(order.id, 'preparing')}
+          disabled={actionLoadingId === order.id}
+        >
+          {actionLoadingId === order.id ? 'Updating...' : 'Start Cooking'}
+        </button>
+      );
+    }
+
+    if (order.status === 'preparing') {
+      return (
+        <button
+          className="kitchen-order-btn ready"
+          onClick={() => handleStatusUpdate(order.id, 'ready')}
+          disabled={actionLoadingId === order.id}
+        >
+          {actionLoadingId === order.id ? 'Updating...' : 'Mark Ready'}
+        </button>
+      );
+    }
+
+    return <span className="kitchen-ready-badge">Ready</span>;
+  };
+
+  if (!kitchenUser || loading) {
     return (
       <div className="kitchen-dashboard-loading">
         <div className="loading-spinner"></div>
-        <p>Loading...</p>
+        <p>Loading kitchen orders...</p>
       </div>
     );
   }
 
   return (
     <div className="kitchen-dashboard-container">
-      {/* Header */}
       <header className="kitchen-header">
         <div className="kitchen-header-left">
           <div className="kitchen-logo">
@@ -60,73 +324,146 @@ const KitchenDashboard = () => {
         </div>
       </header>
 
-      {/* Main Content */}
       <main className="kitchen-main-content">
-        {/* Status Section */}
-        <div className="kitchen-status-card">
-          <div className="status-card-header">
-            <Clock size={24} />
-            <h2>Your Status</h2>
-          </div>
-          <div className="status-card-body">
-            <div className="status-info">
-              <p className="status-label">Current Status</p>
-              <p className={`status-value ${kitchenUser.status}`}>
-                {kitchenUser.status === 'active' ? '🟢 Active' : '🔴 Disabled'}
-              </p>
+        {popupOrder && (
+          <div className="kitchen-popup" role="alert">
+            <Bell size={18} />
+            <div>
+              <strong>New Arrived Order</strong>
+              <p>Order #{popupOrder.id} • Table {popupOrder.table_number || '-'}</p>
             </div>
+            <button onClick={() => setPopupOrder(null)} className="kitchen-popup-close">×</button>
           </div>
+        )}
+
+        {error && <div className="kitchen-error-banner">{error}</div>}
+
+        <div className="kitchen-tab-header">
+          <button
+            className={`kitchen-tab ${activeTab === 'accepted' ? 'active' : ''}`}
+            onClick={() => setActiveTab('accepted')}
+          >
+            Arrived Orders <span>{groupedOrders.accepted.length}</span>
+          </button>
+          <button
+            className={`kitchen-tab ${activeTab === 'preparing' ? 'active' : ''}`}
+            onClick={() => setActiveTab('preparing')}
+          >
+            Preparing Orders <span>{groupedOrders.preparing.length}</span>
+          </button>
+          <button
+            className={`kitchen-tab ${activeTab === 'ready' ? 'active' : ''}`}
+            onClick={() => setActiveTab('ready')}
+          >
+            Prepared Orders <span>{groupedOrders.ready.length}</span>
+          </button>
         </div>
 
-        {/* Welcome Section */}
-        <div className="kitchen-welcome-card">
-          <div className="welcome-icon">
-            <ChefHat size={40} />
-          </div>
-          <h1>Welcome to Kitchen Dashboard</h1>
-          <p>You have read-only access to order management and kitchen operations.</p>
-        </div>
+        <div className="kitchen-orders-grid">
+          {visibleOrders.length === 0 && (
+            <div className="kitchen-empty-state">
+              <Clock3 size={28} />
+              <p>No orders in this tab for today.</p>
+            </div>
+          )}
 
-        {/* Features Grid */}
-        <div className="kitchen-features-grid">
-          <div className="feature-card">
-            <div className="feature-icon">📋</div>
-            <h3>View Orders</h3>
-            <p>Check incoming orders and manage kitchen workflow</p>
-          </div>
-
-          <div className="feature-card">
-            <div className="feature-icon">⏱️</div>
-            <h3>Real-time Updates</h3>
-            <p>Get instant notifications for new orders</p>
-          </div>
-
-          <div className="feature-card">
-            <div className="feature-icon">✅</div>
-            <h3>Status Updates</h3>
-            <p>Update order preparation status in real-time</p>
-          </div>
-        </div>
-
-        {/* Info Box */}
-        <div className="kitchen-info-box">
-          <div className="info-header">
-            <AlertCircle size={20} />
-            <h3>Important Information</h3>
-          </div>
-          <ul className="info-list">
-            <li>You have access to orders only</li>
-            <li>Your session will expire after inactivity</li>
-            <li>All actions are logged for security purposes</li>
-            <li>Do not share your login credentials</li>
-          </ul>
+          {visibleOrders.map((order) => (
+            <div className="kitchen-order-card" key={order.id}>
+              <div className="kitchen-order-top">
+                <h3>Order #{order.id}</h3>
+                <span className={`kitchen-order-status ${order.status}`}>{order.status}</span>
+              </div>
+              <p>Table: <strong>{order.table_number || '-'}</strong></p>
+              <p>Items: <strong>{order.item_count}</strong></p>
+              <p>Total: <strong>₹{Number(order.total_amount || 0).toFixed(2)}</strong></p>
+              <p className="kitchen-order-time">
+                {new Date(order.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </p>
+              <button
+                className="kitchen-menu-btn"
+                onClick={() => handleShowMenuList(order)}
+              >
+                Show Menu List
+              </button>
+              {renderActionButton(order)}
+            </div>
+          ))}
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="kitchen-footer">
-        <p>&copy; 2024 QResto Kitchen System. All rights reserved.</p>
-      </footer>
+      {menuPopupOrder && (
+        <div className="order-popup-overlay">
+          <div className="order-popup-content">
+            <div className="popup-header">
+              <h2>Order Items</h2>
+              <button className="close-btn" onClick={() => setMenuPopupOrder(null)}>×</button>
+            </div>
+
+            <div className="popup-body">
+              <div className="order-info">
+                <p className="table-number">
+                  Table <span className="number">{menuPopupOrder.tableNumber || '-'}</span>
+                </p>
+                <p className="order-time">
+                  {menuPopupOrder.createdAt
+                    ? new Date(menuPopupOrder.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                    : 'Just now'}
+                </p>
+              </div>
+
+              {menuPopupLoading && <p>Loading menu list...</p>}
+
+              {!menuPopupLoading && menuPopupOrder.items?.length > 0 && (
+                <div className="popup-items">
+                  <h3>Items</h3>
+                  <div className="popup-items-list">
+                    {menuPopupOrder.items.map((item, index) => (
+                      <div key={`${item.itemId || item.name}-${index}`} className="popup-item-container">
+                        <div className="popup-item-name-main">{item.name}</div>
+                        {item.halfQuantity > 0 && (
+                          <div className="popup-item-row">
+                            <div className="popup-item-left">
+                              <span className="popup-item-variant">Half</span>
+                              <span className="popup-item-qty">×{item.halfQuantity}</span>
+                            </div>
+                            <div className="popup-item-price">₹{Math.floor(item.halfQuantity * item.halfPrice)}</div>
+                          </div>
+                        )}
+                        {item.fullQuantity > 0 && (
+                          <div className="popup-item-row">
+                            <div className="popup-item-left">
+                              <span className="popup-item-variant">Full</span>
+                              <span className="popup-item-qty">×{item.fullQuantity}</span>
+                            </div>
+                            <div className="popup-item-price">₹{Math.floor(item.fullQuantity * item.fullPrice)}</div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {!menuPopupLoading && !menuPopupOrder.items?.length && (
+                <p>No items found for this order.</p>
+              )}
+
+              {menuPopupError && <div className="error-message">{menuPopupError}</div>}
+
+              <div className="order-summary">
+                <p>{menuPopupOrder.itemCount || 0} item(s)</p>
+                <p className="order-total">₹{Math.floor(Number(menuPopupOrder.total || 0))}</p>
+              </div>
+            </div>
+
+            <div className="popup-actions">
+              <button className="btn btn-later" onClick={() => setMenuPopupOrder(null)}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
