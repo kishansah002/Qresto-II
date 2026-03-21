@@ -21,6 +21,25 @@ const KitchenDashboard = () => {
   const [menuPopupLoading, setMenuPopupLoading] = useState(false);
   const [menuPopupError, setMenuPopupError] = useState('');
   const socketRef = useRef(null);
+  const notificationAudioRef = useRef(null);
+  const ordersRef = useRef([]);
+
+  useEffect(() => {
+    ordersRef.current = orders;
+  }, [orders]);
+
+  const playNotificationSound = () => {
+    const audio = notificationAudioRef.current;
+    if (!audio) return;
+
+    audio.currentTime = 0;
+    const playPromise = audio.play();
+    if (playPromise?.catch) {
+      playPromise.catch((err) => {
+        console.warn('Kitchen notification sound playback failed:', err);
+      });
+    }
+  };
 
   const isToday = (dateValue) => {
     if (!dateValue) return false;
@@ -54,6 +73,7 @@ const KitchenDashboard = () => {
   const upsertOrder = (incomingOrder, fromSocket = false) => {
     const order = normalizeOrder(incomingOrder);
     if (!order || !isToday(order.created_at)) return;
+    const isNewIncomingOrder = !ordersRef.current.some((o) => o.id === order.id);
 
     if (!['accepted', 'preparing', 'ready'].includes(order.status)) {
       setOrders((prev) => prev.filter((o) => o.id !== order.id));
@@ -67,8 +87,9 @@ const KitchenDashboard = () => {
       return next;
     });
 
-    if (fromSocket && order.status === 'accepted') {
+    if (fromSocket && order.status === 'accepted' && isNewIncomingOrder) {
       setPopupOrder(order);
+      playNotificationSound();
       setTimeout(() => {
         setPopupOrder((current) => (current?.id === order.id ? null : current));
       }, 5000);
@@ -464,6 +485,8 @@ const KitchenDashboard = () => {
           </div>
         </div>
       )}
+
+      <audio ref={notificationAudioRef} src="/Notification.aac" preload="auto" />
     </div>
   );
 };
