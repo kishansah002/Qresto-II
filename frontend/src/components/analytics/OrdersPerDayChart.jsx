@@ -19,6 +19,40 @@ const formatDateLabel = (value) => {
   });
 };
 
+const currency = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 2
+});
+
+const CustomTooltip = ({ active, payload, label }) => {
+  if (!active || !payload || payload.length === 0) {
+    return null;
+  }
+
+  const point = payload[0]?.payload || {};
+
+  return (
+    <div
+      style={{
+        background: '#fff',
+        border: '1px solid #fed7aa',
+        borderRadius: '10px',
+        padding: '10px 12px',
+        boxShadow: '0 8px 20px rgba(255, 107, 53, 0.15)'
+      }}
+    >
+      <p style={{ margin: 0, fontWeight: 700, color: '#1f2937' }}>{formatDateLabel(label)}</p>
+      <p style={{ margin: '6px 0 0', color: '#374151' }}>
+        Orders: <strong>{Number(point.totalOrders || 0)}</strong>
+      </p>
+      <p style={{ margin: '4px 0 0', color: '#374151' }}>
+        Revenue: <strong>{currency.format(Number(point.totalRevenue || 0))}</strong>
+      </p>
+    </div>
+  );
+};
+
 const OrdersPerDayChart = ({ points }) => {
   if (!points || points.length === 0) {
     return (
@@ -38,10 +72,7 @@ const OrdersPerDayChart = ({ points }) => {
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="date" tickFormatter={formatDateLabel} />
             <YAxis allowDecimals={false} />
-            <Tooltip
-              formatter={(value) => [value, 'Orders']}
-              labelFormatter={(label) => formatDateLabel(label)}
-            />
+            <Tooltip content={<CustomTooltip />} />
             <Line
               type="monotone"
               dataKey="totalOrders"

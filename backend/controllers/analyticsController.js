@@ -118,7 +118,8 @@ class AnalyticsController {
       const [rows] = await con.promise().query(
         `SELECT
            DATE(o.created_at) AS orderDate,
-           COUNT(*) AS totalOrders
+           COUNT(*) AS totalOrders,
+           COALESCE(SUM(o.total_amount), 0) AS totalRevenue
          FROM orders o
          JOIN table_sessions ts ON ts.session_id = o.session_id
          WHERE ts.restaurant_id = ?
@@ -135,7 +136,8 @@ class AnalyticsController {
         endDate,
         points: rows.map((row) => ({
           date: row.orderDate,
-          totalOrders: Number(row.totalOrders || 0)
+          totalOrders: Number(row.totalOrders || 0),
+          totalRevenue: Number(row.totalRevenue || 0)
         }))
       });
     } catch (error) {
