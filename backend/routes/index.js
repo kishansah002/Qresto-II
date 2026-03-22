@@ -15,6 +15,7 @@ const cartRoutes = require('./cart');
 const accessRoutes = require('./access');
 const dashboardRoutes = require('./dashboard');
 const kitchenRoutes = require('./kitchen');
+const analyticsRoutes = require('./analytics');
 const feedbackRoutes = require('../services/feedback');
 const categoryServiceRoutes = require('../services/categoryService');
 const menuServiceRoutes = require('../services/menuservice');
@@ -33,6 +34,7 @@ router.use('/cart', cartRoutes);
 router.use('/access', accessRoutes);
 router.use('/dashboard', dashboardRoutes);
 router.use('/kitchen', kitchenRoutes);
+router.use('/analytics', analyticsRoutes);
 router.use('/feedback', feedbackRoutes);
 
 // Legacy service routes (keeping for backward compatibility)
