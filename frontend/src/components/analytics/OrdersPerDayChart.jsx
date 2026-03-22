@@ -10,8 +10,13 @@ import {
 } from 'recharts';
 
 const formatDateLabel = (value) => {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
+  const raw = String(value || '');
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const date = match
+    ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    : new Date(value);
+
+  if (Number.isNaN(date.getTime())) return raw;
 
   return date.toLocaleDateString('en-IN', {
     day: '2-digit',
@@ -53,7 +58,27 @@ const CustomTooltip = ({ active, payload, label }) => {
   );
 };
 
-const OrdersPerDayChart = ({ points }) => {
+const ClickableDot = ({ cx, cy, payload, onPointClick }) => (
+  <circle
+    cx={cx}
+    cy={cy}
+    r={6}
+    fill="#f97316"
+    stroke="#ffffff"
+    strokeWidth={2}
+    style={{ cursor: 'pointer' }}
+    onClick={() => onPointClick?.(payload?.date)}
+  />
+);
+
+const OrdersPerDayChart = ({ points, onPointClick }) => {
+  const handleChartClick = (state) => {
+    const clickedDate = state?.activePayload?.[0]?.payload?.date;
+    if (clickedDate) {
+      onPointClick?.(clickedDate);
+    }
+  };
+
   if (!points || points.length === 0) {
     return (
       <div className="analytics-empty-block">
@@ -68,7 +93,11 @@ const OrdersPerDayChart = ({ points }) => {
       <h4>Orders Per Day</h4>
       <div className="analytics-chart-wrapper">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={points} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+          <LineChart
+            data={points}
+            margin={{ top: 10, right: 20, left: 0, bottom: 0 }}
+            onClick={handleChartClick}
+          >
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="date" tickFormatter={formatDateLabel} />
             <YAxis allowDecimals={false} />
@@ -78,8 +107,8 @@ const OrdersPerDayChart = ({ points }) => {
               dataKey="totalOrders"
               stroke="#f97316"
               strokeWidth={3}
-              dot={{ r: 4 }}
-              activeDot={{ r: 6 }}
+              dot={<ClickableDot onPointClick={onPointClick} />}
+              activeDot={<ClickableDot onPointClick={onPointClick} />}
             />
           </LineChart>
         </ResponsiveContainer>

@@ -8,7 +8,7 @@ class ProfileController {
         try {
             // Get user data
             const [userData] = await con.promise().query(
-                'SELECT email, cafename, phone_number, address, signupDate, enddate, restaurant_id FROM users WHERE email = ?', 
+                'SELECT email, cafename, phone_number, address, signupDate, enddate, restaurant_id, gst_type, gst_number FROM users WHERE email = ?', 
                 [email]
             );
             
@@ -79,12 +79,12 @@ class ProfileController {
     // Update user profile
     static async updateProfile(req, res) {
         const email = req.user.email;
-        const { cafename, phone_number, address } = req.body;
+        const { cafename, phone_number, address, gst_type, gst_number } = req.body;
 
         try {
             await con.promise().query(
-                'UPDATE users SET cafename = ?, phone_number = ?, address = ? WHERE email = ?',
-                [cafename, phone_number, address, email]
+                'UPDATE users SET cafename = ?, phone_number = ?, address = ?, gst_type = ?, gst_number = ? WHERE email = ?',
+                [cafename, phone_number, address, gst_type || 'none', gst_number || '', email]
             );
             res.json({ message: 'Profile updated successfully' });
         } catch (err) {

@@ -25,7 +25,9 @@ const Profile = () => {
         address: '',
         signupDate: '',
         banner: '',
-        enddate: ''
+        enddate: '',
+        gst_type: 'none',
+        gst_number: ''
     });
     const [editMode, setEditMode] = useState(false);
     const [tempData, setTempData] = useState({});
@@ -42,8 +44,14 @@ const Profile = () => {
                 });
                 console.log('API Response:', response.data);
                 
-                setUserData(response.data);
-                setTempData(response.data);
+                const profileData = {
+                    ...response.data,
+                    gst_type: response.data.gst_type || 'none',
+                    gst_number: response.data.gst_number || ''
+                };
+                
+                setUserData(profileData);
+                setTempData(profileData);
             } catch (error) {
                 console.error('Profile Error:', {
                     message: error.message,
@@ -294,6 +302,74 @@ const Profile = () => {
                                                 />
                                             ) : (
                                                 <div className="form-input readonly address">{userData.address}</div>
+                                            )}
+                                        </div>
+
+                                        {/* GST Type Dropdown */}
+                                        <div className="form-group">
+                                            <label className="form-label">
+                                                <svg
+                                                    className="label-icon"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                >
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        strokeWidth={2}
+                                                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                                                    />
+                                                </svg>
+                                                GST Type
+                                            </label>
+                                            {editMode ? (
+                                                <select
+                                                    name="gst_type"
+                                                    className="form-input"
+                                                    value={tempData.gst_type}
+                                                    onChange={handleInputChange}
+                                                >
+                                                    <option value="none">No GST</option>
+                                                    <option value="5">5% GST</option>
+                                                    <option value="18">18% GST</option>
+                                                </select>
+                                            ) : (
+                                                <div className="form-input readonly">
+                                                    {userData.gst_type === 'none' ? 'No GST' : `${userData.gst_type}% GST`}
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* GST Number Field */}
+                                        <div className="form-group">
+                                            <label className="form-label">
+                                                <svg
+                                                    className="label-icon"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                >
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        strokeWidth={2}
+                                                        d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
+                                                    />
+                                                </svg>
+                                                GST Number
+                                            </label>
+                                            {editMode ? (
+                                                <input
+                                                    type="text"
+                                                    name="gst_number"
+                                                    className="form-input"
+                                                    value={tempData.gst_number}
+                                                    onChange={handleInputChange}
+                                                    placeholder="Enter GST number"
+                                                />
+                                            ) : (
+                                                <div className="form-input readonly">{userData.gst_number || 'Not provided'}</div>
                                             )}
                                         </div>
 

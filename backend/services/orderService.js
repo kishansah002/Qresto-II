@@ -69,13 +69,33 @@ class OrderService {
                 return sum + halfPart + fullPart;
             }, 0);
 
-            // 4) Create order record
+            // 3a) Get restaurant's GST type
+            const [restaurantData] = await connection.query(
+                `SELECT ts.restaurant_id, u.gst_type 
+                 FROM table_sessions ts
+                 JOIN tables t ON ts.table_id = t.table_id
+                 JOIN users u ON t.restaurant_id = u.restaurant_id
+                 WHERE ts.session_id = ?`,
+                [sessionId]
+            );
+
+            const gstType = restaurantData[0]?.gst_type || 'none';
+            let taxAmount = 0;
+            let finalAmount = totalAmount;
+
+            if (gstType !== 'none') {
+                const gstPercentage = Number(gstType);
+                taxAmount = (totalAmount * gstPercentage) / 100;
+                finalAmount = totalAmount + taxAmount;
+            }
+
+            // 4) Create order record with tax and final_amount
             const [orderResult] = await connection.query(
                 `
-                INSERT INTO orders (session_id, status, total_amount, created_at, updated_at)
-                VALUES (?, 'placed', ?, NOW(), NOW())
+                INSERT INTO orders (session_id, status, total_amount, tax, final_amount, created_at, updated_at)
+                VALUES (?, 'placed', ?, ?, ?, NOW(), NOW())
                 `,
-                [sessionId, totalAmount]
+                [sessionId, totalAmount, taxAmount, finalAmount]
             );
 
             const orderId = orderResult.insertId;
@@ -135,6 +155,8 @@ class OrderService {
                 session_id: sessionId,
                 status: 'placed',
                 total_amount: Number(totalAmount),
+                tax: Number(taxAmount),
+                final_amount: Number(finalAmount),
                 table_number: tableInfo[0]?.table_number,
                 created_at: new Date(),
                 item_count: cartRows.reduce((sum, row) => sum + Number(row.half_quantity || 0) + Number(row.full_quantity || 0), 0),

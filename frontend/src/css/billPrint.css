@@ -1,0 +1,189 @@
+/* frontend/src/css/billPrint.css */
+* {
+  box-sizing: border-box;
+}
+
+.bill-print-wrap {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 16px;
+  background: #fff;
+}
+
+.bill-print-container {
+  width: 80mm;
+  max-width: 80mm;
+  min-width: 80mm;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid #000;
+  background: #fff;
+  color: #000;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 12px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.bill-container {
+  width: 80mm;
+  max-width: 100%;
+}
+
+.receipt-separator {
+  white-space: nowrap;
+  overflow: hidden;
+  margin: 6px 0;
+}
+
+.receipt-header {
+  text-align: center;
+}
+
+.receipt-header h1 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.receipt-header p,
+.receipt-footer p {
+  margin: 2px 0;
+}
+
+.receipt-meta,
+.receipt-summary {
+  margin: 4px 0;
+}
+
+.meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 2px 0;
+}
+
+.meta-row span:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.final-row {
+  font-weight: 700;
+}
+
+.receipt-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.receipt-items-table th,
+.receipt-items-table td {
+  padding: 2px 0;
+  vertical-align: top;
+}
+
+.receipt-items-table thead th {
+  border-bottom: 1px solid #000;
+  font-weight: 700;
+}
+
+.col-item {
+  width: 46%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.col-num {
+  width: 18%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.receipt-footer {
+  text-align: center;
+  margin-top: 6px;
+  font-weight: 700;
+}
+
+.receipt-actions {
+  margin-top: 12px;
+}
+
+.receipt-actions button {
+  border: 1px solid #000;
+  background: #fff;
+  color: #000;
+  padding: 8px 16px;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+@media (max-width: 360px) {
+  .bill-print-wrap {
+    padding: 8px;
+  }
+
+  .bill-container {
+    width: 100%;
+    min-width: 100%;
+    max-width: 100%;
+  }
+}
+
+@page {
+  size: 80mm auto;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    width: 80mm !important;
+    min-width: 80mm !important;
+    max-width: 80mm !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .bill-print-wrap {
+    min-height: auto;
+    padding: 16px;
+    margin: 0;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .bill-container {
+    width: 80mm !important;
+    min-width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 auto !important;
+    border: 1px solid #000 !important;
+    padding: 10px !important;
+    position: relative;
+    top: 0;
+    left: 0;
+  }
+
+  .print-hide {
+    display: none !important;
+  }
+
+  .bill-print-wrap * {
+    visibility: visible;
+  }
+}

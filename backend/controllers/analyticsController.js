@@ -117,7 +117,7 @@ class AnalyticsController {
 
       const [rows] = await con.promise().query(
         `SELECT
-           DATE(o.created_at) AS orderDate,
+           DATE_FORMAT(o.created_at, '%Y-%m-%d') AS orderDate,
            COUNT(*) AS totalOrders,
            COALESCE(SUM(o.total_amount), 0) AS totalRevenue
          FROM orders o
@@ -125,8 +125,8 @@ class AnalyticsController {
          WHERE ts.restaurant_id = ?
            AND o.created_at BETWEEN ? AND ?
            AND o.status NOT IN ('cancelled', 'declined')
-         GROUP BY DATE(o.created_at)
-         ORDER BY DATE(o.created_at) ASC`,
+         GROUP BY DATE_FORMAT(o.created_at, '%Y-%m-%d')
+         ORDER BY orderDate ASC`,
         [restaurantId, startDate, endDate]
       );
 
@@ -135,7 +135,7 @@ class AnalyticsController {
         startDate,
         endDate,
         points: rows.map((row) => ({
-          date: row.orderDate,
+          date: String(row.orderDate),
           totalOrders: Number(row.totalOrders || 0),
           totalRevenue: Number(row.totalRevenue || 0)
         }))
@@ -193,6 +193,52 @@ class AnalyticsController {
       }
 
       console.error('Error fetching top selling items analytics:', error);
+      return res.status(500).json({ message: 'Internal server error' });
+    }
+  }
+
+  static async getItemsByDate(req, res) {
+    try {
+      const restaurantId = await AnalyticsController.resolveRestaurantId(req.user);
+      if (!restaurantId) {
+        return res.status(404).json({ message: 'Restaurant not found for current user' });
+      }
+
+      const { date } = req.query;
+      const normalizedDate = String(date || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(normalizedDate)) {
+        return res.status(400).json({ message: 'Valid date (YYYY-MM-DD) is required' });
+      }
+
+      const { quantityExpr, itemNameExpr } = await AnalyticsController.buildTopItemsExpressions();
+
+      const [rows] = await con.promise().query(
+        `SELECT
+           oi.item_id AS itemId,
+           ${itemNameExpr} AS itemName,
+           SUM(${quantityExpr}) AS totalQuantity
+         FROM order_items oi
+         JOIN orders o ON o.id = oi.order_id
+         JOIN table_sessions ts ON ts.session_id = o.session_id
+         WHERE ts.restaurant_id = ?
+           AND DATE_FORMAT(o.created_at, '%Y-%m-%d') = ?
+           AND o.status NOT IN ('cancelled', 'declined')
+         GROUP BY oi.item_id, TRIM(COALESCE(oi.item_name, ''))
+         ORDER BY totalQuantity DESC, itemName ASC`,
+        [restaurantId, normalizedDate]
+      );
+
+      return res.json({
+        date: normalizedDate,
+        totalQuantity: rows.reduce((sum, row) => sum + Number(row.totalQuantity || 0), 0),
+        items: rows.map((row) => ({
+          itemId: Number(row.itemId),
+          itemName: row.itemName,
+          totalQuantity: Number(row.totalQuantity || 0)
+        }))
+      });
+    } catch (error) {
+      console.error('Error fetching items by date analytics:', error);
       return res.status(500).json({ message: 'Internal server error' });
     }
   }

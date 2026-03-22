@@ -32,6 +32,13 @@ class AnalyticsService {
     });
     return response.data;
   }
+
+  static async getItemsByDate(date) {
+    const response = await api.get('/api/analytics/items-by-date', {
+      params: { date }
+    });
+    return response.data;
+  }
 }
 
 export default AnalyticsService;

@@ -22,6 +22,11 @@ const AnalyticsDashboard = () => {
   });
   const [ordersPerDay, setOrdersPerDay] = useState([]);
   const [topItems, setTopItems] = useState([]);
+  const [selectedDate, setSelectedDate] = useState('');
+  const [dateItems, setDateItems] = useState([]);
+  const [dateItemsTotalQty, setDateItemsTotalQty] = useState(0);
+  const [dateItemsLoading, setDateItemsLoading] = useState(false);
+  const [dateItemsError, setDateItemsError] = useState('');
 
   const canRequestCustom = useMemo(
     () => filter !== 'custom' || (fromDate && toDate),
@@ -71,6 +76,36 @@ const AnalyticsDashboard = () => {
     loadAnalytics();
   }, [filter, fromDate, toDate, canRequestCustom]);
 
+  const handleDatePointClick = async (date) => {
+    if (!date) return;
+
+    const normalizedDate = String(date).slice(0, 10);
+
+    setSelectedDate(normalizedDate);
+    setDateItems([]);
+    setDateItemsTotalQty(0);
+    setDateItemsError('');
+    setDateItemsLoading(true);
+
+    try {
+      const data = await AnalyticsService.getItemsByDate(normalizedDate);
+      setDateItems(Array.isArray(data.items) ? data.items : []);
+      setDateItemsTotalQty(Number(data.totalQuantity || 0));
+    } catch (err) {
+      setDateItemsError(err.response?.data?.message || 'Failed to load items for selected date');
+    } finally {
+      setDateItemsLoading(false);
+    }
+  };
+
+  const closeDateItemsModal = () => {
+    setSelectedDate('');
+    setDateItems([]);
+    setDateItemsTotalQty(0);
+    setDateItemsError('');
+    setDateItemsLoading(false);
+  };
+
   return (
     <div className="analytics-page-container">
       <Navbar />
@@ -109,12 +144,43 @@ const AnalyticsDashboard = () => {
             />
 
             <div className="analytics-content-grid">
-              <OrdersPerDayChart points={ordersPerDay} />
+              <OrdersPerDayChart points={ordersPerDay} onPointClick={handleDatePointClick} />
               <TopItemsList items={topItems} />
             </div>
           </>
         )}
       </main>
+
+      {selectedDate && (
+        <div className="analytics-modal-overlay" onClick={closeDateItemsModal}>
+          <div className="analytics-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="analytics-modal-header">
+              <h3>Items Ordered • {new Date(selectedDate).toLocaleDateString('en-IN')}</h3>
+              <button type="button" onClick={closeDateItemsModal}>×</button>
+            </div>
+
+            {dateItemsLoading ? (
+              <p className="analytics-modal-loading">Loading items...</p>
+            ) : dateItemsError ? (
+              <p className="analytics-modal-error">{dateItemsError}</p>
+            ) : dateItems.length === 0 ? (
+              <p className="analytics-modal-empty">No items ordered on this date.</p>
+            ) : (
+              <>
+                <p className="analytics-modal-total">Total Qty: <strong>{dateItemsTotalQty}</strong></p>
+                <ul className="analytics-modal-list">
+                  {dateItems.map((item, index) => (
+                    <li key={`${item.itemId}-${item.itemName}-${index}`}>
+                    <span>{item.itemName}</span>
+                    <strong>{item.totalQuantity}</strong>
+                  </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

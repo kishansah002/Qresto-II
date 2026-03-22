@@ -13,6 +13,7 @@
 
 import React, { useState, useEffect } from 'react';
 import DashboardService from '../services/dashboardService';
+import BillPrint from './BillPrint';
 import '../css/BillSidebar.css';
 
 const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileView = false, onMobileClose }) => {
@@ -21,6 +22,8 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [contentCollapsed, setContentCollapsed] = useState(false);
+  const [showBillPrint, setShowBillPrint] = useState({ visible: false, data: null });
+  const [restaurantInfo, setRestaurantInfo] = useState({ cafeName: '', address: '', gstNumber: '', gstType: 'none' });
 
   const normalizeStatus = (status) => String(status || '').toLowerCase();
   const canEditBatch = (status) => {
@@ -35,10 +38,31 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
   useEffect(() => {
     if (order?.sessionId) {
       fetchSessionOrders();
+      fetchRestaurantInfo();
     } else {
       setOrderDetails({ items: [], total: 0, orders: [], batches: [] });
     }
   }, [order?.sessionId, refreshKey]);
+
+  const fetchRestaurantInfo = async () => {
+    try {
+      const token = localStorage.getItem('accessToken');
+      const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/profile`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      const data = await response.json();
+      setRestaurantInfo({
+        cafeName: data.cafename || '',
+        address: data.address || '',
+        gstNumber: data.gst_number || '',
+        gstType: data.gst_type || 'none'
+      });
+    } catch (err) {
+      console.error('Error fetching restaurant info:', err);
+    }
+  };
 
   useEffect(() => {
     if (table) {
@@ -56,25 +80,111 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
     }
   };
 
-  const handlePrintBill = async () => {
+  const handlePrintBill = () => {
     if (!order?.sessionId) {
       setError('No active session for this table');
       return;
     }
 
-    setLoading(true);
-    setError(null);
-
     try {
-      // TODO: Integrate with actual print/bill system
-      // For now, just close the table session
-      await DashboardService.closeTableSession(order.sessionId);
-      onStatusChange();
+      // Calculate totals from all batch items
+      let subtotal = 0;
+      const itemMap = new Map();
+
+      orderDetails.batches.forEach(batch => {
+        subtotal += batch.batchTotal || 0;
+        
+        // Collect and merge same items from all batches for bill
+        if (batch.items && batch.items.length > 0) {
+          batch.items.forEach(item => {
+            const halfQty = Number(item.halfQuantity || 0);
+            const fullQty = Number(item.fullQuantity || 0);
+            const halfPrice = Number(item.halfPrice || 0);
+            const fullPrice = Number(item.fullPrice || 0);
+            const lineTotal = item.lineTotal || ((halfQty * halfPrice) + (fullQty * fullPrice));
+            const itemName = item.name || 'Item';
+            const qty = halfQty + fullQty;
+            const mergeKey = `${itemName}__${fullPrice}`;
+            const variantText = `${halfQty > 0 ? `Half:${halfQty}` : ''}${halfQty > 0 && fullQty > 0 ? ' ' : ''}${fullQty > 0 ? `Full:${fullQty}` : ''}`;
+            
+            if (itemMap.has(mergeKey)) {
+              const existing = itemMap.get(mergeKey);
+              existing.quantity += qty;
+              existing.amount += lineTotal;
+              if (variantText) {
+                existing.variants = existing.variants
+                  ? `${existing.variants}, ${variantText}`
+                  : variantText;
+              }
+            } else {
+              itemMap.set(mergeKey, {
+                name: itemName,
+                quantity: qty,
+                price: fullPrice,
+                amount: lineTotal,
+                variants: variantText
+              });
+            }
+          });
+        }
+      });
+
+      const allItems = Array.from(itemMap.values());
+
+      // Calculate tax based on GST type
+      let tax = 0;
+      const gstPercentage = restaurantInfo.gstType === '5' ? 5 : restaurantInfo.gstType === '18' ? 18 : 0;
+      tax = (subtotal * gstPercentage) / 100;
+      
+      const finalAmount = subtotal + tax;
+
+      setShowBillPrint({
+        visible: true,
+        data: {
+          tableNumber: table?.tableNumber || 'Table',
+          cafeName: restaurantInfo.cafeName || 'Restaurant',
+          address: restaurantInfo.address || '',
+          gstNumber: restaurantInfo.gstNumber,
+          gstType: restaurantInfo.gstType,
+          items: allItems,
+          subtotal,
+          tax,
+          finalAmount,
+          timestamp: new Date().toLocaleString('en-IN')
+        }
+      });
+
+      // Trigger print after DOM updates and force bill-only print mode
+      setTimeout(() => {
+        let handled = false;
+
+        const finalizeAfterPrint = async () => {
+          if (handled) return;
+          handled = true;
+
+          document.body.classList.remove('bill-printing');
+
+          try {
+            await DashboardService.freeTableSession(order.sessionId);
+            setShowBillPrint({ visible: false, data: null });
+            setContentCollapsed(true);
+            onStatusChange();
+          } catch (freeErr) {
+            console.error('Error freeing table after print:', freeErr);
+            setError('Bill printed but failed to free table. Please free table manually.');
+          }
+        };
+
+        window.addEventListener('afterprint', finalizeAfterPrint, { once: true });
+        document.body.classList.add('bill-printing');
+        window.print();
+
+        // Fallback for browsers that may not fire afterprint reliably
+        setTimeout(finalizeAfterPrint, 2000);
+      }, 350);
     } catch (err) {
-      setError('Failed to print bill');
-      console.error(err);
-    } finally {
-      setLoading(false);
+      setError('Error generating bill: ' + err.message);
+      console.error('Error printing bill:', err);
     }
   };
 
@@ -363,6 +473,32 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
           </>
         )}
       </div>
+      )}
+
+      {/* Bill Print Modal */}
+      {showBillPrint?.visible && (
+        <div className="bill-modal-overlay">
+          <div className="bill-modal">
+            <button 
+              className="bill-modal-close"
+              onClick={() => setShowBillPrint({ visible: false, data: null })}
+            >
+              ✕
+            </button>
+            <BillPrint
+              table={showBillPrint.data?.tableNumber}
+              cafeName={showBillPrint.data?.cafeName}
+              address={showBillPrint.data?.address}
+              items={showBillPrint.data?.items}
+              subtotal={showBillPrint.data?.subtotal}
+              tax={showBillPrint.data?.tax}
+              finalAmount={showBillPrint.data?.finalAmount}
+              gstNumber={showBillPrint.data?.gstNumber}
+              gstType={showBillPrint.data?.gstType}
+              timestamp={showBillPrint.data?.timestamp}
+            />
+          </div>
+        </div>
       )}
     </div>
   );
