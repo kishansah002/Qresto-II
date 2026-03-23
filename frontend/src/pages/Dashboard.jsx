@@ -640,6 +640,14 @@ const Dashboard = () => {
     }
   };
 
+  const handleOpenManualBilling = () => {
+    setSelectedTable(null);
+    setSidebarRefreshTick((v) => v + 1);
+    if (isMobileView) {
+      setSidebarOpen(true);
+    }
+  };
+
   if (loading) {
     return <div className="dashboard-loading">Loading dashboard...</div>;
   }
@@ -650,7 +658,17 @@ const Dashboard = () => {
     <div className="dashboard-container">
       <header className="dashboard-header">
         <h1>🍽️ Tables </h1>
+        <div className="dashboard-actions-row">
+        <button
+          className="dashboard-manual-bill-btn"
+          onClick={handleOpenManualBilling}
+          type="button"
+        >
+          Manual Bill
+        </button>
+      </div>
       </header>
+
 
       {error && (
         <div className="error-banner">

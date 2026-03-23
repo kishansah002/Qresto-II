@@ -72,6 +72,7 @@ class DashboardController {
           ) as session_status
          FROM tables t
          WHERE t.restaurant_id = ?
+             AND t.table_code NOT LIKE 'MANUAL_INTERNAL_%'
          ORDER BY t.table_number ASC`,
         [restaurantId, restaurantId, restaurantId]
       );

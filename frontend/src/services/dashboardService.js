@@ -44,6 +44,48 @@ class DashboardService {
     const response = await api.post(`/api/dashboard/order/${orderId}/kitchen-status`, { status });
     return response.data;
   }
+
+  static async getManualBillingCatalog() {
+    const response = await api.get('/api/orders/manual/catalog');
+    return response.data;
+  }
+
+  static async getManualBillingCart(sessionId) {
+    const response = await api.get(`/api/orders/manual/cart/${sessionId}`);
+    return response.data;
+  }
+
+  static async updateManualBillingCartItem(sessionId, itemId, priceType, action) {
+    const response = await api.post('/api/orders/manual/cart/item', {
+      session_id: sessionId,
+      item_id: itemId,
+      price_type: priceType,
+      action
+    });
+    return response.data;
+  }
+
+  static async clearManualBillingCart(sessionId) {
+    const response = await api.post('/api/orders/manual/cart/clear', {
+      session_id: sessionId
+    });
+    return response.data;
+  }
+
+  static async createManualOrder(sessionId) {
+    const response = await api.post('/api/orders/manual', {
+      session_id: sessionId
+    });
+    return response.data;
+  }
+
+  static async completeManualOrder(orderId, sessionId) {
+    const response = await api.post('/api/orders/complete', {
+      order_id: orderId,
+      session_id: sessionId
+    });
+    return response.data;
+  }
 }
 
 export default DashboardService;

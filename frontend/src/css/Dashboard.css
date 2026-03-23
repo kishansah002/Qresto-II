@@ -27,6 +27,29 @@
   font-weight: 700;
 }
 
+.dashboard-actions-row {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 30px 0;
+}
+
+.dashboard-manual-bill-btn {
+  background: linear-gradient(135deg, #0056b3 0%, #0041a3 100%);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dashboard-manual-bill-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(0, 65, 163, 0.3);
+}
+
 .header-actions {
   display: flex;
   gap: 12px;
@@ -188,5 +211,13 @@
 
   .dashboard-content {
     padding: 16px;
+  }
+
+  .dashboard-actions-row {
+    padding: 10px 16px 0;
+  }
+
+  .dashboard-manual-bill-btn {
+    width: 100%;
   }
 }

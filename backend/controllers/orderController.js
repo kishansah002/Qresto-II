@@ -9,6 +9,10 @@ const { emitCartUpdate, emitOrderPlaced, emitOrderStatusUpdate } = require('../c
  */
 class OrderController {
     static async resolveRestaurantId(reqUser) {
+        if (reqUser?.restaurantId) {
+            return Number(reqUser.restaurantId);
+        }
+
         if (reqUser?.role === 'kitchen' && reqUser?.restaurantId) {
             return Number(reqUser.restaurantId);
         }
@@ -128,6 +132,224 @@ class OrderController {
             }
 
             res.status(500).json({ 
+                message: 'Internal server error',
+                code: 'ORDER_ERROR'
+            });
+        }
+    }
+
+    static isValidManualSessionId(sessionId) {
+        return typeof sessionId === 'string' && sessionId.length >= 8 && sessionId.length <= 128;
+    }
+
+    static async getManualBillingCatalog(req, res) {
+        try {
+            const restaurantId = await OrderController.resolveRestaurantId(req.user);
+
+            if (!restaurantId) {
+                return res.status(404).json({
+                    message: 'Restaurant not found for current user',
+                    code: 'RESTAURANT_NOT_FOUND'
+                });
+            }
+
+            const categories = await OrderService.getManualMenuCatalog(restaurantId);
+
+            return res.json({
+                categories
+            });
+        } catch (error) {
+            console.error('Error fetching manual billing catalog:', error);
+            return res.status(500).json({
+                message: 'Internal server error',
+                code: 'ORDER_ERROR'
+            });
+        }
+    }
+
+    static async getManualBillingCart(req, res) {
+        const { session_id } = req.params;
+
+        if (!OrderController.isValidManualSessionId(session_id)) {
+            return res.status(400).json({
+                message: 'Valid session_id is required',
+                code: 'INVALID_REQUEST'
+            });
+        }
+
+        try {
+            const restaurantId = await OrderController.resolveRestaurantId(req.user);
+
+            if (!restaurantId) {
+                return res.status(404).json({
+                    message: 'Restaurant not found for current user',
+                    code: 'RESTAURANT_NOT_FOUND'
+                });
+            }
+
+            const cart = await OrderService.getManualCart(session_id, restaurantId);
+            return res.json(cart);
+        } catch (error) {
+            console.error('Error fetching manual billing cart:', error);
+            return res.status(500).json({
+                message: 'Internal server error',
+                code: 'ORDER_ERROR'
+            });
+        }
+    }
+
+    static async updateManualBillingCartItem(req, res) {
+        const { session_id, item_id, price_type, action } = req.body;
+
+        if (!OrderController.isValidManualSessionId(session_id) || !item_id) {
+            return res.status(400).json({
+                message: 'session_id and item_id are required',
+                code: 'INVALID_REQUEST'
+            });
+        }
+
+        if (!['half', 'full'].includes(price_type)) {
+            return res.status(400).json({
+                message: 'price_type must be half or full',
+                code: 'INVALID_REQUEST'
+            });
+        }
+
+        if (!['increment', 'decrement'].includes(action)) {
+            return res.status(400).json({
+                message: 'action must be increment or decrement',
+                code: 'INVALID_REQUEST'
+            });
+        }
+
+        try {
+            const restaurantId = await OrderController.resolveRestaurantId(req.user);
+
+            if (!restaurantId) {
+                return res.status(404).json({
+                    message: 'Restaurant not found for current user',
+                    code: 'RESTAURANT_NOT_FOUND'
+                });
+            }
+
+            const cart = await OrderService.adjustManualCartItem(
+                session_id,
+                restaurantId,
+                Number(item_id),
+                price_type,
+                action
+            );
+
+            return res.json({
+                message: 'Cart updated successfully',
+                ...cart
+            });
+        } catch (error) {
+            console.error('Error updating manual billing cart:', error);
+
+            if (error.message === 'ITEM_NOT_FOUND') {
+                return res.status(404).json({
+                    message: 'Menu item not found',
+                    code: 'ITEM_NOT_FOUND'
+                });
+            }
+
+            if (error.message === 'MANUAL_TABLE_NOT_FOUND') {
+                return res.status(400).json({
+                    message: 'No table found for this restaurant. Create at least one table to use manual billing.',
+                    code: 'MANUAL_TABLE_NOT_FOUND'
+                });
+            }
+
+            if (error.message === 'MANUAL_SESSION_MISMATCH') {
+                return res.status(409).json({
+                    message: 'This manual session belongs to another restaurant.',
+                    code: 'MANUAL_SESSION_MISMATCH'
+                });
+            }
+
+            return res.status(500).json({
+                message: 'Internal server error',
+                code: 'ORDER_ERROR'
+            });
+        }
+    }
+
+    static async clearManualBillingCart(req, res) {
+        const { session_id } = req.body;
+
+        if (!OrderController.isValidManualSessionId(session_id)) {
+            return res.status(400).json({
+                message: 'session_id is required',
+                code: 'INVALID_REQUEST'
+            });
+        }
+
+        try {
+            const restaurantId = await OrderController.resolveRestaurantId(req.user);
+
+            if (!restaurantId) {
+                return res.status(404).json({
+                    message: 'Restaurant not found for current user',
+                    code: 'RESTAURANT_NOT_FOUND'
+                });
+            }
+
+            await con.promise().query(
+                'DELETE FROM cart_items WHERE session_id = ?',
+                [session_id]
+            );
+
+            return res.json({
+                message: 'Cart cleared successfully',
+                summary: {
+                    item_count: 0,
+                    total_amount: 0
+                }
+            });
+        } catch (error) {
+            console.error('Error clearing manual billing cart:', error);
+            return res.status(500).json({
+                message: 'Internal server error',
+                code: 'ORDER_ERROR'
+            });
+        }
+    }
+
+    static async createManualOrder(req, res) {
+        const { session_id } = req.body;
+
+        if (!OrderController.isValidManualSessionId(session_id)) {
+            return res.status(400).json({
+                message: 'Valid session_id is required',
+                code: 'INVALID_REQUEST'
+            });
+        }
+
+        try {
+            const restaurantId = await OrderController.resolveRestaurantId(req.user);
+
+            if (!restaurantId) {
+                return res.status(404).json({
+                    message: 'Restaurant not found for current user',
+                    code: 'RESTAURANT_NOT_FOUND'
+                });
+            }
+
+            const order = await OrderService.placeManualOrderFromCart(session_id, restaurantId);
+
+            return res.status(201).json(order);
+        } catch (error) {
+            console.error('Error creating manual order:', error);
+
+            if (error.message === 'CART_EMPTY') {
+                return res.status(400).json({
+                    message: 'Cart is empty. Add items before continuing.',
+                    code: 'CART_EMPTY'
+                });
+            }
+
+            return res.status(500).json({
                 message: 'Internal server error',
                 code: 'ORDER_ERROR'
             });
@@ -324,7 +546,35 @@ class OrderController {
      * Only CONTROLLER can complete order
      */
     static async completeOrder(req, res) {
-        const { session_id, controller_token } = req.body;
+        const { session_id, controller_token, order_id } = req.body;
+
+        if (order_id) {
+            if (!OrderController.isValidManualSessionId(session_id)) {
+                return res.status(400).json({
+                    message: 'Valid session_id is required',
+                    code: 'INVALID_REQUEST'
+                });
+            }
+
+            try {
+                const response = await OrderService.completeManualOrder(Number(order_id), session_id);
+                return res.json(response);
+            } catch (error) {
+                console.error('Error completing manual order:', error);
+
+                if (error.message === 'ORDER_NOT_FOUND') {
+                    return res.status(404).json({
+                        message: 'Order not found',
+                        code: 'ORDER_NOT_FOUND'
+                    });
+                }
+
+                return res.status(500).json({
+                    message: 'Internal server error',
+                    code: 'ORDER_ERROR'
+                });
+            }
+        }
 
         if (!session_id || !controller_token) {
             return res.status(400).json({ 

@@ -14,6 +14,7 @@
 import React, { useState, useEffect } from 'react';
 import DashboardService from '../services/dashboardService';
 import BillPrint from './BillPrint';
+import ManualBillingPanel from './ManualBillingPanel';
 import '../css/BillSidebar.css';
 
 const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileView = false, onMobileClose }) => {
@@ -302,7 +303,7 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
   return (
     <div className="bill-sidebar">
       <div className="sidebar-header">
-        <h2>{hasSelectedTable ? `Table ${table.tableNumber}` : 'Select a table'}</h2>
+        <h2>{hasSelectedTable ? `Table ${table.tableNumber}` : 'Manual Billing'}</h2>
         <button
           className="close-btn"
           onClick={() => {
@@ -321,7 +322,7 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
       {!contentCollapsed && (
       <div className="sidebar-content">
         {!hasSelectedTable ? (
-          <p className="no-items">No table selected</p>
+          <ManualBillingPanel />
         ) : (
           <>
         {/* Order Items */}
