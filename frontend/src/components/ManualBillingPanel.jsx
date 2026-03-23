@@ -33,6 +33,8 @@ const ManualBillingPanel = () => {
   const [loadingComplete, setLoadingComplete] = useState(false);
   const [pendingKeys, setPendingKeys] = useState({});
   const [error, setError] = useState('');
+  const [printConfirmOpen, setPrintConfirmOpen] = useState(false);
+  const [printConfirmBusy, setPrintConfirmBusy] = useState(false);
   const [restaurantInfo, setRestaurantInfo] = useState({
     cafeName: 'Restaurant',
     address: '',
@@ -206,7 +208,7 @@ const ManualBillingPanel = () => {
     await loadCart(sessionId);
   };
 
-  const triggerPrintAndReset = (completedOrder, sourceOrder) => {
+  const buildPrintPayload = (sourceOrder) => {
     const printItems = [];
 
     (sourceOrder?.items || []).forEach((item) => {
@@ -235,21 +237,8 @@ const ManualBillingPanel = () => {
       }
     });
 
-    if (printItems.length === 0) {
-      (completedOrder?.items || []).forEach((item) => {
-        const qty = Number(item.half_quantity || 0) + Number(item.full_quantity || 0);
-        const amount = Number(item.price || 0);
-        printItems.push({
-          name: item.item_name || 'Item',
-          quantity: qty || 1,
-          price: qty > 0 ? amount / qty : amount,
-          amount
-        });
-      });
-    }
-
     const payload = {
-      ...completedOrder,
+      ...sourceOrder,
       session_id: sessionId,
       cafeName: restaurantInfo.cafeName || 'Restaurant',
       address: restaurantInfo.address || '',
@@ -257,40 +246,52 @@ const ManualBillingPanel = () => {
       gstNumber: restaurantInfo.gstNumber || '',
       gstType: restaurantInfo.gstType || 'none',
       timestamp: new Date().toLocaleString('en-IN'),
-      billNumber: completedOrder?.order_id,
+      billNumber: sourceOrder?.order_id,
       table: 'Manual Billing',
       items: printItems
     };
 
-    setPrintData(payload);
+    return payload;
+  };
 
-    setTimeout(() => {
-      let handled = false;
+  const resetManualBillingState = async () => {
+    document.body.classList.remove('manual-billing-printing');
+    setPrintData(null);
+    setPrintConfirmOpen(false);
+    setPrintConfirmBusy(false);
+    setLoadingComplete(false);
 
-      const finalizePrint = async () => {
-        if (handled) return;
-        handled = true;
+    localStorage.removeItem(MANUAL_BILLING_SESSION_KEY);
+    const newSessionId = getOrCreateSessionId();
+    setSessionId(newSessionId);
 
-        document.body.classList.remove('manual-billing-printing');
-        setPrintData(null);
+    setPreviewOrder(null);
+    setSearchTerm('');
+    await loadCart(newSessionId);
+  };
 
-        localStorage.removeItem(MANUAL_BILLING_SESSION_KEY);
-        const newSessionId = getOrCreateSessionId();
-        setSessionId(newSessionId);
+  const handlePrintConfirmSuccess = async () => {
+    if (!previewOrder?.order_id || !sessionId || printConfirmBusy) return;
 
-        setPreviewOrder(null);
-        setSearchTerm('');
-        await loadCart(newSessionId);
-      };
+    setPrintConfirmBusy(true);
+    setError('');
 
-      window.addEventListener('afterprint', finalizePrint, { once: true });
-      document.body.classList.add('manual-billing-printing');
-      window.print();
+    try {
+      await DashboardService.completeManualOrder(previewOrder.order_id, sessionId);
+      await resetManualBillingState();
+    } catch (err) {
+      console.error('Error completing manual order after print confirmation:', err);
+      setError(err?.response?.data?.message || 'Failed to complete order');
+      setPrintConfirmBusy(false);
+      setLoadingComplete(false);
+    }
+  };
 
-      setTimeout(() => {
-        finalizePrint();
-      }, 1600);
-    }, 250);
+  const handlePrintConfirmCancel = () => {
+    document.body.classList.remove('manual-billing-printing');
+    setPrintData(null);
+    setPrintConfirmOpen(false);
+    setLoadingComplete(false);
   };
 
   const handlePrintAndComplete = async () => {
@@ -300,12 +301,24 @@ const ManualBillingPanel = () => {
     setLoadingComplete(true);
 
     try {
-      const completed = await DashboardService.completeManualOrder(previewOrder.order_id, sessionId);
-      triggerPrintAndReset(completed, previewOrder);
+      const payload = buildPrintPayload(previewOrder);
+      setPrintData(payload);
+
+      setTimeout(() => {
+        const previousAfterPrint = window.onafterprint;
+
+        window.onafterprint = () => {
+          window.onafterprint = previousAfterPrint || null;
+          document.body.classList.remove('manual-billing-printing');
+          setPrintConfirmOpen(true);
+        };
+
+        document.body.classList.add('manual-billing-printing');
+        window.print();
+      }, 250);
     } catch (err) {
-      console.error('Error completing manual order:', err);
-      setError(err?.response?.data?.message || 'Failed to complete order');
-    } finally {
+      console.error('Error preparing manual print:', err);
+      setError('Failed to open print dialog');
       setLoadingComplete(false);
     }
   };
@@ -409,9 +422,9 @@ const ManualBillingPanel = () => {
           {error && <div className="error-message">{error}</div>}
 
           <div className="manual-preview-actions">
-            <button className="btn btn-send" onClick={handleBackToBilling} disabled={loadingComplete}>Back</button>
+            <button className="btn btn-send" onClick={handleBackToBilling} disabled={loadingComplete || printConfirmOpen || printConfirmBusy}>Back</button>
             <button className="btn btn-print" onClick={handlePrintAndComplete} disabled={loadingComplete}>
-              {loadingComplete ? 'Completing...' : 'Print & Complete'}
+              {loadingComplete ? 'Printing...' : 'Print & Complete'}
             </button>
           </div>
         </div>
@@ -562,6 +575,34 @@ const ManualBillingPanel = () => {
             finalAmount={printData.final_amount}
             showActions={false}
           />
+        </div>
+      )}
+
+      {printConfirmOpen && (
+        <div className="manual-print-confirm-overlay">
+          <div className="manual-print-confirm-card">
+            <div className="manual-print-confirm-icon">🖨️</div>
+            <h3>Did the bill print successfully?</h3>
+            <p>Only confirm if the receipt came out correctly.</p>
+            <div className="manual-print-confirm-actions">
+              <button
+                type="button"
+                className="manual-print-confirm-btn secondary"
+                onClick={handlePrintConfirmCancel}
+                disabled={printConfirmBusy}
+              >
+                Not Printed
+              </button>
+              <button
+                type="button"
+                className="manual-print-confirm-btn primary"
+                onClick={handlePrintConfirmSuccess}
+                disabled={printConfirmBusy}
+              >
+                {printConfirmBusy ? 'Completing...' : 'Yes, Printed'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

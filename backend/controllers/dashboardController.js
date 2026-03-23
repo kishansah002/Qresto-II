@@ -654,6 +654,12 @@ class DashboardController {
         ['paid', sessionId, 'cancelled']
       );
 
+      // Clear any pending cart rows for this session
+      await connection.query(
+        'DELETE FROM cart_items WHERE session_id = ?',
+        [sessionId]
+      );
+
       // Close the session
       await connection.query(
         'UPDATE table_sessions SET status = ? WHERE session_id = ?',

@@ -385,3 +385,87 @@
   font-size: 13px;
   font-weight: 700;
 }
+
+.manual-print-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3000;
+  padding: 16px;
+}
+
+.manual-print-confirm-card {
+  width: min(420px, 100%);
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 18px 50px rgba(2, 6, 23, 0.28);
+  padding: 22px 20px 18px;
+  text-align: center;
+}
+
+.manual-print-confirm-icon {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 10px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
+}
+
+.manual-print-confirm-card h3 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.manual-print-confirm-card p {
+  margin: 10px 0 0;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.manual-print-confirm-actions {
+  margin-top: 18px;
+  display: flex;
+  gap: 10px;
+}
+
+.manual-print-confirm-btn {
+  flex: 1;
+  border: none;
+  border-radius: 10px;
+  padding: 11px 10px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.manual-print-confirm-btn.secondary {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.manual-print-confirm-btn.primary {
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  color: #fff;
+}
+
+.manual-print-confirm-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.16);
+}
+
+.manual-print-confirm-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}

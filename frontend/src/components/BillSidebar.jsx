@@ -24,6 +24,9 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
   const [error, setError] = useState(null);
   const [contentCollapsed, setContentCollapsed] = useState(false);
   const [showBillPrint, setShowBillPrint] = useState({ visible: false, data: null });
+  const [printConfirmOpen, setPrintConfirmOpen] = useState(false);
+  const [printConfirmBusy, setPrintConfirmBusy] = useState(false);
+  const [pendingPrintSessionId, setPendingPrintSessionId] = useState(null);
   const [restaurantInfo, setRestaurantInfo] = useState({ cafeName: '', address: '', gstNumber: '', gstType: 'none' });
 
   const normalizeStatus = (status) => String(status || '').toLowerCase();
@@ -87,6 +90,13 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
       return;
     }
 
+    if (loading) {
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
     try {
       // Calculate totals from all batch items
       let subtotal = 0;
@@ -140,7 +150,7 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
       const finalAmount = subtotal + tax;
 
       setShowBillPrint({
-        visible: true,
+        visible: false,
         data: {
           tableNumber: table?.tableNumber || 'Table',
           cafeName: restaurantInfo.cafeName || 'Restaurant',
@@ -157,36 +167,52 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
 
       // Trigger print after DOM updates and force bill-only print mode
       setTimeout(() => {
-        let handled = false;
-
-        const finalizeAfterPrint = async () => {
-          if (handled) return;
-          handled = true;
-
+        const previousAfterPrint = window.onafterprint;
+        window.onafterprint = async () => {
+          window.onafterprint = previousAfterPrint || null;
           document.body.classList.remove('bill-printing');
 
-          try {
-            await DashboardService.freeTableSession(order.sessionId);
-            setShowBillPrint({ visible: false, data: null });
-            setContentCollapsed(true);
-            onStatusChange();
-          } catch (freeErr) {
-            console.error('Error freeing table after print:', freeErr);
-            setError('Bill printed but failed to free table. Please free table manually.');
-          }
+          setPendingPrintSessionId(order.sessionId);
+          setPrintConfirmOpen(true);
         };
 
-        window.addEventListener('afterprint', finalizeAfterPrint, { once: true });
         document.body.classList.add('bill-printing');
         window.print();
-
-        // Fallback for browsers that may not fire afterprint reliably
-        setTimeout(finalizeAfterPrint, 2000);
       }, 350);
     } catch (err) {
       setError('Error generating bill: ' + err.message);
       console.error('Error printing bill:', err);
+      setLoading(false);
     }
+  };
+
+  const handlePrintConfirmSuccess = async () => {
+    if (!pendingPrintSessionId || printConfirmBusy) return;
+
+    setPrintConfirmBusy(true);
+    setError(null);
+
+    try {
+      await DashboardService.closeTableSession(pendingPrintSessionId);
+      setShowBillPrint({ visible: false, data: null });
+      setPrintConfirmOpen(false);
+      setPendingPrintSessionId(null);
+      setContentCollapsed(true);
+      onStatusChange();
+    } catch (closeErr) {
+      console.error('Error closing table after print confirmation:', closeErr);
+      setError('Bill confirmed as printed, but failed to complete order. Please retry.');
+    } finally {
+      setPrintConfirmBusy(false);
+      setLoading(false);
+    }
+  };
+
+  const handlePrintConfirmCancel = () => {
+    setPrintConfirmOpen(false);
+    setPendingPrintSessionId(null);
+    setShowBillPrint({ visible: false, data: null });
+    setLoading(false);
   };
 
   const handleSendBill = async () => {
@@ -477,27 +503,48 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
       )}
 
       {/* Bill Print Modal */}
-      {showBillPrint?.visible && (
-        <div className="bill-modal-overlay">
-          <div className="bill-modal">
-            <button 
-              className="bill-modal-close"
-              onClick={() => setShowBillPrint({ visible: false, data: null })}
-            >
-              ✕
-            </button>
-            <BillPrint
-              table={showBillPrint.data?.tableNumber}
-              cafeName={showBillPrint.data?.cafeName}
-              address={showBillPrint.data?.address}
-              items={showBillPrint.data?.items}
-              subtotal={showBillPrint.data?.subtotal}
-              tax={showBillPrint.data?.tax}
-              finalAmount={showBillPrint.data?.finalAmount}
-              gstNumber={showBillPrint.data?.gstNumber}
-              gstType={showBillPrint.data?.gstType}
-              timestamp={showBillPrint.data?.timestamp}
-            />
+      {showBillPrint?.data && (
+        <div className="bill-print-root-hidden">
+          <BillPrint
+            table={showBillPrint.data?.tableNumber}
+            cafeName={showBillPrint.data?.cafeName}
+            address={showBillPrint.data?.address}
+            items={showBillPrint.data?.items}
+            subtotal={showBillPrint.data?.subtotal}
+            tax={showBillPrint.data?.tax}
+            finalAmount={showBillPrint.data?.finalAmount}
+            gstNumber={showBillPrint.data?.gstNumber}
+            gstType={showBillPrint.data?.gstType}
+            timestamp={showBillPrint.data?.timestamp}
+            showActions={false}
+          />
+        </div>
+      )}
+
+      {printConfirmOpen && (
+        <div className="print-confirm-overlay">
+          <div className="print-confirm-card">
+            <div className="print-confirm-icon">🖨️</div>
+            <h3>Did the bill print successfully?</h3>
+            <p>Confirm only if the bill came out correctly from the printer.</p>
+            <div className="print-confirm-actions">
+              <button
+                type="button"
+                className="print-confirm-btn secondary"
+                onClick={handlePrintConfirmCancel}
+                disabled={printConfirmBusy}
+              >
+                Not Printed
+              </button>
+              <button
+                type="button"
+                className="print-confirm-btn primary"
+                onClick={handlePrintConfirmSuccess}
+                disabled={printConfirmBusy}
+              >
+                {printConfirmBusy ? 'Completing...' : 'Yes, Printed'}
+              </button>
+            </div>
           </div>
         </div>
       )}
