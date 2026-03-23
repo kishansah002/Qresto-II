@@ -1,87 +1,154 @@
 /**
- * Dashboard Page Styles
+ * Dashboard Styles - QResto POS
+ * Simple, efficient, responsive
  */
 
+/* Container */
 .dashboard-container {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: linear-gradient(135deg, #fff5eb 0%, #ffe5cc 100%);
-  padding: 5vh 22.5vw 5vh 18vw;
+  background: linear-gradient(135deg, #fff5f0 0%, #ffe8d6 100%);
+  padding: 2rem 25vw 2rem 20vw;
+  overflow: hidden;
 }
 
+/* Header */
 .dashboard-header {
-  background: linear-gradient(135deg, #f87d51 0%, #feb35d 100%);
+  background: linear-gradient(135deg, #ff8c42 0%, #ff6f28 100%);
   color: white;
-  padding: 20px 30px;
+  padding: 2rem;
+  border-radius: 15px;
+  box-shadow: 0 8px 32px rgba(255, 111, 40, 0.2);
+  margin-bottom: 2rem;
+  height: 15vh;
   display: flex;
-  justify-content: space-between;
+  justify-content:space-between;
   align-items: center;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  z-index: 100;
+  position: sticky;
+  top: 0;
+  z-index: 5;
 }
 
 .dashboard-header h1 {
   margin: 0;
   font-size: 28px;
-  font-weight: 700;
+  font-weight: 800;
+  font: small-caps bold 24px/1 sans-serif;
 }
 
-.dashboard-actions-row {
-  display: flex;
-  justify-content: flex-end;
-  padding: 12px 30px 0;
+/* Stats Grid */
+.dashboard-stats-section {
+  margin-bottom: 2rem;
 }
 
-.dashboard-manual-bill-btn {
-  background: linear-gradient(135deg, #0056b3 0%, #0041a3 100%);
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  padding: 8px 14px;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+.dashboard-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
 }
 
-.dashboard-manual-bill-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(0, 65, 163, 0.3);
+.stat-card {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 140, 66, 0.15);
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  transition: all 0.3s ease;
 }
 
-.header-actions {
-  display: flex;
-  gap: 12px;
+.stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
-.btn-refresh,
-.btn-logout {
-  background: rgba(255, 255, 255, 0.2);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  padding: 10px 16px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-weight: 600;
-  transition: all 0.3s;
-}
-
-.btn-refresh:hover,
-.btn-logout:hover {
-  background: rgba(255, 255, 255, 0.3);
-  border-color: rgba(255, 255, 255, 0.5);
-  transform: translateY(-2px);
-}
-
-.error-banner {
-  background: #fee;
-  color: #c33;
-  padding: 16px 30px;
+.stat-card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid #fcc;
+  margin-bottom: 0.75rem;
+}
+
+.stat-card-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.stat-card-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  background: linear-gradient(135deg, #ff8c42 0%, #ff6f28 100%);
+  color: white;
+}
+
+.stat-card-value {
+  font-size: 32px;
+  font-weight: 800;
+  background: linear-gradient(135deg, #ff8c42 0%, #ff6f28 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 0.25rem;
+}
+
+.stat-card-subtitle {
+  font-size: 11px;
+  color: #999;
+}
+
+/* Actions */
+.dashboard-actions-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.dashboard-manual-bill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: white;
+  color: orange;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(255, 111, 40, 0.25);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  font: small-caps bold 15px/1 sans-serif;
+}
+
+.dashboard-manual-bill-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255, 111, 40, 0.35);
+}
+
+/* Error Banner */
+.error-banner {
+  background: #fee;
+  color: #c33;
+  padding: 1rem 1.5rem;
+  border-radius: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  font-weight: 600;
 }
 
 .error-banner button {
@@ -90,134 +157,254 @@
   color: #c33;
   font-size: 20px;
   cursor: pointer;
-  padding: 0;
   width: 28px;
   height: 28px;
+  border-radius: 6px;
+  transition: all 0.3s ease;
+}
+
+.error-banner button:hover {
+  background: rgba(204, 51, 51, 0.1);
+}
+
+.pending-orders-banner {
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px solid #fbbf24;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  color: #92400e;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(251, 191, 36, 0.18);
+}
+
+/* Tables Section */
+.tables-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.tables-section-title {
+  font-size: 22px;
+  font-weight: 800;
+  color: #2d2d2d;
+}
+
+.tables-legend {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #666;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.legend-dot.available { background: #fff; border: 2px solid #ddd; }
+.legend-dot.new-order { background: #ff6b6b; }
+.legend-dot.accepted { background: #4c9aff; }
+.legend-dot.preparing { background: #ffc107; }
+.legend-dot.ready { background: #28a745; }
+
+/* Tables Grid */
+.tables-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 1.5rem;
+  padding: 0 0 2rem;
+  height: 100%;
+  overflow-y: auto;
+  min-height: 0;
 }
 
 .dashboard-content {
   flex: 1;
-  overflow-y: auto;
-  padding: 30px;
+  min-height: 0;
+  overflow: hidden;
 }
 
-.tables-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 20px;
-  max-width: 1400px;
-  margin: 0 auto;
-}
-
+/* Loading */
 .dashboard-loading {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   height: 100vh;
-  font-size: 18px;
+  gap: 1rem;
+}
+
+.dashboard-loading-spinner {
+  width: 50px;
+  height: 50px;
+  border: 3px solid rgba(255, 140, 66, 0.2);
+  border-top: 3px solid #ff8c42;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.dashboard-loading-text {
+  font-size: 16px;
+  font-weight: 600;
   color: #666;
 }
 
-/* Kitchen Panel for Testing */
+/* Kitchen Panel */
 .kitchen-panel {
   position: fixed;
   bottom: 20px;
   left: 20px;
   background: white;
-  padding: 16px;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  padding: 16px 20px;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
   display: flex;
-  gap: 8px;
+  gap: 10px;
   align-items: center;
   z-index: 1000;
 }
 
 .kitchen-panel span {
-  font-weight: 600;
-  white-space: nowrap;
+  font-weight: 700;
+  font-size: 13px;
+  color: #2d2d2d;
 }
 
 .kitchen-panel button {
   background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
   color: white;
   border: none;
-  padding: 8px 12px;
-  border-radius: 4px;
+  padding: 8px 16px;
+  border-radius: 10px;
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 13px;
-  transition: all 0.3s;
+  transition: all 0.3s ease;
 }
 
 .kitchen-panel button:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(255, 152, 0, 0.3);
+  box-shadow: 0 4px 12px rgba(255, 193, 7, 0.3);
 }
 
-/* Scrollbar */
-.dashboard-content::-webkit-scrollbar {
-  width: 8px;
+/* Animations */
+.fade-in {
+  animation: fadeIn 0.4s ease;
 }
 
-.dashboard-content::-webkit-scrollbar-track {
-  background: #f1f1f1;
-}
-
-.dashboard-content::-webkit-scrollbar-thumb {
-  background: #999;
-  border-radius: 4px;
-}
-
-.dashboard-content::-webkit-scrollbar-thumb:hover {
-  background: #666;
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Responsive */
+@media (max-width: 1400px) {
+  .dashboard-container {
+    padding: 2rem 3vw 2rem 18vw;
+  }
+}
+
 @media (max-width: 1200px) {
+  .dashboard-container {
+    padding: 1.5rem 2vw 1.5rem 18vw;
+  }
+  
   .tables-grid {
     grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   }
+}
 
-  .dashboard-content {
-    padding: 20px;
+@media (max-width: 1024px) {
+  .dashboard-container {
+    padding: 1.5rem 1rem;
+  }
+  
+  .dashboard-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .tables-legend {
+    display: none;
   }
 }
 
 @media (max-width: 768px) {
+  .dashboard-container {
+    padding: 1rem;
+  }
+  
+  .dashboard-header {
+    padding: 1.5rem;
+    border-radius: 16px;
+  }
+  
+  .dashboard-header h1 {
+    font-size: 22px;
+  }
+  
+  .stat-card {
+    padding: 1.25rem;
+  }
+  
+  .stat-card-value {
+    font-size: 28px;
+  }
+  
   .tables-grid {
     grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    gap: 12px;
+    gap: 1rem;
   }
-
-  .dashboard-header {
-    padding: 16px;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .dashboard-header h1 {
-    font-size: 20px;
-  }
-
-  .header-actions {
-    width: 100%;
-  }
-
-  .btn-refresh,
-  .btn-logout {
-    flex: 1;
-  }
-
-  .dashboard-content {
-    padding: 16px;
-  }
-
-  .dashboard-actions-row {
-    padding: 10px 16px 0;
-  }
-
+  
   .dashboard-manual-bill-btn {
     width: 100%;
+  }
+  
+  .tables-section-title {
+    font-size: 18px;
+  }
+  
+  .kitchen-panel {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .dashboard-stats-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  
+  .tables-grid {
+    grid-template-columns: repeat(auto-fill, minmax(85px, 1fr));
+  }
+  
+  .dashboard-header h1 {
+    font-size: 20px;
   }
 }

@@ -1,29 +1,30 @@
+/* Orders Page - Professional Design */
 .orders-page {
   min-height: 100vh;
-  background-color: #f5f5f5;
+  background: #fafafa;
   display: flex;
   flex-direction: column;
   padding-bottom: 70px;
 }
 
+/* Header */
 .orders-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px;
-  background-color: #fff;
-  border-bottom: 1px solid #e0e0e0;
+  padding: 1rem 1.25rem;
+  background: white;
+  border-bottom: 1px solid #e5e5e5;
   position: sticky;
   top: 0;
-  z-index: 50;
-  gap: 16px;
+  z-index: 100;
 }
 
 .orders-header h1 {
   margin: 0;
-  font-size: 24px;
-  font-weight: 600;
-  color: #333;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a1a1a;
   flex: 1;
   text-align: center;
 }
@@ -32,26 +33,22 @@
   background: none;
   border: none;
   cursor: pointer;
-  font-size: 16px;
-  padding: 8px;
-  color: #666;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  border-radius: 4px;
-  transition: background-color 0.3s ease;
+  font-size: 15px;
+  padding: 6px 0;
+  color: #333;
+  font-weight: 600;
+  transition: color 0.2s;
 }
 
 .back-btn:hover {
-  background-color: #f0f0f0;
+  color: #ff6f28;
 }
 
 .header-spacer {
-  min-width: 44px;
+  width: 50px;
 }
 
+/* Loading & Error */
 .orders-loading,
 .orders-error {
   flex: 1;
@@ -59,40 +56,39 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  font-size: 16px;
+  font-size: 15px;
   text-align: center;
 }
 
 .orders-loading {
-  color: #666;
+  color: #999;
 }
 
 .orders-error {
   color: #d32f2f;
-  background-color: #ffebee;
+  background: #fff3f3;
+  margin: 16px;
+  border-radius: 8px;
+  border-left: 3px solid #d32f2f;
 }
 
+/* Status Toast */
 .orders-status-toast {
   position: fixed;
-  right: 12px;
-  bottom: 84px;
-  background: rgba(28, 28, 30, 0.92);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 10px;
-  padding: 10px 12px;
-  font-size: 13px;
-  line-height: 1.35;
-  z-index: 2500;
-  width: max-content;
-  max-width: min(320px, calc(100vw - 24px));
-  word-break: break-word;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
-  animation: ordersToastIn 0.22s ease-out;
-  pointer-events: none;
+  right: 16px;
+  bottom: 90px;
+  background: #1a1a1a;
+  color: white;
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 14px;
+  z-index: 1000;
+  max-width: calc(100vw - 32px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
+  animation: toastSlideIn 0.3s ease;
 }
 
-@keyframes ordersToastIn {
+@keyframes toastSlideIn {
   from {
     opacity: 0;
     transform: translateY(8px);
@@ -103,198 +99,319 @@
   }
 }
 
+/* No Orders */
 .no-orders {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 40px 24px;
+  padding: 80px 24px;
   text-align: center;
+  background: white;
+  margin: 16px;
+  border-radius: 12px;
 }
 
 .no-orders-icon {
   font-size: 64px;
   margin-bottom: 16px;
+  opacity: 0.5;
 }
 
 .no-orders p {
-  font-size: 18px;
+  font-size: 16px;
   color: #666;
   margin: 0 0 24px 0;
 }
 
 .back-to-menu-btn {
-  padding: 12px 24px;
-  background-color: #ff6b6b;
+  padding: 12px 32px;
+  background: #ff6f28;
   color: white;
   border: none;
   border-radius: 8px;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.3s ease;
+  transition: background 0.2s;
 }
 
 .back-to-menu-btn:hover {
-  background-color: #ff5252;
+  background: #e55d1a;
 }
 
+/* Orders Container */
 .orders-container {
   flex: 1;
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 16px;
+  max-width: 800px;
+  width: 100%;
+  margin: 0 auto;
 }
 
+/* Order Card */
 .order-batch {
-  background-color: #fff;
-  border-radius: 8px;
-  padding: 16px;
-  border-left: 4px solid #ff6b6b;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  transition: box-shadow 0.3s ease;
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  transition: box-shadow 0.2s;
 }
 
 .order-batch:hover {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
+/* Order Header */
 .order-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 20px;
 }
 
 .order-id {
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
+  font-size: 17px;
+  font-weight: 700;
+  color: #1a1a1a;
 }
 
 .order-status {
-  padding: 4px 12px;
-  border-radius: 16px;
+  padding: 6px 14px;
+  border-radius: 20px;
   color: white;
   font-size: 12px;
   font-weight: 600;
   text-transform: capitalize;
+  letter-spacing: 0.3px;
 }
 
+/* Progress Bar */
+.order-progress {
+  margin: 20px 0;
+  position: relative;
+}
+
+.progress-steps {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+}
+
+/* Progress Line */
+.progress-line {
+  position: absolute;
+  top: 16px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #e5e5e5;
+  z-index: 0;
+}
+
+.progress-line-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: linear-gradient(135deg, #ff7e00, #ff3d00);
+  transition: width 0.5s ease;
+  border-radius: 3px;
+}
+
+/* Progress Step */
+.progress-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  position: relative;
+  z-index: 1;
+}
+
+.step-circle {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: white;
+  border: 3px solid #e5e5e5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0px;
+  color: #999;
+  transition: all 0.3s ease;
+}
+
+.progress-step.active .step-circle {
+  border-color: yellow;
+  background: yellow;
+  color: white;
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1);
+}
+
+.progress-step.completed .step-circle {
+  border-color: yellow;
+  background: yellow;
+  color: white;
+}
+
+.step-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #999;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.progress-step.active .step-label,
+.progress-step.completed .step-label {
+  color: #10b981;
+}
+
+/* Order Items */
 .order-items {
-  margin: 12px 0;
+  margin: 20px 0;
   border-top: 1px solid #f0f0f0;
   border-bottom: 1px solid #f0f0f0;
-  padding: 12px 0;
+  padding: 16px 0;
 }
 
 .order-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 0;
+  padding: 10px 0;
   font-size: 14px;
-  color: #555;
 }
 
 .item-name {
   flex: 1;
+  color: #333;
+  font-weight: 500;
 }
 
 .item-quantity {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
   font-weight: 600;
-  color: #ff6b6b;
   margin-left: 16px;
 }
 
 .item-quantity span {
-  background-color: #f5f5f5;
-  padding: 2px 8px;
-  border-radius: 4px;
+  background: #f5f5f5;
+  padding: 4px 8px;
+  border-radius: 6px;
   font-size: 12px;
+  color: #666;
+  font-weight: 600;
 }
 
+/* Order Footer */
 .order-total {
-  font-size: 14px;
-  font-weight: 600;
-  color: #333;
-  margin: 12px 0 8px 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 16px 0 8px 0;
 }
 
 .order-time {
-  font-size: 12px;
+  font-size: 13px;
   color: #999;
 }
 
+/* Responsive */
 @media (max-width: 768px) {
-  .orders-header {
-    padding: 12px;
-    gap: 12px;
-  }
-
-  .orders-header h1 {
-    font-size: 20px;
-  }
-
   .orders-container {
     padding: 12px;
-    gap: 12px;
   }
 
   .order-batch {
-    padding: 12px;
+    padding: 16px;
+  }
+
+  .progress-steps {
+    gap: 8px;
+  }
+
+  .step-circle {
+    width: 11px;
+    height: 11px;
+    font-size: 10px;
+    border-width: 3px;
+  }
+
+  .step-label {
+    font-size: 10px;
   }
 }
 
 @media (max-width: 480px) {
   .orders-header {
-    padding: 10px;
-    gap: 8px;
+    padding: 1rem;
   }
 
   .orders-header h1 {
-    font-size: 18px;
-  }
-
-  .back-btn {
-    min-width: 40px;
-    min-height: 40px;
-    font-size: 14px;
+    font-size: 17px;
   }
 
   .orders-container {
     padding: 8px;
-    gap: 8px;
   }
 
   .order-batch {
-    padding: 10px;
-    border-left-width: 3px;
+    padding: 14px;
   }
 
   .order-id {
-    font-size: 14px;
+    font-size: 16px;
   }
 
   .order-status {
     font-size: 11px;
-    padding: 3px 10px;
+    padding: 5px 12px;
+  }
+
+  .step-circle {
+    width: 10px;
+    height: 10px;
+    font-size: 0;
+    border-width: 3px;
+  }
+
+  .step-label {
+    font-size: 9px;
+  }
+
+  .progress-line {
+    top: 4px;
+    height: 2px;
   }
 
   .order-item {
     font-size: 13px;
+    padding: 8px 0;
+  }
+
+  .item-quantity span {
+    font-size: 11px;
+    padding: 3px 6px;
   }
 
   .order-total {
-    font-size: 13px;
+    font-size: 15px;
   }
 
   .order-time {
-    font-size: 11px;
+    font-size: 12px;
   }
 }

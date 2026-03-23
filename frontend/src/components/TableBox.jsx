@@ -1,5 +1,5 @@
 /**
- * TableBox Component
+ * TableBox Component - Modern Design
  * Represents a single table in the dashboard grid
  * 
  * Color mapping:
@@ -16,37 +16,79 @@ import './TableBox.css';
 const TableBox = ({ table, onClick }) => {
   console.log(`🎨 Rendering TableBox ${table.tableNumber}: color=${table.color}, status=${table.orderStatus}`);
   
-  const getStatusLabel = () => {
+  const getStatusConfig = () => {
     const statusMap = {
-      white: 'Available',
-      red: 'Pending',
-      blue: 'Accepted',
-      yellow: 'Preparing',
-      green: 'Ready'
+      white: {
+        label: 'Available',
+        icon: '✓',
+        gradient: false
+      },
+      red: {
+        label: 'New Order',
+        icon: '🔔',
+        gradient: true
+      },
+      blue: {
+        label: 'Sent To Kitchen',
+        icon: '🧑‍🍳',
+        gradient: true
+      },
+      yellow: {
+        label: 'Preparing',
+        icon: '🍳',
+        gradient: true
+      },
+      green: {
+        label: 'Ready',
+        icon: '✨',
+        gradient: true
+      }
     };
-    return statusMap[table.color] || 'Unknown';
+    return statusMap[table.color] || statusMap.white;
   };
+
+  const statusConfig = getStatusConfig();
 
   return (
     <div
       className={`table-box color-${table.color}`}
       onClick={onClick}
     >
-      <div className="table-number">
-        {table.tableNumber}
-      </div>
-
-      {table.orderStatus && table.color !== 'white' && (
-        <div className="table-status">
-          {getStatusLabel()}
+      {/* Status Badge */}
+      {table.color !== 'white' && (
+        <div className="table-badge">
+          <span className="badge-icon">{statusConfig.icon}</span>
         </div>
       )}
 
-      {table.color !== 'white' && table.itemCount > 0 && (
+      {/* Table Number - Main Focus */}
+      <div className="table-number-wrapper">
+        <div className="table-label">Table</div>
+        <div className="table-number">{table.tableNumber}</div>
+      </div>
+
+      {/* Status Label */}
+      <div className="table-status">
+        {statusConfig.label}
+      </div>
+
+      {/* Order Info */}
+      {/* {table.color !== 'white' && table.itemCount > 0 && (
         <div className="table-info">
-          <span className="item-count">{table.itemCount} items</span>
-          <span className="item-total">₹{Math.floor(table.orderTotal)}</span>
+          <div className="info-row">
+            <span className="info-icon">📦</span>
+            <span className="item-count">{table.itemCount} {table.itemCount === 1 ? 'item' : 'items'}</span>
+          </div>
+          <div className="info-row info-total">
+            <span className="info-icon">💰</span>
+            <span className="item-total">₹{Math.floor(table.orderTotal)}</span>
+          </div>
         </div>
+      )} */}
+
+      {/* Decorative Corner Element */}
+      {table.color !== 'white' && (
+        <div className="table-corner-decoration"></div>
       )}
     </div>
   );

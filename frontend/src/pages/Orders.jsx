@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router';
 import menuservice from '../services/menuservice';
 import BottomNavBar from '../components/BottomNavBar';
 import socketService from '../services/socketService';
@@ -168,6 +168,32 @@ const Orders = () => {
     return status.charAt(0).toUpperCase() + status.slice(1);
   };
 
+  const getProgressPercentage = (status) => {
+    switch (status) {
+      case 'placed':
+        return 10;
+      case 'accepted':
+        return 35;
+      case 'preparing':
+        return 64;
+      case 'ready':
+        return 100;
+      default:
+        return 0;
+    }
+  };
+
+  const isStepActive = (orderStatus, stepStatus) => {
+    const statusOrder = ['placed', 'accepted', 'preparing', 'ready'];
+    const orderIndex = statusOrder.indexOf(orderStatus);
+    const stepIndex = statusOrder.indexOf(stepStatus);
+    return orderIndex >= stepIndex;
+  };
+
+  const isStepCurrent = (orderStatus, stepStatus) => {
+    return orderStatus === stepStatus;
+  };
+
   if (!sessionId) {
     return (
       <div className="orders-page">
@@ -216,7 +242,7 @@ const Orders = () => {
         {statusToast.show && <div className="orders-status-toast">{statusToast.message}</div>}
         <header className="orders-header">
           <button className="back-btn" onClick={() => navigate(-1)}>
-            ← Back
+            ←
           </button>
           <h1>Orders</h1>
           <div className="header-spacer"></div>
@@ -264,6 +290,38 @@ const Orders = () => {
                 style={{ backgroundColor: getStatusColor(order.status) }}
               >
                 {getStatusLabel(order.status)}
+              </div>
+            </div>
+
+            {/* Progress Bar */}
+            <div className="order-progress">
+              <div className="progress-steps">
+                <div className="progress-line">
+                  <div 
+                    className="progress-line-fill" 
+                    style={{ width: `${getProgressPercentage(order.status)}%` }}
+                  ></div>
+                </div>
+                
+                <div className={`progress-step ${isStepActive(order.status, 'placed') ? 'completed' : ''} ${isStepCurrent(order.status, 'placed') ? 'active' : ''}`}>
+                  <div className="step-circle"></div>
+                  <div className="step-label">Placed</div>
+                </div>
+                
+                <div className={`progress-step ${isStepActive(order.status, 'accepted') ? 'completed' : ''} ${isStepCurrent(order.status, 'accepted') ? 'active' : ''}`}>
+                  <div className="step-circle"></div>
+                  <div className="step-label">Accepted</div>
+                </div>
+                
+                <div className={`progress-step ${isStepActive(order.status, 'preparing') ? 'completed' : ''} ${isStepCurrent(order.status, 'preparing') ? 'active' : ''}`}>
+                  <div className="step-circle"></div>
+                  <div className="step-label">Preparing</div>
+                </div>
+                
+                <div className={`progress-step ${isStepActive(order.status, 'ready') ? 'completed' : ''} ${isStepCurrent(order.status, 'ready') ? 'active' : ''}`}>
+                  <div className="step-circle"></div>
+                  <div className="step-label">Ready</div>
+                </div>
               </div>
             </div>
 

@@ -1,15 +1,3 @@
-/**
- * Dashboard Page
- * Main dashboard for restaurant staff to manage table orders
- * 
- * Features:
- * - Table grid with color-coded status
- * - Real-time updates via Socket.io
- * - Order management (accept/decline/cancel)
- * - Bill printing/sending
- * - Kitchen status simulation
- */
-
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DashboardService from '../services/dashboardService';
@@ -76,7 +64,10 @@ const Dashboard = () => {
   useEffect(() => {
     if (!isMobileView) {
       setSidebarOpen(true);
+      return;
     }
+
+    setSidebarOpen(false);
   }, [isMobileView]);
 
   // Preload notification sound once
@@ -648,6 +639,12 @@ const Dashboard = () => {
     }
   };
 
+  const hasPendingOrders = tables.some((table) => {
+    const status = String(table?.orderStatus || '').toLowerCase();
+    const color = String(table?.color || '').toLowerCase();
+    return status === 'placed' || color === 'red';
+  });
+
   if (loading) {
     return <div className="dashboard-loading">Loading dashboard...</div>;
   }
@@ -657,17 +654,23 @@ const Dashboard = () => {
     <Navbar />
     <div className="dashboard-container">
       <header className="dashboard-header">
-        <h1>🍽️ Tables </h1>
+        <h1>🍽️ Dashboard </h1>
         <div className="dashboard-actions-row">
         <button
           className="dashboard-manual-bill-btn"
           onClick={handleOpenManualBilling}
           type="button"
         >
-          Manual Bill
+          Counter Billing
         </button>
       </div>
       </header>
+
+      {hasPendingOrders && (
+        <div className="pending-orders-banner" role="status" aria-live="polite">
+          ⚠️ Some table&apos;s order is not accepted yet.
+        </div>
+      )}
 
 
       {error && (
@@ -690,7 +693,7 @@ const Dashboard = () => {
       </div>
 
       {/* Kitchen Status Control Panel (for testing) */}
-      {selectedTable?.orderId && (
+      {/* {selectedTable?.orderId && (
         <div className="kitchen-panel">
           <span>Kitchen Status:</span>
           <button onClick={() => handleKitchenStatusUpdate(selectedTable.orderId, 'preparing')}>
@@ -700,7 +703,7 @@ const Dashboard = () => {
             ✓ Ready
           </button>
         </div>
-      )}
+      )} */}
 
       {/* Order Popup */}
       {orderPopupQueue.length > 0 && (

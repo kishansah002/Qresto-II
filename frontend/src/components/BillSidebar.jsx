@@ -105,42 +105,76 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
       orderDetails.batches.forEach(batch => {
         subtotal += batch.batchTotal || 0;
         
-        // Collect and merge same items from all batches for bill
+        // Collect and merge same variant items from all batches for bill
         if (batch.items && batch.items.length > 0) {
           batch.items.forEach(item => {
             const halfQty = Number(item.halfQuantity || 0);
             const fullQty = Number(item.fullQuantity || 0);
             const halfPrice = Number(item.halfPrice || 0);
             const fullPrice = Number(item.fullPrice || 0);
-            const lineTotal = item.lineTotal || ((halfQty * halfPrice) + (fullQty * fullPrice));
             const itemName = item.name || 'Item';
-            const qty = halfQty + fullQty;
-            const mergeKey = `${itemName}__${fullPrice}`;
-            const variantText = `${halfQty > 0 ? `Half:${halfQty}` : ''}${halfQty > 0 && fullQty > 0 ? ' ' : ''}${fullQty > 0 ? `Full:${fullQty}` : ''}`;
-            
-            if (itemMap.has(mergeKey)) {
-              const existing = itemMap.get(mergeKey);
-              existing.quantity += qty;
-              existing.amount += lineTotal;
-              if (variantText) {
-                existing.variants = existing.variants
-                  ? `${existing.variants}, ${variantText}`
-                  : variantText;
+
+            if (halfQty > 0) {
+              const halfKey = `${itemName}__half__${halfPrice}`;
+              const halfAmount = halfQty * halfPrice;
+
+              if (itemMap.has(halfKey)) {
+                const existingHalf = itemMap.get(halfKey);
+                existingHalf.quantity += halfQty;
+                existingHalf.amount += halfAmount;
+              } else {
+                itemMap.set(halfKey, {
+                  name: `${itemName} (Half)`,
+                  quantity: halfQty,
+                  price: halfPrice,
+                  amount: halfAmount
+                });
               }
-            } else {
-              itemMap.set(mergeKey, {
-                name: itemName,
-                quantity: qty,
-                price: fullPrice,
-                amount: lineTotal,
-                variants: variantText
-              });
+            }
+
+            if (fullQty > 0) {
+              const fullKey = `${itemName}__full__${fullPrice}`;
+              const fullAmount = fullQty * fullPrice;
+
+              if (itemMap.has(fullKey)) {
+                const existingFull = itemMap.get(fullKey);
+                existingFull.quantity += fullQty;
+                existingFull.amount += fullAmount;
+              } else {
+                itemMap.set(fullKey, {
+                  name: `${itemName} (Full)`,
+                  quantity: fullQty,
+                  price: fullPrice,
+                  amount: fullAmount
+                });
+              }
             }
           });
         }
       });
 
-      const allItems = Array.from(itemMap.values());
+      let allItems = Array.from(itemMap.values());
+
+      // Fallback: if for any reason there are no variant rows, keep old summary format
+      if (!allItems.length) {
+        orderDetails.batches.forEach(batch => {
+          (batch.items || []).forEach(item => {
+            const qty = Number(item.halfQuantity || 0) + Number(item.fullQuantity || 0);
+            const price = Number(item.fullPrice || 0);
+            const amount = Number(item.lineTotal || qty * price);
+            if (qty > 0) {
+              itemMap.set(`${item.name}__fallback__${price}`, {
+                name: item.name || 'Item',
+                quantity: qty,
+                price,
+                amount
+              });
+            }
+          });
+        });
+
+        allItems = Array.from(itemMap.values());
+      }
 
       // Calculate tax based on GST type
       let tax = 0;
@@ -329,7 +363,7 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
   return (
     <div className="bill-sidebar">
       <div className="sidebar-header">
-        <h2>{hasSelectedTable ? `Table ${table.tableNumber}` : 'Manual Billing'}</h2>
+        <h2>{hasSelectedTable ? `Table ${table.tableNumber}` : 'Counter Billing'}</h2>
         <button
           className="close-btn"
           onClick={() => {
@@ -458,7 +492,7 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
 
         {error && <div className="error-message">{error}</div>}
 
-        {/* Phone Input */}
+        {/* Phone Input
         <div className="form-group">
           <label htmlFor="phone">Phone Number (for SMS)</label>
           <input
@@ -469,7 +503,7 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
             onChange={(e) => setPhoneNumber(e.target.value)}
             disabled={loading}
           />
-        </div>
+        </div> */}
 
         {/* Action Buttons */}
         <div className="sidebar-actions">
@@ -480,16 +514,7 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
           >
             {loading ? 'Processing...' : '🖨️ Print Bill'}
           </button>
-          <button
-            className="btn btn-send"
-            onClick={handleSendBill}
-            disabled={loading || !order?.sessionId || !hasOrders}
-          >
-            {loading ? 'Sending...' : '📧 Send Bill'}
-          </button>
-        </div>
-
-        {/* Free Table */}
+          {/* Free Table */}
         <button
           className="btn btn-cancel-order"
           onClick={handleFreeTable}
@@ -497,6 +522,7 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
         >
           🧹 Free This Table
         </button>
+        </div>
           </>
         )}
       </div>

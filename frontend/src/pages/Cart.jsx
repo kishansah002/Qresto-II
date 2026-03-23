@@ -332,19 +332,22 @@ const Cart = () => {
         </header>
 
         <div className="order-success-container">
-          <div className="success-icon">✅</div>
+          <div className="success-badge">Order Confirmed</div>
           <h2>Order Placed Successfully</h2>
-          <p>Your order has been sent to the kitchen</p>
+          <p>Your order has been sent to the kitchen and is being prepared.</p>
+          <div className="success-meta">
+            Track status updates in real-time from the orders page.
+          </div>
           
           <button 
             className="check-order-btn"
             onClick={() => navigate('/orders', { state: { sessionId, userRole, controllerToken, email } })}
           >
-            Check your order here
+            View Order Status
           </button>
 
           <button 
-            className="continue-shopping-btn"
+            className="continue-shopping-btn success-secondary-btn"
             onClick={() => {
               setOrderPlaced(false);
               if (email) {
@@ -354,7 +357,7 @@ const Cart = () => {
               }
             }}
           >
-            Continue Shopping
+            Place New Order
           </button>
         </div>
 
@@ -382,7 +385,7 @@ const Cart = () => {
         )}
         <header className="cart-header">
           <button className="back-btn" onClick={() => navigate(-1)}>
-            ← Back
+            ←
           </button>
           <h1>Your Cart</h1>
           <div className="header-spacer"></div>
@@ -392,7 +395,7 @@ const Cart = () => {
           <div className="empty-icon">🛒</div>
           <p>Your cart is empty</p>
           <button className="continue-shopping-btn" onClick={() => navigate(-1)}>
-            Continue Shopping
+            Continue Ordering
           </button>
         </div>
 
@@ -408,7 +411,7 @@ const Cart = () => {
       )}
       <header className="cart-header">
         <button className="back-btn" onClick={() => navigate(-1)}>
-          ← Back
+          ←
         </button>
         <h1>Your Cart</h1>
         <div className="header-spacer"></div>
@@ -426,7 +429,7 @@ const Cart = () => {
               <div className="item-details">
                 <div className="item-name">{item.display_name}</div>
                 <div className="item-meta">
-                  <span className="item-price">₹{Math.floor(item.price || 0)}</span>
+                  {/* <span className="item-price">₹{Math.floor(item.price || 0)}</span> */}
                   <span className="item-quantity-text">
                     {item.quantity} × ₹{Math.floor(item.price || 0)} = ₹{Math.floor((item.quantity * (item.price || 0)))}
                   </span>
