@@ -82,7 +82,7 @@ class AnalyticsController {
          JOIN table_sessions ts ON ts.session_id = o.session_id
          WHERE ts.restaurant_id = ?
            AND o.created_at BETWEEN ? AND ?
-           AND o.status NOT IN ('cancelled', 'declined')`,
+           AND o.status = 'paid'`,
         [restaurantId, startDate, endDate]
       );
 
@@ -124,7 +124,7 @@ class AnalyticsController {
          JOIN table_sessions ts ON ts.session_id = o.session_id
          WHERE ts.restaurant_id = ?
            AND o.created_at BETWEEN ? AND ?
-           AND o.status NOT IN ('cancelled', 'declined')
+           AND o.status = 'paid'
          GROUP BY DATE_FORMAT(o.created_at, '%Y-%m-%d')
          ORDER BY orderDate ASC`,
         [restaurantId, startDate, endDate]
@@ -170,7 +170,7 @@ class AnalyticsController {
          JOIN table_sessions ts ON ts.session_id = o.session_id
          WHERE ts.restaurant_id = ?
            AND o.created_at BETWEEN ? AND ?
-           AND o.status NOT IN ('cancelled', 'declined')
+           AND o.status = 'paid'
          GROUP BY oi.item_id
          ORDER BY totalQuantity DESC
          LIMIT 5`,
@@ -222,7 +222,7 @@ class AnalyticsController {
          JOIN table_sessions ts ON ts.session_id = o.session_id
          WHERE ts.restaurant_id = ?
            AND DATE_FORMAT(o.created_at, '%Y-%m-%d') = ?
-           AND o.status NOT IN ('cancelled', 'declined')
+           AND o.status = 'paid'
          GROUP BY oi.item_id, TRIM(COALESCE(oi.item_name, ''))
          ORDER BY totalQuantity DESC, itemName ASC`,
         [restaurantId, normalizedDate]

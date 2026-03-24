@@ -9,6 +9,8 @@ import '../css/MenuPage.css';
 import menuservice from '../services/menuservice';
 import api from '../services/api';
 import { Download, Printer, Palette, Table } from 'lucide-react';
+import Swal from 'sweetalert2';
+import 'sweetalert2/dist/sweetalert2.min.css';
 
 const API_BASE_URL = import.meta.env.VITE_FRONTEND_URL;
 
@@ -254,10 +256,38 @@ const GenerateQrPro = () => {
 
   const handleCreateTables = async () => {
     const parsedCount = parseInt(tableCount, 10);
+    const currentCount = Number(tables.length || 0);
 
     if (!Number.isInteger(parsedCount) || parsedCount <= 0 || parsedCount > 500) {
       setTableStatus({ type: 'error', message: 'Enter a valid number between 1 and 500.' });
       return;
+    }
+
+    if (parsedCount < currentCount) {
+      const fromTable = parsedCount + 1;
+      const toTable = currentCount;
+
+      const result = await Swal.fire({
+        icon: 'warning',
+        title: 'Reduce tables?',
+        html: `
+          <div style="text-align:left; line-height:1.5;">
+            <p>Reducing the number of tables will deactivate QR codes for tables <strong>${fromTable}–${toTable}</strong>.</p>
+            <p>These tables will no longer be accessible.</p>
+            <p><strong>Are you sure you want to continue?</strong></p>
+          </div>
+        `,
+        showCancelButton: true,
+        confirmButtonText: 'Yes, continue',
+        cancelButtonText: 'No',
+        confirmButtonColor: '#ff6b35',
+        cancelButtonColor: '#6b7280'
+      });
+
+      if (!result.isConfirmed) {
+        setTableCount(String(currentCount));
+        return;
+      }
     }
 
     try {

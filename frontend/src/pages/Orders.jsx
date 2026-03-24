@@ -131,7 +131,7 @@ const Orders = () => {
           clearTimeout(toastTimeoutRef.current);
         }
         const normalizedStatus = latestChange.status.charAt(0).toUpperCase() + latestChange.status.slice(1);
-        setStatusToast({ show: true, message: `Order #${latestChange.orderId} is now ${normalizedStatus}` });
+        setStatusToast({ show: true, message: `Order status is now ${normalizedStatus}` });
         toastTimeoutRef.current = setTimeout(() => {
           setStatusToast({ show: false, message: '' });
         }, 2500);
@@ -284,7 +284,7 @@ const Orders = () => {
         {orders.map((order, index) => (
           <div key={order.id} className="order-batch">
             <div className="order-header">
-              <div className="order-id">Order #{order.id}</div>
+              <div className="order-id">Order {index + 1}</div>
               <div 
                 className="order-status" 
                 style={{ backgroundColor: getStatusColor(order.status) }}
@@ -327,15 +327,32 @@ const Orders = () => {
 
             <div className="order-items">
               {order.items && order.items.length > 0 ? (
-                order.items.map((item, itemIndex) => (
-                  <div key={itemIndex} className="order-item">
-                    <span className="item-name">{item.item_name}</span>
-                    <span className="item-quantity">
-                      {item.half_quantity > 0 && <span>{item.half_quantity}H</span>}
-                      {item.full_quantity > 0 && <span>{item.full_quantity}F</span>}
-                    </span>
-                  </div>
-                ))
+                order.items.map((item, itemIndex) => {
+                  const halfQty = Number(item.half_quantity || 0);
+                  const fullQty = Number(item.full_quantity || 0);
+                  const fullPrice = Number(item.price || 0);
+                  const halfPrice = Number(item.half_price || fullPrice || 0);
+
+                  return (
+                    <div key={itemIndex} className="order-item">
+                      <span className="item-name">{item.item_name}</span>
+                      <div className="order-item-lines">
+                        {halfQty > 0 && (
+                          <div className="item-quantity-text">
+                            <span className="portion-tag">Half</span>
+                            {halfQty} × ₹{Math.floor(halfPrice)} = ₹{Math.floor(halfQty * halfPrice)}
+                          </div>
+                        )}
+                        {fullQty > 0 && (
+                          <div className="item-quantity-text">
+                            <span className="portion-tag">Full</span>
+                            {fullQty} × ₹{Math.floor(fullPrice)} = ₹{Math.floor(fullQty * fullPrice)}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
               ) : (
                 <div className="order-item">
                   <span className="item-name">No items</span>

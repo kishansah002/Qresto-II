@@ -448,13 +448,16 @@ const Dashboard = () => {
     const incomingTableNumber = Number(session.table_number || session.tableNumber);
     const nextSessionStatusRaw = session.status;
 
+    // Cancel refresh fallback since socket delivered the update
+    cancelRefreshFallback();
+
     setTables(prevTables =>
       prevTables.map(table => {
         if (Number(table.tableNumber) === incomingTableNumber) {
           const nextSessionStatus = nextSessionStatusRaw;
 
-          // When session closes/expires/active, clear order data
-          const isAvailableSession = ['closed', 'active', 'expired'].includes(nextSessionStatus);
+          // Table is available only when session is closed/expired
+          const isAvailableSession = ['closed', 'expired'].includes(nextSessionStatus);
 
           // Preserve order status for color calculation unless session is available
           const nextOrderStatus = isAvailableSession ? null : table.orderStatus;
@@ -480,64 +483,39 @@ const Dashboard = () => {
 
   const getTableColor = (sessionStatus, orderStatus) => {
     console.log(`🎨 getTableColor(session="${sessionStatus}", order="${orderStatus}")`);
-    
-    // Session is closed/expired → always white
-    if (sessionStatus === 'closed' || sessionStatus === 'expired') {
-      console.log(`   → white (closed/expired)`);
-      return 'white';
-    }
 
-    // Session is active (no order yet) → white
+    // active session: viewing menu if no order
     if (sessionStatus === 'active' && !orderStatus) {
-      console.log(`   → white (active, no order)`);
-      return 'white';
+      console.log(`   → orange (active, viewing menu)`);
+      return 'orange';
     }
 
-    // Session is orderPlaced → check order status to determine color
-    if (sessionStatus === 'orderPlaced' && orderStatus) {
+    // active/orderPlaced session with order status
+    if ((sessionStatus === 'active' || sessionStatus === 'orderPlaced') && orderStatus) {
       if (orderStatus === 'placed') {
-        console.log(`   → red (orderPlaced + placed)`);
+        console.log(`   → red (${sessionStatus} + placed)`);
         return 'red';
       }
       if (orderStatus === 'accepted') {
-        console.log(`   → blue (orderPlaced + accepted)`);
+        console.log(`   → blue (${sessionStatus} + accepted)`);
         return 'blue';
       }
       if (orderStatus === 'preparing') {
-        console.log(`   → yellow (orderPlaced + preparing)`);
+        console.log(`   → yellow (${sessionStatus} + preparing)`);
         return 'yellow';
       }
-      if (orderStatus === 'ready' || orderStatus === 'served') {
-        console.log(`   → green (orderPlaced + ready/served)`);
+      if (orderStatus === 'prepared' || orderStatus === 'ready' || orderStatus === 'served') {
+        console.log(`   → green (${sessionStatus} + ready/served)`);
         return 'green';
       }
       if (orderStatus === 'paid' || orderStatus === 'cancelled') {
-        console.log(`   → white (orderPlaced + paid/cancelled)`);
+        console.log(`   → white (${sessionStatus} + paid/cancelled)`);
         return 'white';
       }
     }
 
-    // Fallback: check order status directly for any other cases
-    if (orderStatus) {
-      if (orderStatus === 'placed') {
-        console.log(`   → red (fallback: placed)`);
-        return 'red';
-      }
-      if (orderStatus === 'accepted') {
-        console.log(`   → blue (fallback: accepted)`);
-        return 'blue';
-      }
-      if (orderStatus === 'preparing') {
-        console.log(`   → yellow (fallback: preparing)`);
-        return 'yellow';
-      }
-      if (orderStatus === 'ready' || orderStatus === 'served') {
-        console.log(`   → green (fallback: ready/served)`);
-        return 'green';
-      }
-    }
-
-    console.log(`   → white (default fallback)`);
+    // closed/expired/null => available
+    console.log(`   → white (closed/expired/default)`);
     return 'white';
   };
 

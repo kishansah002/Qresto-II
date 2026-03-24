@@ -34,6 +34,14 @@
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
 }
 
+.table-box.color-orange {
+  background: #ff9800;
+  border-color: #f57c00;
+  box-shadow: 0 4px 16px rgba(255, 152, 0, 0.4);
+  color: #ffffff;
+  animation: pulse-orange 2s ease-in-out infinite;
+}
+
 .table-box.color-red {
   background: #ff6b6b;
   border-color: #ff5252;
@@ -164,6 +172,15 @@
 }
 
 /* Animations */
+@keyframes pulse-orange {
+  0%, 100% {
+    box-shadow: 0 4px 16px rgba(255, 152, 0, 0.4);
+  }
+  50% {
+    box-shadow: 0 4px 16px rgba(255, 152, 0, 0.6), 0 0 0 6px rgba(255, 152, 0, 0);
+  }
+}
+
 @keyframes pulse-red {
   0%, 100% {
     box-shadow: 0 4px 16px rgba(255, 107, 107, 0.4);
@@ -171,6 +188,18 @@
   50% {
     box-shadow: 0 4px 16px rgba(255, 107, 107, 0.6), 0 0 0 6px rgba(255, 107, 107, 0);
   }
+}
+
+.table-active-pulse {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: dot-pulse 1.5s ease-in-out infinite;
 }
 
 /* Responsive */

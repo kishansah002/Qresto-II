@@ -23,6 +23,11 @@ const TableBox = ({ table, onClick }) => {
         icon: '✓',
         gradient: false
       },
+      orange: {
+        label: 'Viewing Menu',
+        icon: '👀',
+        gradient: true
+      },
       red: {
         label: 'New Order',
         icon: '🔔',
@@ -59,6 +64,11 @@ const TableBox = ({ table, onClick }) => {
         <div className="table-badge">
           <span className="badge-icon">{statusConfig.icon}</span>
         </div>
+      )}
+
+      {/* Active Indicator Pulse */}
+      {table.color === 'orange' && (
+        <div className="table-active-pulse"></div>
       )}
 
       {/* Table Number - Main Focus */}

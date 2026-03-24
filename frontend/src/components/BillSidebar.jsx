@@ -302,8 +302,11 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
   };
 
   const handleFreeTable = async () => {
-    if (!order?.sessionId) {
-      setError('No active session for this table');
+    const currentTableSessionStatus = normalizeStatus(table?.sessionStatus);
+    const currentIsAvailableTable = ['closed', 'expired', ''].includes(currentTableSessionStatus) || !order?.sessionId;
+
+    if (currentIsAvailableTable) {
+      setError('Table is already available');
       return;
     }
 
@@ -359,6 +362,8 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
 
   const hasSelectedTable = Boolean(table);
   const hasOrders = Boolean(orderDetails?.batches && orderDetails.batches.length > 0);
+  const tableSessionStatus = normalizeStatus(table?.sessionStatus);
+  const isAvailableTable = ['closed', 'expired', ''].includes(tableSessionStatus) || !order?.sessionId;
 
   return (
     <div className="bill-sidebar">
@@ -518,7 +523,7 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
         <button
           className="btn btn-cancel-order"
           onClick={handleFreeTable}
-          disabled={loading || !order?.sessionId}
+          disabled={loading || isAvailableTable}
         >
           🧹 Free This Table
         </button>

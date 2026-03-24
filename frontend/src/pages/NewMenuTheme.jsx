@@ -939,13 +939,13 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
         <div className={`session-info-banner ${userRole}`}>
           {userRole === 'controller' ? (
             <div className="controller-info">
-              <span>👑 You are the controller</span>
-              <span className="access-code-display">Join table code: <strong>{accessCode}</strong></span>
+              {/* <span>👑 You are the controller</span>
+              <span className="access-code-display">Join table code: <strong>{accessCode}</strong></span> */}
             </div>
           ) : (
             <div className="viewer-info">
-              <span>👁️ You are viewing this order</span>
-              <span className="waiting-text">Waiting for controller to place order...</span>
+              {/* <span>👁️ You are viewing this order</span>
+              <span className="waiting-text">Waiting for controller to place order...</span> */}
             </div>
           )}
         </div>

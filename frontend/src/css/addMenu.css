@@ -71,6 +71,7 @@
     position: relative;
     z-index: 2;
     height: 100%;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     padding: 2rem 1.5rem;
@@ -99,6 +100,7 @@
 /* Menu Items Scroll Area */
 .menu-items-scroll {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
@@ -620,8 +622,13 @@
     }
 
     .add-menu-left {
+        height: 280px;
+        min-height: 280px;
         max-height: 280px;
-        min-height: 200px;
+        padding: 0;
+    }
+
+    .menu-items-list-section {
         padding: 1.5rem 1rem;
     }
 
@@ -792,8 +799,13 @@
     }
 
     .add-menu-left {
+        height: 260px;
+        min-height: 260px;
         max-height: 260px;
-        min-height: 180px;
+        padding: 0;
+    }
+
+    .menu-items-list-section {
         padding: 1.25rem 0.9rem;
     }
 

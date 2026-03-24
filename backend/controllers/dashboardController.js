@@ -839,17 +839,18 @@ class DashboardController {
 
   /**
    * Helper: Determine table color based on session and order status
-   * Priority: When session is 'orderPlaced', order status drives the color
    */
   static getTableColor(sessionStatus, orderStatus) {
-    // Session is closed/expired → always white
-    if (sessionStatus === 'closed' || sessionStatus === 'expired') {
-      return 'white';
+    // If session is active, customer is viewing menu/ordering
+    if (sessionStatus === 'active' && !orderStatus) {
+      return 'orange'; // Viewing menu, no order yet
     }
 
-    // Session is active (no order yet) → white
-    if (sessionStatus === 'active' && !orderStatus) {
-      return 'white';
+    if (sessionStatus === 'active') {
+      if (orderStatus === 'placed') return 'red';
+      if (orderStatus === 'accepted') return 'blue';
+      if (orderStatus === 'preparing') return 'yellow';
+      if (orderStatus === 'prepared' || orderStatus === 'ready' || orderStatus === 'served') return 'green';
     }
 
     // Session is orderPlaced → check order status to determine color
@@ -857,7 +858,7 @@ class DashboardController {
       if (orderStatus === 'placed') return 'red';
       if (orderStatus === 'accepted') return 'blue';
       if (orderStatus === 'preparing') return 'yellow';
-      if (orderStatus === 'ready' || orderStatus === 'served') return 'green';
+      if (orderStatus === 'prepared' || orderStatus === 'ready' || orderStatus === 'served') return 'green';
       if (orderStatus === 'paid' || orderStatus === 'cancelled') return 'white';
     }
 
@@ -866,9 +867,10 @@ class DashboardController {
       if (orderStatus === 'placed') return 'red';
       if (orderStatus === 'accepted') return 'blue';
       if (orderStatus === 'preparing') return 'yellow';
-      if (orderStatus === 'ready' || orderStatus === 'served') return 'green';
+      if (orderStatus === 'prepared' || orderStatus === 'ready' || orderStatus === 'served') return 'green';
     }
 
+    // closed, expired, or null: table is available
     return 'white';
   }
 }

@@ -1,5 +1,9 @@
 const con = require('../config/database');
 const SessionService = require('../services/sessionService');
+const { emitSessionStatusUpdate } = require('../config/socket');
+
+const MANUAL_TABLE_NUMBER = 999999;
+const MANUAL_TABLE_CODE_PREFIX = 'MANUAL_INTERNAL_';
 
 class TableController {
     static async bulkCreateTables(req, res) {
@@ -29,41 +33,64 @@ class TableController {
 
             const restaurantId = userResult[0].restaurant_id;
 
-            // Get current table count
+            // Get existing table records for this restaurant
             const [existingTables] = await connection.query(
-                'SELECT table_id, table_number FROM `tables` WHERE restaurant_id = ? ORDER BY table_number ASC',
+                'SELECT table_id, table_number, table_code FROM `tables` WHERE restaurant_id = ? ORDER BY table_number ASC, table_id ASC',
                 [restaurantId]
             );
 
-            const currentCount = existingTables.length;
-
-            if (parsedCount > currentCount) {
-                // Add missing tables
-                const tablesToAdd = parsedCount - currentCount;
-                const values = Array.from({ length: tablesToAdd }, (_, index) => {
-                    const tableNumber = currentCount + index + 1;
-                    const tableCode = `T${restaurantId}-${tableNumber}`;
-                    // Note: table_sessions will track table state, not tables.status
-                    return [restaurantId, tableNumber, tableCode];
-                });
-
-                await connection.query(
-                    'INSERT INTO `tables` (restaurant_id, table_number, table_code) VALUES ?',
-                    [values]
+            const standardTables = existingTables.filter((table) => {
+                const tableNumber = Number(table.table_number);
+                const tableCode = String(table.table_code || '');
+                return (
+                    tableNumber !== MANUAL_TABLE_NUMBER &&
+                    !tableCode.startsWith(MANUAL_TABLE_CODE_PREFIX)
                 );
-            } else if (parsedCount < currentCount) {
-                // Delete extra tables (from the end)
-                const tablesToDelete = currentCount - parsedCount;
-                const tableIdsToDelete = existingTables.slice(-tablesToDelete).map(t => t.table_id);
+            });
 
-                for (const tableId of tableIdsToDelete) {
+            // Collect existing valid table numbers and their IDs
+            const existingNumbers = new Set();
+            const tableIdsByNumber = new Map();
+            for (const table of standardTables) {
+                const tableNumber = Number(table.table_number);
+                if (Number.isInteger(tableNumber) && tableNumber >= 1) {
+                    existingNumbers.add(tableNumber);
+                    tableIdsByNumber.set(tableNumber, table.table_id);
+                }
+            }
+
+            // Delete tables with numbers > parsedCount (reduction case)
+            for (const tableNumber of existingNumbers) {
+                if (tableNumber > parsedCount) {
+                    const tableId = tableIdsByNumber.get(tableNumber);
                     await connection.query(
                         'DELETE FROM `tables` WHERE table_id = ?',
                         [tableId]
                     );
+                    existingNumbers.delete(tableNumber);
                 }
             }
-            // If parsedCount === currentCount, do nothing
+
+            // Find missing numbers and insert only those
+            const missingNumbers = [];
+            for (let tableNumber = 1; tableNumber <= parsedCount; tableNumber += 1) {
+                if (!existingNumbers.has(tableNumber)) {
+                    missingNumbers.push(tableNumber);
+                }
+            }
+
+            if (missingNumbers.length > 0) {
+                const tablesToInsert = missingNumbers.map((tableNumber) => [
+                    restaurantId,
+                    tableNumber,
+                    `T${restaurantId}-${tableNumber}`
+                ]);
+
+                await connection.query(
+                    'INSERT INTO `tables` (restaurant_id, table_number, table_code) VALUES ?',
+                    [tablesToInsert]
+                );
+            }
 
             await connection.commit();
             res.json({ message: 'Tables updated successfully', count: parsedCount });
@@ -96,13 +123,32 @@ class TableController {
 
             const restaurantId = userResult[0].restaurant_id;
 
-            // Fetch all tables for this restaurant
+            // Fetch only customer tables for this restaurant (exclude all internal/manual rows)
             const [tables] = await con.promise().query(
-                'SELECT table_id, restaurant_id, table_number, table_code FROM `tables` WHERE restaurant_id = ? ORDER BY table_number ASC',
-                [restaurantId]
+                `SELECT table_id, restaurant_id, table_number, table_code
+                 FROM \`tables\`
+                 WHERE restaurant_id = ?
+                   AND table_number BETWEEN 1 AND 500
+                   AND table_number <> ?
+                   AND table_code NOT LIKE ?
+                 ORDER BY table_number ASC, table_id ASC`,
+                [restaurantId, MANUAL_TABLE_NUMBER, `${MANUAL_TABLE_CODE_PREFIX}%`]
             );
 
-            res.json({ tables, count: tables.length });
+            // De-duplicate defensively by table_number for QR generation output.
+            const uniqueByNumber = new Map();
+            for (const table of tables) {
+                const tableNumber = Number(table.table_number);
+                if (!uniqueByNumber.has(tableNumber)) {
+                    uniqueByNumber.set(tableNumber, table);
+                }
+            }
+
+            const sanitizedTables = Array.from(uniqueByNumber.values()).sort(
+                (a, b) => Number(a.table_number) - Number(b.table_number)
+            );
+
+            res.json({ tables: sanitizedTables, count: sanitizedTables.length });
         } catch (error) {
             console.error('Error fetching tables:', error);
             res.status(500).json({ message: 'Internal server error' });
@@ -179,6 +225,13 @@ class TableController {
 
             // Create new session for this table (CONTROLLER - First Scan)
             const newSession = await SessionService.createSession(tableId, restaurantId);
+
+            // Real-time update for dashboard: table is now active/viewing menu
+            emitSessionStatusUpdate(Number(restaurantId), {
+                session_id: newSession.session_id,
+                table_number: tableNumber,
+                status: 'active'
+            });
 
             return res.json({ 
                 valid: true, 

@@ -392,8 +392,9 @@ class OrderController {
     }
 
     /**
-     * Get today's kitchen dashboard orders
-     * Returns only accepted/preparing/ready orders for authenticated restaurant
+     * Get kitchen dashboard orders for current kitchen day window.
+     * Kitchen day resets at 2:00 AM server time.
+     * Window: [last 2:00 AM, next 2:00 AM)
      */
     static async getKitchenOrders(req, res) {
         try {
@@ -401,6 +402,14 @@ class OrderController {
 
             if (!restaurantId) {
                 return res.status(404).json({ message: 'Restaurant not found for current user' });
+            }
+
+            // Kitchen day reset: 2:00 AM server local time
+            const now = new Date();
+            const windowStart = new Date(now);
+            windowStart.setHours(2, 0, 0, 0);
+            if (now < windowStart) {
+                windowStart.setDate(windowStart.getDate() - 1);
             }
 
             const [rows] = await con.promise().query(
@@ -417,11 +426,11 @@ class OrderController {
                  JOIN tables t ON ts.table_id = t.table_id
                  LEFT JOIN order_items oi ON oi.order_id = o.id
                  WHERE ts.restaurant_id = ?
-                   AND DATE(o.created_at) = CURDATE()
+                                     AND o.created_at >= ?
                    AND o.status IN ('accepted', 'preparing', 'ready')
                  GROUP BY o.id, o.session_id, o.status, o.total_amount, o.created_at, t.table_number
                  ORDER BY o.created_at DESC, o.id DESC`,
-                [restaurantId]
+                                [restaurantId, windowStart]
             );
 
             return res.json({

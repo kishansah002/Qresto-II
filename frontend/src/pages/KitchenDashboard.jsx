@@ -41,17 +41,31 @@ const KitchenDashboard = () => {
     }
   };
 
-  const isToday = (dateValue) => {
+  const getKitchenWindowStart = (baseDate = new Date()) => {
+    const start = new Date(baseDate);
+    start.setHours(2, 0, 0, 0);
+    if (baseDate < start) {
+      start.setDate(start.getDate() - 1);
+    }
+    return start;
+  };
+
+  const isInKitchenWindow = (dateValue) => {
     if (!dateValue) return false;
     const d = new Date(dateValue);
     if (Number.isNaN(d.getTime())) return false;
-    const now = new Date();
+    const windowStart = getKitchenWindowStart(new Date());
+    return d >= windowStart;
+  };
 
-    return (
-      d.getFullYear() === now.getFullYear() &&
-      d.getMonth() === now.getMonth() &&
-      d.getDate() === now.getDate()
-    );
+  const getMsUntilNextKitchenReset = () => {
+    const now = new Date();
+    const nextReset = new Date(now);
+    nextReset.setHours(2, 0, 0, 0);
+    if (now >= nextReset) {
+      nextReset.setDate(nextReset.getDate() + 1);
+    }
+    return Math.max(0, nextReset.getTime() - now.getTime());
   };
 
   const normalizeOrder = (rawOrder) => {
@@ -72,7 +86,11 @@ const KitchenDashboard = () => {
 
   const upsertOrder = (incomingOrder, fromSocket = false) => {
     const order = normalizeOrder(incomingOrder);
-    if (!order || !isToday(order.created_at)) return;
+    if (!order) return;
+    if (!isInKitchenWindow(order.created_at)) {
+      setOrders((prev) => prev.filter((o) => o.id !== order.id));
+      return;
+    }
     const isNewIncomingOrder = !ordersRef.current.some((o) => o.id === order.id);
 
     if (!['accepted', 'preparing', 'ready'].includes(order.status)) {
@@ -103,7 +121,7 @@ const KitchenDashboard = () => {
       const nextOrders = (res.data?.orders || [])
         .map(normalizeOrder)
         .filter(Boolean)
-        .filter((o) => isToday(o.created_at));
+        .filter((o) => isInKitchenWindow(o.created_at));
 
       setOrders(nextOrders);
       setError('');
@@ -171,12 +189,22 @@ const KitchenDashboard = () => {
 
     connectSocket();
 
-    const todayCleanupInterval = setInterval(() => {
-      setOrders((prev) => prev.filter((o) => isToday(o.created_at)));
+    let dailyResetInterval = null;
+    const firstResetTimeout = setTimeout(() => {
+      fetchOrders();
+      dailyResetInterval = setInterval(() => {
+        fetchOrders();
+      }, 24 * 60 * 60 * 1000);
+    }, getMsUntilNextKitchenReset());
+
+    const windowCleanupInterval = setInterval(() => {
+      setOrders((prev) => prev.filter((o) => isInKitchenWindow(o.created_at)));
     }, 60000);
 
     return () => {
-      clearInterval(todayCleanupInterval);
+      clearTimeout(firstResetTimeout);
+      if (dailyResetInterval) clearInterval(dailyResetInterval);
+      clearInterval(windowCleanupInterval);
       removeNewOrderListener?.();
       removeStatusListener?.();
 
@@ -384,7 +412,7 @@ const KitchenDashboard = () => {
           {visibleOrders.length === 0 && (
             <div className="kitchen-empty-state">
               <Clock3 size={28} />
-              <p>No orders in this tab for today.</p>
+              <p>No orders in this tab for current kitchen day.</p>
             </div>
           )}
 

@@ -298,10 +298,20 @@ class OrderService {
         const orderIds = orders.map((o) => o.id);
         const [orderItems] = await con.promise().query(
             `
-            SELECT id, order_id, item_id, item_name, half_quantity, full_quantity, price, created_at
-            FROM order_items
+            SELECT
+                oi.id,
+                oi.order_id,
+                oi.item_id,
+                oi.item_name,
+                oi.half_quantity,
+                oi.full_quantity,
+                oi.price,
+                COALESCE(m.half_price, m.price, oi.price, 0) AS half_price,
+                oi.created_at
+            FROM order_items oi
+            LEFT JOIN menu m ON m.menuid = oi.item_id
             WHERE order_id IN (?)
-            ORDER BY created_at ASC
+            ORDER BY oi.created_at ASC
             `,
             [orderIds]
         );
