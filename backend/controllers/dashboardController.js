@@ -130,9 +130,9 @@ class DashboardController {
         })
       );
 
-      console.log('📊 Dashboard data enriched:', enrichedTables.map(t => 
-        `T${t.tableNumber}:${t.color}(${t.orderStatus || 'none'})`
-      ).join(', '));
+      // console.log('📊 Dashboard data enriched:', enrichedTables.map(t => 
+      //   `T${t.tableNumber}:${t.color}(${t.orderStatus || 'none'})`
+      // ).join(', '));
 
       res.json({
         restaurantId,
