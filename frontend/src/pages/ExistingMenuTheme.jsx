@@ -126,7 +126,10 @@ const ExistingMenuTheme = ({ email }) => {
               <>
                 {menuItems.map((item) => (
                   <div key={item.menuid} className="menu-item">
-                    <div className="item-name">{item.name}</div>
+                    <div className="item-details">
+                      <div className="item-name">{item.name}</div>
+                      {item.description && <div className="item-description">{item.description}</div>}
+                    </div>
                     {!isSpecial && (
                       <div id='prices-in-menu'>
                       {item.half_price > 0 && <div className="item-half-price">₹{Math.floor(Number(item.half_price))}</div>}

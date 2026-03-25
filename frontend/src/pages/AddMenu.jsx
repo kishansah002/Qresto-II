@@ -13,6 +13,7 @@ const AddMenu = () => {
     const [selectedCategoryObject, setSelectedCategoryObject] = useState(null);
     const [menuItems, setMenuItems] = useState([]);
     const [menuName, setMenuName] = useState('');
+    const [description, setDescription] = useState('');
     const [price, setPrice] = useState('');
     const [halfPrice, setHalfPrice] = useState('');
     const [selectedItem, setSelectedItem] = useState(null);
@@ -103,6 +104,7 @@ const AddMenu = () => {
             await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/menu`, {
                 categoryid: selectedCategory,
                 name: menuName,
+                description: description.trim(),
                 price: priceToSend,
                 half_price: halfPriceToSend
             }, {
@@ -120,6 +122,7 @@ const AddMenu = () => {
     const handleSelectItem = (item) => {
         setSelectedItem(item);
         setMenuName(item.name);
+        setDescription(item.description || '');
         setPrice(item.price);
         setHalfPrice(item.half_price || '');
         setMessage({ type: '', text: '' });
@@ -133,6 +136,7 @@ const AddMenu = () => {
             const halfPriceValue = parseFloat(halfPrice);
             await axios.put(`${import.meta.env.VITE_BACKEND_URL}/api/menu/${selectedItem.menuid}`, {
                 name: menuName,
+                description: description.trim(),
                 price: priceValue,
                 half_price: isNaN(halfPriceValue) ? 0 : halfPriceValue
             }, {
@@ -193,6 +197,7 @@ const AddMenu = () => {
 
     const resetForm = () => {
         setMenuName('');
+        setDescription('');
         setPrice('');
         setHalfPrice('');
         setSelectedItem(null);
@@ -275,6 +280,9 @@ const AddMenu = () => {
                                                                 >
                                                                     <div className="menu-item-content">
                                                                         <div className="menu-item-name">{item.name}</div>
+                                                                        {item.description && (
+                                                                            <div className="menu-item-description">{item.description}</div>
+                                                                        )}
                                                                         <div className="menu-item-prices">
                                                                             {item.half_price > 0 && (
                                                                                 <span className="price-badge half">Half: ₹{item.half_price}</span>
@@ -363,6 +371,18 @@ const AddMenu = () => {
                                         onChange={(e) => setMenuName(e.target.value)}
                                         placeholder="e.g., Margherita Pizza, Caesar Salad"
                                         className="form-input"
+                                    />
+                                </div>
+
+                                <div className="form-group">
+                                    <label htmlFor="menuDescription">Description</label>
+                                    <textarea
+                                        id="menuDescription"
+                                        value={description}
+                                        onChange={(e) => setDescription(e.target.value)}
+                                        placeholder="e.g., Freshly made with chef special spices"
+                                        className="form-input"
+                                        rows={3}
                                     />
                                 </div>
 

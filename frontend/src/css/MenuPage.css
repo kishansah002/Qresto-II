@@ -221,7 +221,19 @@
   font-size: 1.2rem;
   color: #222;
   word-wrap: break-word;
-  max-width: 40%;
+}
+
+.menu-page .item-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 55%;
+}
+
+.menu-page .item-description {
+  font-size: 0.9rem;
+  color: #6b7280;
+  line-height: 1.35;
 }
 
 /* Price Styling */

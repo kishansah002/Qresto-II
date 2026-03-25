@@ -34,7 +34,7 @@ router.get('/public/:email/:categoryId', (req, res) => {
     // Function to handle the query with either email or restaurant_id
     const fetchMenuItems = (userEmail) => {
         // Query menu items by user email and categoryId ordered by position
-        const menuSql = 'SELECT menuid, name, price, half_price FROM menu WHERE email = ? AND categoryid = ? AND show_item = 1 ORDER BY position ASC';
+        const menuSql = 'SELECT menuid, name, description, price, half_price FROM menu WHERE email = ? AND categoryid = ? AND show_item = 1 ORDER BY position ASC';
         con.query(menuSql, [userEmail, categoryId], (menuErr, menuResult) => {
             if (menuErr) {
                 console.error('Error fetching menu items:', menuErr);
@@ -66,7 +66,7 @@ router.get('/public/:email/:categoryId', (req, res) => {
 
 // Add a menu item
 router.post('/', authenticateJWT, (req, res) => {
-    const { categoryid, name, price, half_price } = req.body;
+    const { categoryid, name, description, price, half_price } = req.body;
     const email = req.user.email;
     
     // First verify the category belongs to the user
@@ -82,9 +82,9 @@ router.post('/', authenticateJWT, (req, res) => {
         }
 
         // Add the menu item
-        const insertSql = `INSERT INTO menu (email, categoryid, name, price, half_price) 
-                         VALUES (?, ?, ?, ?, ?)`;
-        con.query(insertSql, [email, categoryid, name, price, half_price], (err, result) => {
+        const insertSql = `INSERT INTO menu (email, categoryid, name, description, price, half_price) 
+                 VALUES (?, ?, ?, ?, ?, ?)`;
+        con.query(insertSql, [email, categoryid, name, description || null, price, half_price], (err, result) => {
             if (err) {
                 console.error('Error adding menu item:', err);
                 return res.status(500).send('Internal server error');
@@ -127,11 +127,11 @@ router.delete('/:menuid', authenticateJWT, (req, res) => {
 
 router.put('/:menuid', authenticateJWT, (req, res) => {
     const { menuid } = req.params;
-    const { name, price, half_price } = req.body;
+    const { name, description, price, half_price } = req.body;
     const email = req.user.email;
 
-    const sql = 'UPDATE menu SET name = ?, price = ?, half_price = ? WHERE email = ? AND menuid = ?';
-    con.query(sql, [name, price, half_price, email, menuid], (err, result) => {
+    const sql = 'UPDATE menu SET name = ?, description = ?, price = ?, half_price = ? WHERE email = ? AND menuid = ?';
+    con.query(sql, [name, description || null, price, half_price, email, menuid], (err, result) => {
         if (err) {
             console.error('Error updating menu item:', err);
             return res.status(500).send('Internal server error');

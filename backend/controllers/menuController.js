@@ -3,7 +3,7 @@ const con = require('../config/database');
 class MenuController {
     // Add menu item
     static async addMenuItem(req, res) {
-        const { categoryid, name, price, half_price } = req.body;
+        const { categoryid, name, description, price, half_price } = req.body;
         const email = req.user.email;
         
         // First verify the category belongs to the user
@@ -20,10 +20,10 @@ class MenuController {
             }
 
             // Add the menu item
-            const insertSql = `INSERT INTO menu (email, categoryid, name, price, half_price) 
-                             VALUES (?, ?, ?, ?, ?)`;
+            const insertSql = `INSERT INTO menu (email, categoryid, name, description, price, half_price) 
+                             VALUES (?, ?, ?, ?, ?, ?)`;
             
-            con.query(insertSql, [email, categoryid, name, price, half_price], (err, result) => {
+            con.query(insertSql, [email, categoryid, name, description || null, price, half_price], (err, result) => {
                 if (err) {
                     console.error('Error adding menu item:', err);
                     return res.status(500).send('Internal server error');
@@ -72,12 +72,12 @@ class MenuController {
     // Update menu item
     static async updateMenuItem(req, res) {
         const { menuid } = req.params;
-        const { name, price, half_price } = req.body;
+        const { name, description, price, half_price } = req.body;
         const email = req.user.email;
 
-        const sql = 'UPDATE menu SET name = ?, price = ?, half_price = ? WHERE email = ? AND menuid = ?';
+        const sql = 'UPDATE menu SET name = ?, description = ?, price = ?, half_price = ? WHERE email = ? AND menuid = ?';
         
-        con.query(sql, [name, price, half_price, email, menuid], (err, result) => {
+        con.query(sql, [name, description || null, price, half_price, email, menuid], (err, result) => {
             if (err) {
                 console.error('Error updating menu item:', err);
                 return res.status(500).send('Internal server error');

@@ -304,9 +304,17 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
   const handleFreeTable = async () => {
     const currentTableSessionStatus = normalizeStatus(table?.sessionStatus);
     const currentIsAvailableTable = ['closed', 'expired', ''].includes(currentTableSessionStatus) || !order?.sessionId;
+    const currentHasAcceptedOrPreparingOrders = Boolean(
+      orderDetails?.batches?.some((batch) => ['accepted', 'preparing'].includes(normalizeStatus(batch?.status)))
+    );
 
     if (currentIsAvailableTable) {
       setError('Table is already available');
+      return;
+    }
+
+    if (currentHasAcceptedOrPreparingOrders) {
+      setError('Table cannot be freed while order is accepted or preparing');
       return;
     }
 
@@ -364,6 +372,9 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
   const hasOrders = Boolean(orderDetails?.batches && orderDetails.batches.length > 0);
   const tableSessionStatus = normalizeStatus(table?.sessionStatus);
   const isAvailableTable = ['closed', 'expired', ''].includes(tableSessionStatus) || !order?.sessionId;
+  const hasAcceptedOrPreparingOrders = Boolean(
+    orderDetails?.batches?.some((batch) => ['accepted', 'preparing'].includes(normalizeStatus(batch?.status)))
+  );
 
   return (
     <div className="bill-sidebar">
@@ -523,7 +534,7 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
         <button
           className="btn btn-cancel-order"
           onClick={handleFreeTable}
-          disabled={loading || isAvailableTable}
+          disabled={loading || isAvailableTable || hasAcceptedOrPreparingOrders}
         >
           🧹 Free This Table
         </button>

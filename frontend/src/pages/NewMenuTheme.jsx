@@ -801,7 +801,12 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
                           className="menu-item-new"
                           style={{ animationDelay: `${index * 0.1}s` }}
                         >
-                          <div className="item-name">{item.name}</div>
+                          <div className="item-left">
+                            <div className="item-name">{item.name}</div>
+                            {item.description && (
+                              <div className="item-description">{item.description}</div>
+                            )}
+                          </div>
                           {!cartItem ? (
                             <button
                               className="add-to-cart-btn"
@@ -852,6 +857,9 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
                       >
                         <div className="item-left">
                           <div className="item-name">{item.name}</div>
+                          {item.description && (
+                            <div className="item-description">{item.description}</div>
+                          )}
                           <div className="item-price">
                             {hasHalfPrice && `Half: ₹${Math.floor(item.half_price)}`}
                             {hasHalfPrice && item.price > 0 && ' | '}

@@ -93,7 +93,7 @@ const KitchenDashboard = () => {
     }
     const isNewIncomingOrder = !ordersRef.current.some((o) => o.id === order.id);
 
-    if (!['accepted', 'preparing', 'ready'].includes(order.status)) {
+    if (!['accepted', 'preparing', 'ready', 'paid'].includes(order.status)) {
       setOrders((prev) => prev.filter((o) => o.id !== order.id));
       return;
     }
@@ -218,9 +218,24 @@ const KitchenDashboard = () => {
   const groupedOrders = useMemo(() => {
     const arrived = orders.filter((o) => o.status === 'accepted');
     const preparing = orders.filter((o) => o.status === 'preparing');
-    const ready = orders.filter((o) => o.status === 'ready');
+    const ready = orders.filter((o) => ['ready', 'paid'].includes(o.status));
 
     return { accepted: arrived, preparing, ready };
+  }, [orders]);
+
+  const orderSequenceById = useMemo(() => {
+    const sortedByTimeAsc = [...orders].sort((a, b) => {
+      const aTime = new Date(a.created_at).getTime();
+      const bTime = new Date(b.created_at).getTime();
+
+      if (aTime !== bTime) return aTime - bTime;
+      return Number(a.id) - Number(b.id);
+    });
+
+    return sortedByTimeAsc.reduce((acc, order, index) => {
+      acc[order.id] = index + 1;
+      return acc;
+    }, {});
   }, [orders]);
 
   const handleStatusUpdate = async (orderId, nextStatus) => {
@@ -232,8 +247,10 @@ const KitchenDashboard = () => {
       } else {
         fetchOrders();
       }
+      return true;
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to update order status');
+      return false;
     } finally {
       setActionLoadingId(null);
     }
@@ -247,6 +264,7 @@ const KitchenDashboard = () => {
         orderId: order.id,
         tableNumber: order.table_number,
         createdAt: order.created_at,
+        status: order.status,
         items: [],
         total: order.total_amount,
         itemCount: order.item_count
@@ -267,6 +285,7 @@ const KitchenDashboard = () => {
         orderId: details.orderId || order.id,
         tableNumber: details.tableNumber || order.table_number,
         createdAt: details.createdAt || order.created_at,
+        status: details.status || order.status,
         items: normalizedItems,
         total: Number(details.total ?? order.total_amount ?? 0),
         itemCount: normalizedItems.reduce(
@@ -319,15 +338,7 @@ const KitchenDashboard = () => {
 
   const renderActionButton = (order) => {
     if (order.status === 'accepted') {
-      return (
-        <button
-          className="kitchen-order-btn"
-          onClick={() => handleStatusUpdate(order.id, 'preparing')}
-          disabled={actionLoadingId === order.id}
-        >
-          {actionLoadingId === order.id ? 'Updating...' : 'Start Cooking'}
-        </button>
-      );
+      return null;
     }
 
     if (order.status === 'preparing') {
@@ -340,6 +351,10 @@ const KitchenDashboard = () => {
           {actionLoadingId === order.id ? 'Updating...' : 'Mark Ready'}
         </button>
       );
+    }
+
+    if (order.status === 'paid') {
+      return <span className="kitchen-ready-badge">Paid</span>;
     }
 
     return <span className="kitchen-ready-badge">Ready</span>;
@@ -379,7 +394,7 @@ const KitchenDashboard = () => {
             <Bell size={18} />
             <div>
               <strong>New Arrived Order</strong>
-              <p>Order #{popupOrder.id} • Table {popupOrder.table_number || '-'}</p>
+              <p>Order #{orderSequenceById[popupOrder.id] || popupOrder.id} • Table {popupOrder.table_number || '-'}</p>
             </div>
             <button onClick={() => setPopupOrder(null)} className="kitchen-popup-close">×</button>
           </div>
@@ -419,7 +434,7 @@ const KitchenDashboard = () => {
           {visibleOrders.map((order) => (
             <div className="kitchen-order-card" key={order.id}>
               <div className="kitchen-order-top">
-                <h3>Order #{order.id}</h3>
+                <h3>Order #{orderSequenceById[order.id] || order.id}</h3>
                 <span className={`kitchen-order-status ${order.status}`}>{order.status}</span>
               </div>
               <p>Table: <strong>{order.table_number || '-'}</strong></p>
@@ -451,7 +466,7 @@ const KitchenDashboard = () => {
             <div className="popup-body">
               <div className="order-info">
                 <p className="table-number">
-                  Table <span className="number">{menuPopupOrder.tableNumber || '-'}</span>
+                  Order <span className="number">#{orderSequenceById[menuPopupOrder.orderId] || menuPopupOrder.orderId}</span> • Table <span className="number">{menuPopupOrder.tableNumber || '-'}</span>
                 </p>
                 <p className="order-time">
                   {menuPopupOrder.createdAt
@@ -506,6 +521,18 @@ const KitchenDashboard = () => {
             </div>
 
             <div className="popup-actions">
+              {menuPopupOrder.status === 'accepted' && (
+                <button
+                  className="btn btn-accept"
+                  onClick={async () => {
+                    const ok = await handleStatusUpdate(menuPopupOrder.orderId, 'preparing');
+                    if (ok) setMenuPopupOrder(null);
+                  }}
+                  disabled={actionLoadingId === menuPopupOrder.orderId}
+                >
+                  {actionLoadingId === menuPopupOrder.orderId ? 'Updating...' : 'Start Cooking'}
+                </button>
+              )}
               <button className="btn btn-later" onClick={() => setMenuPopupOrder(null)}>
                 Close
               </button>
