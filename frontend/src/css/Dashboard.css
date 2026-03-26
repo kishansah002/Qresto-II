@@ -382,7 +382,7 @@
 @media (max-width: 1024px) {
   .dashboard-container {
     --dashboard-nav-width: 0px;
-    --dashboard-sidebar-width: 360px;
+    --dashboard-sidebar-width: 350px;
     --dashboard-rail-gap: 10px;
 
     padding-left: clamp(0.75rem, 1.5vw, 1.5rem);
@@ -414,7 +414,7 @@
 
 @media (max-width: 900px) {
   .dashboard-container {
-    --dashboard-sidebar-width: 340px;
+    --dashboard-sidebar-width: 380px;
 
     padding-right: calc(var(--dashboard-sidebar-width) + var(--dashboard-rail-gap));
   }
