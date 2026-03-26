@@ -25,6 +25,7 @@ import SessionExpired from './pages/SessionExpired';
 import KitchenDashboard from './pages/KitchenDashboard';
 import KitchenAccess from './pages/KitchenAccess';
 import AnalyticsDashboard from './pages/AnalyticsDashboard';
+import SubscriptionFeatureGuard from './components/SubscriptionFeatureGuard';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
@@ -33,7 +34,19 @@ const App = () => {
     <>
       <Routes>
         <Route path="/" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
-        <Route path="/kitchen-access" element={<PrivateRoute><KitchenAccess /></PrivateRoute>} />
+        <Route
+          path="/kitchen-access"
+          element={
+            <PrivateRoute>
+              <SubscriptionFeatureGuard
+                allowedPlans={['pro', 'pro_plus']}
+                message="Upgrade to Pro plan to unlock this feature"
+              >
+                <KitchenAccess />
+              </SubscriptionFeatureGuard>
+            </PrivateRoute>
+          }
+        />
         <Route path="/kitchen-dashboard" element={<KitchenRoute><KitchenDashboard /></KitchenRoute>} />
         <Route path="/signup" element={<AuthenticatedRoute><Signup /></AuthenticatedRoute>} />
         <Route path="/login" element={<AuthenticatedRoute><Login /></AuthenticatedRoute>} />
@@ -51,7 +64,19 @@ const App = () => {
         <Route path="/cart" element={<Cart />} />
         <Route path="/orders" element={<Orders />} />
         <Route path="/create-menu" element={<PrivateRoute><CreateMenu /></PrivateRoute>} />
-        <Route path="/analytics" element={<PrivateRoute><AnalyticsDashboard /></PrivateRoute>} />
+        <Route
+          path="/analytics"
+          element={
+            <PrivateRoute>
+              <SubscriptionFeatureGuard
+                allowedPlans={['mid', 'pro', 'pro_plus']}
+                message="Upgrade to Mid or Pro plan to unlock this feature"
+              >
+                <AnalyticsDashboard />
+              </SubscriptionFeatureGuard>
+            </PrivateRoute>
+          }
+        />
         <Route path="/session-expired" element={<SessionExpired />} />
       </Routes>
 

@@ -21,6 +21,32 @@ const Navbar = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const [isNavVisible, setIsNavVisible] = useState(false);
+    const [subscriptionPlan, setSubscriptionPlan] = useState(null);
+
+    useEffect(() => {
+        let mounted = true;
+
+        const fetchPlan = async () => {
+            try {
+                const token = localStorage.getItem('accessToken');
+                if (!token) return;
+
+                const response = await api.get('/api/subscription/plan');
+                if (!mounted) return;
+
+                setSubscriptionPlan(String(response?.data?.plan || '').toLowerCase());
+            } catch (error) {
+                // Keep nav functional even if plan lookup fails
+                console.error('Failed to fetch subscription plan in navbar:', error);
+            }
+        };
+
+        fetchPlan();
+
+        return () => {
+            mounted = false;
+        };
+    }, []);
 
     useEffect(() => {
         if (isNavVisible) {
@@ -111,6 +137,40 @@ const Navbar = () => {
     const handleNavigation = (path) => {
         navigate(path);
         setIsNavVisible(false);
+    };
+
+    const handleMenuItemClick = (item) => {
+        const plan = String(subscriptionPlan || '').toLowerCase();
+        const isBasePlan = plan === 'base';
+
+        if (isBasePlan && item.id === 'kitchen-access') {
+            setIsNavVisible(false);
+            Swal.fire({
+                title: 'Upgrade Required',
+                text: 'Upgrade to Pro plan to unlock this feature',
+                icon: 'info',
+                confirmButtonColor: '#ff6b35'
+            });
+            return;
+        }
+
+        if (isBasePlan && item.id === 'analytics') {
+            setIsNavVisible(false);
+            Swal.fire({
+                title: 'Upgrade Required',
+                text: 'Upgrade to Mid or Pro plan to unlock this feature',
+                icon: 'info',
+                confirmButtonColor: '#ff6b35'
+            });
+            return;
+        }
+
+        if (item.onClick) {
+            item.onClick();
+            return;
+        }
+
+        handleNavigation(item.path);
     };
 
     const isActive = (path) => {
@@ -220,7 +280,7 @@ const Navbar = () => {
                                 <li
                                     key={item.id}
                                     className={`${styles.navItem} ${isActive(item.path) ? styles.active : ''}`}
-                                    onClick={item.onClick || (() => handleNavigation(item.path))}
+                                    onClick={() => handleMenuItemClick(item)}
                                 >
                                     <Icon className={styles.navIcon} size={20} />
                                     <span className={styles.navLabel}>{item.label}</span>

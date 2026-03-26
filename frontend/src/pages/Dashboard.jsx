@@ -7,6 +7,8 @@ import OrderPopup from '../components/OrderPopup';
 import BillSidebar from '../components/BillSidebar';
 import '../css/Dashboard.css';
 import Navbar from '../components/Navbar';
+import SubscriptionNotification from '../components/SubscriptionNotification';
+import '../css/home.css';
 
 const Dashboard = () => {
   const MOBILE_BREAKPOINT = 768;
@@ -23,6 +25,12 @@ const Dashboard = () => {
     typeof window !== 'undefined' ? window.innerWidth <= MOBILE_BREAKPOINT : false
   );
   const [sidebarRefreshTick, setSidebarRefreshTick] = useState(0);
+  const [isProPlan, setIsProPlan] = useState(true);
+  const [planLoading, setPlanLoading] = useState(true);
+  const [subscriptionEndDate, setSubscriptionEndDate] = useState(null);
+  const [baseSidebarOpen, setBaseSidebarOpen] = useState(
+    typeof window !== 'undefined' ? window.innerWidth > MOBILE_BREAKPOINT : true
+  );
   const socketRef = useRef(null);
   const restaurantIdRef = useRef(null);
   const refreshTimeoutRef = useRef(null);
@@ -54,6 +62,9 @@ const Dashboard = () => {
     const handleResize = () => {
       const mobile = window.innerWidth <= MOBILE_BREAKPOINT;
       setIsMobileView(mobile);
+      if (!mobile) {
+        setBaseSidebarOpen(true);
+      }
     };
 
     handleResize();
@@ -72,6 +83,34 @@ const Dashboard = () => {
 
   // Preload notification sound once
   useEffect(() => {
+    let mounted = true;
+
+    const fetchSubscriptionPlan = async () => {
+      try {
+        const planData = await DashboardService.getSubscriptionPlan();
+        if (!mounted) return;
+
+        setIsProPlan(Boolean(planData?.isPro));
+        setSubscriptionEndDate(planData?.endDate || null);
+      } catch (err) {
+        console.error('Failed to fetch subscription plan:', err);
+      } finally {
+        if (mounted) {
+          setPlanLoading(false);
+        }
+      }
+    };
+
+    fetchSubscriptionPlan();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isProPlan) return;
+
     const audio = new Audio('/Notification.aac');
     audio.preload = 'auto';
     notificationAudioRef.current = audio;
@@ -109,12 +148,14 @@ const Dashboard = () => {
 
   // Safety-net fallback: periodic refresh in case socket event was missed
   useEffect(() => {
+    if (!isProPlan) return;
+
     const interval = setInterval(() => {
       refreshDashboardData();
     }, 15000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [isProPlan]);
 
   // Refresh dashboard data (used as fallback after actions)
   const refreshDashboardData = async () => {
@@ -160,6 +201,13 @@ const Dashboard = () => {
 
   // Initialize dashboard + socket once
   useEffect(() => {
+    if (planLoading) return;
+
+    if (!isProPlan) {
+      setLoading(false);
+      return;
+    }
+
     let mounted = true;
     let cleanup = () => {};
 
@@ -198,7 +246,7 @@ const Dashboard = () => {
       mounted = false;
       cleanup();
     };
-  }, []);
+  }, [planLoading, isProPlan]);
 
   const fetchDashboardData = async () => {
     try {
@@ -623,8 +671,50 @@ const Dashboard = () => {
     return status === 'placed' || color === 'red';
   });
 
-  if (loading) {
+  if (planLoading || loading) {
     return <div className="dashboard-loading">Loading dashboard...</div>;
+  }
+
+  if (!isProPlan) {
+    return (
+      <>
+        <section id='home-Area'>
+          <Navbar />
+          <div id="welcome-page">
+            <h1>WELCOME</h1>
+            <h2>To QResto..</h2>
+            <p>Start converting your paper menu into a sleek digital experience.</p>
+
+            {isMobileView && (
+              <div className="dashboard-actions-row" style={{ justifyContent: 'center', marginTop: '1.5rem' }}>
+                <button
+                  className="dashboard-manual-bill-btn"
+                  onClick={() => setBaseSidebarOpen(true)}
+                  type="button"
+                >
+                  Counter Billing
+                </button>
+              </div>
+            )}
+          </div>
+
+          {subscriptionEndDate && <SubscriptionNotification subscriptionEndDate={subscriptionEndDate} />}
+        </section>
+
+        {(!isMobileView || baseSidebarOpen) && (
+          <BillSidebar
+            isMobileView={isMobileView}
+            onMobileClose={() => setBaseSidebarOpen(false)}
+            table={null}
+            refreshKey={sidebarRefreshTick}
+            order={null}
+            onStatusChange={() => {
+              setSidebarRefreshTick((v) => v + 1);
+            }}
+          />
+        )}
+      </>
+    );
   }
 
   return (
@@ -634,14 +724,14 @@ const Dashboard = () => {
       <header className="dashboard-header">
         <h1>🍽️ Dashboard </h1>
         <div className="dashboard-actions-row">
-        <button
-          className="dashboard-manual-bill-btn"
-          onClick={handleOpenManualBilling}
-          type="button"
-        >
-          Counter Billing
-        </button>
-      </div>
+          <button
+            className="dashboard-manual-bill-btn"
+            onClick={handleOpenManualBilling}
+            type="button"
+          >
+            Counter Billing
+          </button>
+        </div>
       </header>
 
       {hasPendingOrders && (

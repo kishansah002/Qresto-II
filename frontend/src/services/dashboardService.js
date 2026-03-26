@@ -1,6 +1,11 @@
 import api from './api';
 
 class DashboardService {
+  static async getSubscriptionPlan() {
+    const response = await api.get('/api/subscription/plan');
+    return response.data;
+  }
+
   static async getDashboardData() {
     const response = await api.get('/api/dashboard/dashboard');
     return response.data;

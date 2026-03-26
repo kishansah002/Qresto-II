@@ -52,6 +52,7 @@
     z-index: 2;
     text-align: center;
     padding: 3rem 2rem;
+    padding-right: 20vw;
     max-width: 800px;
     animation: fadeInUp 0.8s ease-out;
 }
