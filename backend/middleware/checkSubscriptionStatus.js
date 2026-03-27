@@ -21,7 +21,7 @@ const checkSubscriptionStatus = async (req, res, next) => {
 
         // Fetch subscription details from the subscriptions table using restaurant_id
         const [subscriptionData] = await con.promise().query(
-            'SELECT status, start_date, end_date, plan FROM subscriptions WHERE restaurant_id = ?',
+            'SELECT subscription_id, status, start_date, end_date, plan FROM subscriptions WHERE restaurant_id = ? ORDER BY subscription_id DESC LIMIT 1',
             [restaurantId]
         );
 
@@ -36,11 +36,22 @@ const checkSubscriptionStatus = async (req, res, next) => {
         }
 
         const subscription = subscriptionData[0];
-        const today = new Date();
-        const endDate = new Date(subscription.end_date);
+        const now = new Date();
+        const startDate = subscription.start_date ? new Date(subscription.start_date) : null;
+        const endDate = subscription.end_date ? new Date(subscription.end_date) : null;
 
-        // Calculate correct subscription status
-        let calculatedStatus = (today < endDate) ? 'active' : 'expired';
+        // Calculate correct subscription status using both start_date and end_date
+        let calculatedStatus = 'expired';
+        if (
+            startDate &&
+            endDate &&
+            !Number.isNaN(startDate.getTime()) &&
+            !Number.isNaN(endDate.getTime()) &&
+            now >= startDate &&
+            now <= endDate
+        ) {
+            calculatedStatus = 'active';
+        }
 
         // Log current and calculated subscription status
         console.log(`Current subscription status in DB: ${subscription.status}, Calculated status: ${calculatedStatus}`);
@@ -50,8 +61,8 @@ const checkSubscriptionStatus = async (req, res, next) => {
             console.log(`Updating subscription status to ${calculatedStatus}`);
             try {
                 await con.promise().query(
-                    'UPDATE subscriptions SET status = ? WHERE restaurant_id = ?',
-                    [calculatedStatus, restaurantId]
+                    'UPDATE subscriptions SET status = ? WHERE subscription_id = ?',
+                    [calculatedStatus, subscription.subscription_id]
                 );
                 console.log('Subscription status updated successfully');
             } catch (updateError) {
@@ -75,8 +86,8 @@ const checkSubscriptionStatus = async (req, res, next) => {
 
         // Fetch updated subscription data and attach to req.user
         const [updatedSubscriptionData] = await con.promise().query(
-            'SELECT status, plan FROM subscriptions WHERE restaurant_id = ?',
-            [restaurantId]
+            'SELECT status, plan FROM subscriptions WHERE subscription_id = ?',
+            [subscription.subscription_id]
         );
         if (updatedSubscriptionData.length > 0) {
             req.user.subscription_status = updatedSubscriptionData[0].status;
