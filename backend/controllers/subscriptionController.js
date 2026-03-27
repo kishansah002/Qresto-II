@@ -60,6 +60,17 @@ class SubscriptionController {
                 subscription.status = calculatedStatus;
             }
 
+            // On dashboard load, if subscription is expired, unpublish all categories
+            if (subscription.status === 'expired') {
+                await con.promise().query(
+                    `UPDATE category c
+                     JOIN users u ON c.email = u.email
+                     SET c.show_category = 0
+                     WHERE u.restaurant_id = ?`,
+                    [restaurantId]
+                );
+            }
+
             // Return subscription details
             res.json({
                 plan: subscription.plan,
