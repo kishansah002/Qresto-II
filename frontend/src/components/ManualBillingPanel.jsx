@@ -19,7 +19,7 @@ const getOrCreateSessionId = () => {
 
 const formatCurrency = (value) => `₹${Math.floor(Number(value || 0))}`;
 
-const ManualBillingPanel = () => {
+const ManualBillingPanel = ({ hideSearch = false }) => {
   const [sessionId, setSessionId] = useState('');
   const [categories, setCategories] = useState([]);
   const [cart, setCart] = useState({ items: [], summary: { total_amount: 0, item_count: 0 } });
@@ -430,18 +430,20 @@ const ManualBillingPanel = () => {
         </div>
       ) : (
         <>
-          <div className="manual-search-wrap">
-            <input
-              type="text"
-              placeholder="Search items..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              onFocus={() => setSearchFocused(true)}
-              onBlur={() => setSearchFocused(false)}
-              className="manual-search-input"
-              disabled={loadingCatalog || loadingCart || loadingContinue || loadingComplete}
-            />
-          </div>
+          {!hideSearch && (
+            <div className="manual-search-wrap">
+              <input
+                type="text"
+                placeholder="Search items..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setSearchFocused(false)}
+                className="manual-search-input"
+                disabled={loadingCatalog || loadingCart || loadingContinue || loadingComplete}
+              />
+            </div>
+          )}
 
           <div className="manual-catalog-wrap">
             {(loadingCatalog || loadingCart) && <p className="no-items">Loading...</p>}

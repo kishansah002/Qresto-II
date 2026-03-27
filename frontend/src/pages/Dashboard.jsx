@@ -26,6 +26,7 @@ const Dashboard = () => {
   );
   const [sidebarRefreshTick, setSidebarRefreshTick] = useState(0);
   const [isProPlan, setIsProPlan] = useState(true);
+  const [isSubscriptionExpired, setIsSubscriptionExpired] = useState(false);
   const [planLoading, setPlanLoading] = useState(true);
   const [subscriptionEndDate, setSubscriptionEndDate] = useState(null);
   const [baseSidebarOpen, setBaseSidebarOpen] = useState(
@@ -91,6 +92,8 @@ const Dashboard = () => {
         if (!mounted) return;
 
         setIsProPlan(Boolean(planData?.isPro));
+        const expired = String(planData?.status || '').toLowerCase() === 'expired' || planData?.isActive === false;
+        setIsSubscriptionExpired(Boolean(expired));
         setSubscriptionEndDate(planData?.endDate || null);
       } catch (err) {
         console.error('Failed to fetch subscription plan:', err);
@@ -109,7 +112,7 @@ const Dashboard = () => {
   }, []);
 
   useEffect(() => {
-    if (!isProPlan) return;
+    if (!isProPlan || isSubscriptionExpired) return;
 
     const audio = new Audio('/Notification.aac');
     audio.preload = 'auto';
@@ -144,18 +147,18 @@ const Dashboard = () => {
       }
       audioUnlockedRef.current = false;
     };
-  }, []);
+  }, [isProPlan, isSubscriptionExpired]);
 
   // Safety-net fallback: periodic refresh in case socket event was missed
   useEffect(() => {
-    if (!isProPlan) return;
+    if (!isProPlan || isSubscriptionExpired) return;
 
     const interval = setInterval(() => {
       refreshDashboardData();
     }, 15000);
 
     return () => clearInterval(interval);
-  }, [isProPlan]);
+  }, [isProPlan, isSubscriptionExpired]);
 
   // Refresh dashboard data (used as fallback after actions)
   const refreshDashboardData = async () => {
@@ -203,7 +206,7 @@ const Dashboard = () => {
   useEffect(() => {
     if (planLoading) return;
 
-    if (!isProPlan) {
+    if (!isProPlan || isSubscriptionExpired) {
       setLoading(false);
       return;
     }
@@ -246,7 +249,13 @@ const Dashboard = () => {
       mounted = false;
       cleanup();
     };
-  }, [planLoading, isProPlan]);
+  }, [planLoading, isProPlan, isSubscriptionExpired]);
+
+  useEffect(() => {
+    if (isSubscriptionExpired) {
+      setSelectedTable(null);
+    }
+  }, [isSubscriptionExpired]);
 
   const fetchDashboardData = async () => {
     try {
@@ -685,6 +694,12 @@ const Dashboard = () => {
             <h2>To QResto..</h2>
             <p>Start converting your paper menu into a sleek digital experience.</p>
 
+            {isSubscriptionExpired && (
+              <div className="subscription-expired-panel" role="status" aria-live="polite" style={{ marginTop: '1rem' }}>
+                Your subscription has been expired.
+              </div>
+            )}
+
             {isMobileView && (
               <div className="dashboard-actions-row" style={{ justifyContent: 'center', marginTop: '1.5rem' }}>
                 <button
@@ -705,6 +720,7 @@ const Dashboard = () => {
           <BillSidebar
             isMobileView={isMobileView}
             onMobileClose={() => setBaseSidebarOpen(false)}
+            hideManualSearch={isSubscriptionExpired}
             table={null}
             refreshKey={sidebarRefreshTick}
             order={null}
@@ -734,7 +750,7 @@ const Dashboard = () => {
         </div>
       </header>
 
-      {hasPendingOrders && (
+      {hasPendingOrders && !isSubscriptionExpired && (
         <div className="pending-orders-banner" role="status" aria-live="polite">
           ⚠️ Some table&apos;s order is not accepted yet.
         </div>
@@ -749,15 +765,21 @@ const Dashboard = () => {
       )}
 
       <div className="dashboard-content">
-        <div className="tables-grid">
-          {tables.map(table => (
-            <TableBox
-              key={table.tableId ?? table.tableNumber}
-              table={table}
-              onClick={() => handleTableClick(table)}
-            />
-          ))}
-        </div>
+        {isSubscriptionExpired ? (
+          <div className="subscription-expired-panel" role="status" aria-live="polite">
+            Your subscription has been expired.
+          </div>
+        ) : (
+          <div className="tables-grid">
+            {tables.map(table => (
+              <TableBox
+                key={table.tableId ?? table.tableNumber}
+                table={table}
+                onClick={() => handleTableClick(table)}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Kitchen Status Control Panel (for testing) */}
@@ -797,6 +819,7 @@ const Dashboard = () => {
         <BillSidebar
           isMobileView={isMobileView}
           onMobileClose={() => setSidebarOpen(false)}
+          hideManualSearch={isSubscriptionExpired}
           table={selectedTable}
           refreshKey={sidebarRefreshTick}
           order={selectedTable ? {

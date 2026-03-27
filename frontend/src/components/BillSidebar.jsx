@@ -17,7 +17,7 @@ import BillPrint from './BillPrint';
 import ManualBillingPanel from './ManualBillingPanel';
 import '../css/BillSidebar.css';
 
-const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileView = false, onMobileClose }) => {
+const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileView = false, onMobileClose, hideManualSearch = false }) => {
   const [orderDetails, setOrderDetails] = useState({ items: [], total: 0, orders: [], batches: [] });
   const [phoneNumber, setPhoneNumber] = useState('');
   const [loading, setLoading] = useState(false);
@@ -398,7 +398,7 @@ const BillSidebar = ({ table, order, onStatusChange, refreshKey = 0, isMobileVie
       {!contentCollapsed && (
       <div className="sidebar-content">
         {!hasSelectedTable ? (
-          <ManualBillingPanel />
+          <ManualBillingPanel hideSearch={hideManualSearch} />
         ) : (
           <>
         {/* Order Items */}
