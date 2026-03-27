@@ -10,7 +10,7 @@ const secretKey = process.env.SECRET_KEY;
 
 const syncSubscriptionStatusByRestaurant = async (restaurantId) => {
     const [subscriptionRows] = await con.promise().query(
-        'SELECT id, status, start_date, end_date FROM subscriptions WHERE restaurant_id = ? ORDER BY id DESC LIMIT 1',
+        'SELECT subscription_id, status, start_date, end_date FROM subscriptions WHERE restaurant_id = ? ORDER BY subscription_id DESC LIMIT 1',
         [restaurantId]
     );
 
@@ -37,8 +37,8 @@ const syncSubscriptionStatusByRestaurant = async (restaurantId) => {
 
     if (subscription.status !== calculatedStatus) {
         await con.promise().query(
-            'UPDATE subscriptions SET status = ? WHERE id = ?',
-            [calculatedStatus, subscription.id]
+            'UPDATE subscriptions SET status = ? WHERE subscription_id = ?',
+            [calculatedStatus, subscription.subscription_id]
         );
     }
 
