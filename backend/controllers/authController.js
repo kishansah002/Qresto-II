@@ -25,7 +25,6 @@ class AuthController {
         const signupDate = new Date();
         const startDate = signupDate;
         const endDate = new Date(startDate.getTime() + 60 * 24 * 60 * 60 * 1000); // 60 days later
-        const activeStatus = 1;
         
         // Generate a unique restaurant_id
         const restaurantId = Math.floor(Math.random() * 1000000000);
@@ -33,15 +32,15 @@ class AuthController {
         console.log('Verification token:', verificationToken);
         console.log('Generated restaurant_id:', restaurantId);
         
-        const userSql = 'INSERT INTO users (email, cafename, phone_number, address, password, verificationToken, signupdate, startdate, enddate, active_status, restaurant_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+        const userSql = 'INSERT INTO users (email, cafename, phone_number, address, password, verificationToken, signupdate, restaurant_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
 
         try {
             // Insert user with generated restaurant_id
-            await con.promise().query(userSql, [email, cafename, phone_number, address, password, verificationToken, signupDate, startDate, endDate, activeStatus, restaurantId]);
+            await con.promise().query(userSql, [email, cafename, phone_number, address, password, verificationToken, signupDate, restaurantId]);
 
             // Create subscription record using restaurant_id
             const subscriptionSql = 'INSERT INTO subscriptions (restaurant_id, plan, status, start_date, end_date) VALUES (?, ?, ?, ?, ?)';
-            await con.promise().query(subscriptionSql, [restaurantId, 'base', 'active', startDate, endDate]);
+            await con.promise().query(subscriptionSql, [restaurantId, 'pro', 'active', startDate, endDate]);
 
             res.json({ message: 'Registration successful! Please check your email to verify your account before logging in.' });
 

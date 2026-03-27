@@ -137,9 +137,12 @@ class CategoryController {
         try {
             console.log('API called with data:', { categoryid, show_category, email });
 
-            // Fetch the user's active status
+            // Fetch the user's subscription status
             const [rows] = await con.promise().query(
-                'SELECT active_status FROM users WHERE email = ?',
+                `SELECT s.status
+                 FROM users u
+                 LEFT JOIN subscriptions s ON s.restaurant_id = u.restaurant_id
+                 WHERE u.email = ?`,
                 [email]
             );
             console.log('Database response:', rows);
@@ -150,11 +153,11 @@ class CategoryController {
                 return res.status(404).json({ message: 'User not found' });
             }
 
-            // Log the fetched active_status
-            console.log('Fetched active_status:', rows[0].active_status);
+            // Log the fetched status
+            console.log('Fetched subscription status:', rows[0].status);
 
             // Check if the user's subscription is expired
-            if (parseInt(rows[0].active_status) === 0) {
+            if (rows[0].status !== 'active') {
                 console.log('Subscription expired, blocking toggle');
                 return res.status(403).json({ message: 'Your subscription has expired, subscribe to continue.' });
             }

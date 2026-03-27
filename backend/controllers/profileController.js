@@ -8,7 +8,10 @@ class ProfileController {
         try {
             // Get user data
             const [userData] = await con.promise().query(
-                'SELECT email, cafename, phone_number, address, signupDate, enddate, restaurant_id, gst_type, gst_number FROM users WHERE email = ?', 
+                `SELECT u.email, u.cafename, u.phone_number, u.address, u.signupDate, s.end_date AS enddate, u.restaurant_id, u.gst_type, u.gst_number
+                 FROM users u
+                 LEFT JOIN subscriptions s ON s.restaurant_id = u.restaurant_id
+                 WHERE u.email = ?`,
                 [email]
             );
             
@@ -40,7 +43,10 @@ class ProfileController {
 
         try {
             const [rows] = await con.promise().query(
-                'SELECT active_status FROM users WHERE email = ?',
+                `SELECT s.status
+                 FROM users u
+                 LEFT JOIN subscriptions s ON s.restaurant_id = u.restaurant_id
+                 WHERE u.email = ?`,
                 [email]
             );
 
@@ -48,9 +54,9 @@ class ProfileController {
                 return res.status(404).json({ message: 'User not found' });
             }
 
-            res.json({ active_status: rows[0].active_status });
+            res.json({ status: rows[0].status || 'expired' });
         } catch (err) {
-            console.error('Error fetching active_status:', err);
+            console.error('Error fetching subscription status:', err);
             res.status(500).json({ message: 'Internal server error' });
         }
     }
@@ -96,7 +102,10 @@ class ProfileController {
     // Get user subscription
     static async getSubscription(req, res) {
         const userEmail = req.user.email;
-        const sql = 'SELECT enddate FROM users WHERE email = ?';
+        const sql = `SELECT s.end_date AS enddate
+                 FROM users u
+                 LEFT JOIN subscriptions s ON s.restaurant_id = u.restaurant_id
+                 WHERE u.email = ?`;
 
         con.query(sql, [userEmail], (error, results) => {
             if (error) {

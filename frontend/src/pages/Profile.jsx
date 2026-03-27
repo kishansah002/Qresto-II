@@ -18,6 +18,13 @@ const Profile = () => {
         return `${day}-${month}-${year}`;
     };
 
+    const isPlanExpired = (dateString) => {
+        if (!dateString) return false;
+        const expiryDate = new Date(dateString);
+        if (Number.isNaN(expiryDate.getTime())) return false;
+        return new Date() > expiryDate;
+    };
+
     const [userData, setUserData] = useState({
         email: '',
         cafename: '',
@@ -412,6 +419,9 @@ const Profile = () => {
                                                 <div className="info-card-content">
                                                     <p className="info-card-label">Subscription Expires</p>
                                                     <p className="info-card-value">{formatDate(userData.enddate)}</p>
+                                                    {isPlanExpired(userData.enddate) && (
+                                                        <p className="plan-expired-message">Plan expired. Please renew your subscription.</p>
+                                                    )}
                                                 </div>
                                             </div>
                                         </div>

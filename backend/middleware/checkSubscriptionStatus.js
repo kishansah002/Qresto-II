@@ -25,23 +25,13 @@ const checkSubscriptionStatus = async (req, res, next) => {
             [restaurantId]
         );
 
-        // If no subscription found, check if user data has subscription info (backward compatibility)
+        // If no subscription found, treat as expired/base plan
         if (subscriptionData.length === 0) {
-            console.log('No subscription found for restaurant_id, checking users table');
-            
-            const [userData] = await con.promise().query(
-                'SELECT startdate, enddate, active_status FROM users WHERE email = ?',
-                [email]
-            );
-
-            const today = new Date();
-            const enddate = new Date(userData[0].enddate);
-            let calculatedStatus = (today < enddate) ? 'active' : 'expired';
-
-            req.user.subscription_status = calculatedStatus;
+            console.log('No subscription found for restaurant_id, defaulting to expired status');
+            req.user.subscription_status = 'expired';
             req.user.subscription_plan = 'base'; // Default to base for old users
             req.user.restaurant_id = restaurantId;
-            console.log('Using legacy subscription data from users table');
+            console.log('Using default subscription data');
             return next();
         }
 
