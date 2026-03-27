@@ -18,9 +18,9 @@ const checkProPlan = async (req, res, next) => {
 
         const restaurantId = userResult[0].restaurant_id;
 
-        // Fetch subscription plan from the subscriptions table
+        // Fetch latest subscription from the subscriptions table
         const [subscriptionData] = await con.promise().query(
-            'SELECT plan, status FROM subscriptions WHERE restaurant_id = ?',
+            'SELECT subscription_id, plan, status, start_date, end_date FROM subscriptions WHERE restaurant_id = ? ORDER BY subscription_id DESC LIMIT 1',
             [restaurantId]
         );
 
@@ -34,6 +34,31 @@ const checkProPlan = async (req, res, next) => {
         }
 
         const subscription = subscriptionData[0];
+
+        // Recalculate status from start_date/end_date on dashboard access
+        const now = new Date();
+        const startDate = subscription.start_date ? new Date(subscription.start_date) : null;
+        const endDate = subscription.end_date ? new Date(subscription.end_date) : null;
+
+        let calculatedStatus = 'expired';
+        if (
+            startDate &&
+            endDate &&
+            !Number.isNaN(startDate.getTime()) &&
+            !Number.isNaN(endDate.getTime()) &&
+            now >= startDate &&
+            now <= endDate
+        ) {
+            calculatedStatus = 'active';
+        }
+
+        if (subscription.status !== calculatedStatus) {
+            await con.promise().query(
+                'UPDATE subscriptions SET status = ? WHERE subscription_id = ?',
+                [calculatedStatus, subscription.subscription_id]
+            );
+            subscription.status = calculatedStatus;
+        }
 
         // Check if subscription is active
         if (subscription.status !== 'active') {
