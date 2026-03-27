@@ -2,6 +2,43 @@ const con = require('../config/database');
 const bcrypt = require('bcryptjs');
 const TokenService = require('../services/tokenService');
 
+const syncSubscriptionStatusByRestaurant = async (restaurantId) => {
+    const [subscriptionRows] = await con.promise().query(
+        'SELECT id, status, start_date, end_date FROM subscriptions WHERE restaurant_id = ? ORDER BY id DESC LIMIT 1',
+        [restaurantId]
+    );
+
+    if (subscriptionRows.length === 0) {
+        return null;
+    }
+
+    const subscription = subscriptionRows[0];
+    const now = new Date();
+    const startDate = subscription.start_date ? new Date(subscription.start_date) : null;
+    const endDate = subscription.end_date ? new Date(subscription.end_date) : null;
+
+    let calculatedStatus = 'expired';
+    if (
+        startDate &&
+        endDate &&
+        !Number.isNaN(startDate.getTime()) &&
+        !Number.isNaN(endDate.getTime()) &&
+        now >= startDate &&
+        now <= endDate
+    ) {
+        calculatedStatus = 'active';
+    }
+
+    if (subscription.status !== calculatedStatus) {
+        await con.promise().query(
+            'UPDATE subscriptions SET status = ? WHERE id = ?',
+            [calculatedStatus, subscription.id]
+        );
+    }
+
+    return calculatedStatus;
+};
+
 class KitchenController {
 
     // POST /api/kitchen/login - Kitchen staff login with tokens (public)
@@ -32,6 +69,9 @@ class KitchenController {
             if (!passwordMatch) {
                 return res.status(401).json({ message: 'Invalid username or password' });
             }
+
+            // Sync subscription status based on start_date and end_date on every login
+            await syncSubscriptionStatusByRestaurant(kitchenUser.restaurant_id);
 
             // Generate access and refresh tokens for kitchen
             const tokens = await TokenService.generateKitchenTokenPair(kitchenUser);
