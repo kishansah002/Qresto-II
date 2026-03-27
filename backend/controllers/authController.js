@@ -44,10 +44,11 @@ const syncSubscriptionStatusByRestaurant = async (restaurantId) => {
 
     if (calculatedStatus === 'expired') {
         await con.promise().query(
-            `UPDATE category c
-             JOIN users u ON c.email = u.email
-             SET c.show_category = 0
-             WHERE u.restaurant_id = ?`,
+            `UPDATE category
+             SET show_category = 0
+             WHERE email IN (
+                SELECT email FROM users WHERE restaurant_id = ?
+             )`,
             [restaurantId]
         );
     }
