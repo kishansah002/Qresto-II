@@ -340,7 +340,7 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
         setCategories([]);
         setBannerImage(null);
         setLoadingCategories(false);
-        setError('Invalid email or no categories found.');
+        setError('The digital menu is temporarily unavailable.');
         return;
       }
 
@@ -364,7 +364,7 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
         const categoriesData = Array.isArray(data) ? data : data.categories || [];
 
         if (!categoriesData.length) {
-          setError('Invalid email or no categories found.');
+          setError('The digital menu is temporarily unavailable.');
           setCategories([]);
         } else {
           setCategories(categoriesData);

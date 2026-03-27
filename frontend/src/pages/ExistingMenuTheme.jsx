@@ -19,7 +19,7 @@ const ExistingMenuTheme = ({ email }) => {
       try {
         const res = await menuservice.getCategoriesPublic(email);
         if (!res.data || res.data.length === 0) {
-          setError('Invalid email or no categories found.');
+          setError('The digital menu is temporarily unavailable.');
           setCategories([]);
           setCafeName('');
           setLoadingCategories(false);
