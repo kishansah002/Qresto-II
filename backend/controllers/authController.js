@@ -20,17 +20,20 @@ const syncSubscriptionStatusByRestaurant = async (restaurantId) => {
 
     const subscription = subscriptionRows[0];
     const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const startDate = subscription.start_date ? new Date(subscription.start_date) : null;
     const endDate = subscription.end_date ? new Date(subscription.end_date) : null;
+    const startDay = startDate ? new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate()) : null;
+    const endDay = endDate ? new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate()) : null;
 
     let calculatedStatus = 'expired';
     if (
-        startDate &&
-        endDate &&
+        startDay &&
+        endDay &&
         !Number.isNaN(startDate.getTime()) &&
         !Number.isNaN(endDate.getTime()) &&
-        now >= startDate &&
-        now <= endDate
+        today >= startDay &&
+        today <= endDay
     ) {
         calculatedStatus = 'active';
     }

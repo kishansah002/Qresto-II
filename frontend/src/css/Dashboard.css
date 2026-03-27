@@ -192,6 +192,18 @@
   font-size: clamp(11px, 1vw, 14px);
 }
 
+.subscription-timer-banner {
+  margin-bottom: clamp(0.75rem, 1vw, 1.5rem);
+  padding: clamp(0.7rem, 1.2vw, 1.2rem) clamp(0.85rem, 1.5vw, 1.5rem);
+  border-radius: 12px;
+  border: 1px solid #fb923c;
+  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+  color: #9a3412;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(251, 146, 60, 0.18);
+  font-size: clamp(11px, 1vw, 14px);
+}
+
 /* Tables Section */
 .tables-section-header {
   display: flex;

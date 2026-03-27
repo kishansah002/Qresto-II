@@ -10,6 +10,41 @@ import Navbar from '../components/Navbar';
 import SubscriptionNotification from '../components/SubscriptionNotification';
 import '../css/home.css';
 
+const FIVE_DAYS_MS = 5 * 24 * 60 * 60 * 1000;
+
+const getExpiryTimestamp = (dateValue) => {
+  if (!dateValue) return null;
+
+  if (dateValue instanceof Date && !Number.isNaN(dateValue.getTime())) {
+    return dateValue.getTime();
+  }
+
+  if (typeof dateValue === 'string') {
+    // If API sends date-only format, treat expiry as end of that day.
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
+      return new Date(`${dateValue}T23:59:59.999`).getTime();
+    }
+
+    const parsed = new Date(dateValue);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.getTime();
+    }
+  }
+
+  return null;
+};
+
+const formatRemainingTime = (remainingMs) => {
+  const totalSeconds = Math.max(0, Math.floor(remainingMs / 1000));
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  const pad2 = (value) => String(value).padStart(2, '0');
+  return `${days}d ${pad2(hours)}h ${pad2(minutes)}m ${pad2(seconds)}s`;
+};
+
 const Dashboard = () => {
   const MOBILE_BREAKPOINT = 768;
   const navigate = useNavigate();
@@ -29,6 +64,7 @@ const Dashboard = () => {
   const [isSubscriptionExpired, setIsSubscriptionExpired] = useState(false);
   const [planLoading, setPlanLoading] = useState(true);
   const [subscriptionEndDate, setSubscriptionEndDate] = useState(null);
+  const [timerNow, setTimerNow] = useState(() => Date.now());
   const [baseSidebarOpen, setBaseSidebarOpen] = useState(
     typeof window !== 'undefined' ? window.innerWidth > MOBILE_BREAKPOINT : true
   );
@@ -680,6 +716,25 @@ const Dashboard = () => {
     return status === 'placed' || color === 'red';
   });
 
+  const subscriptionExpiryTs = getExpiryTimestamp(subscriptionEndDate);
+  const remainingMs = subscriptionExpiryTs ? (subscriptionExpiryTs - timerNow) : null;
+  const showSubscriptionTimer = Boolean(
+    subscriptionExpiryTs &&
+    remainingMs > 0 &&
+    remainingMs <= FIVE_DAYS_MS &&
+    !isSubscriptionExpired
+  );
+
+  useEffect(() => {
+    if (!showSubscriptionTimer) return;
+
+    const timerId = setInterval(() => {
+      setTimerNow(Date.now());
+    }, 1000);
+
+    return () => clearInterval(timerId);
+  }, [showSubscriptionTimer]);
+
   if (planLoading || loading) {
     return <div className="dashboard-loading">Loading dashboard...</div>;
   }
@@ -693,6 +748,12 @@ const Dashboard = () => {
             <h1>WELCOME</h1>
             <h2>To QResto..</h2>
             <p>Start converting your paper menu into a sleek digital experience.</p>
+
+            {showSubscriptionTimer && (
+              <div className="subscription-timer-banner" role="status" aria-live="polite">
+                Subscription ends in {formatRemainingTime(remainingMs)}
+              </div>
+            )}
 
             {isSubscriptionExpired && (
               <div className="subscription-expired-panel" role="status" aria-live="polite" style={{ marginTop: '1rem' }}>
@@ -749,6 +810,12 @@ const Dashboard = () => {
           </button>
         </div>
       </header>
+
+      {showSubscriptionTimer && (
+        <div className="subscription-timer-banner" role="status" aria-live="polite">
+          Subscription ends in {formatRemainingTime(remainingMs)}
+        </div>
+      )}
 
       {hasPendingOrders && !isSubscriptionExpired && (
         <div className="pending-orders-banner" role="status" aria-live="polite">
