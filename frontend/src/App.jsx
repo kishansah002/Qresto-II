@@ -25,6 +25,7 @@ import SessionExpired from './pages/SessionExpired';
 import KitchenDashboard from './pages/KitchenDashboard';
 import KitchenAccess from './pages/KitchenAccess';
 import AnalyticsDashboard from './pages/AnalyticsDashboard';
+import Subscription from './pages/Subscription';
 import SubscriptionFeatureGuard from './components/SubscriptionFeatureGuard';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -64,6 +65,7 @@ const App = () => {
         <Route path="/cart" element={<Cart />} />
         <Route path="/orders" element={<Orders />} />
         <Route path="/create-menu" element={<PrivateRoute><CreateMenu /></PrivateRoute>} />
+        <Route path="/subscription" element={<PrivateRoute><Subscription /></PrivateRoute>} />
         <Route
           path="/analytics"
           element={

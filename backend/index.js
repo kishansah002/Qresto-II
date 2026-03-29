@@ -31,6 +31,7 @@ const con = require('./config/database');
 
 // Import session expiry service
 const SessionExpiryService = require('./services/sessionExpiryService');
+const SubscriptionCron = require('./jobs/subscriptionCron');
 
 // Initialize Express app
 const app = express();
@@ -160,6 +161,9 @@ server.listen(port, () => {
     
     // Start session expiry checker job (runs every 1 minute)
     SessionExpiryService.startExpiryCheckerJob();
+
+    // Start subscription maintenance job (runs every 1 minute)
+    SubscriptionCron.startCronJob(60 * 1000);
 });
 
 module.exports = app;

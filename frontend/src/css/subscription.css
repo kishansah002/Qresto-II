@@ -1,0 +1,107 @@
+.subscription-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #fff8f4 0%, #fff 45%, #fef3e9 100%);
+  padding: 2rem;
+}
+
+.subscription-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding-left: 4.5rem;
+}
+
+.subscription-header-card {
+  background: #ffffff;
+  border-radius: 18px;
+  box-shadow: 0 12px 30px rgba(17, 24, 39, 0.08);
+  padding: 1.5rem 2rem;
+  margin-bottom: 1.5rem;
+}
+
+.subscription-header-card h1 {
+  margin: 0;
+  color: #111827;
+  font-size: 1.8rem;
+}
+
+.subscription-header-card p {
+  margin: 0.6rem 0 0;
+  color: #4b5563;
+}
+
+.subscription-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.25rem;
+}
+
+.subscription-card {
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 12px 30px rgba(17, 24, 39, 0.08);
+  padding: 1.4rem;
+}
+
+.subscription-card h2 {
+  margin: 0 0 1rem;
+  color: #111827;
+}
+
+.subscription-card p {
+  margin: 0.45rem 0;
+  color: #374151;
+}
+
+.subscription-card label {
+  display: block;
+  font-size: 0.92rem;
+  margin: 0.75rem 0 0.35rem;
+  color: #111827;
+  font-weight: 600;
+}
+
+.subscription-card select {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid #d1d5db;
+  padding: 0.65rem 0.8rem;
+  font-size: 0.95rem;
+  background: #fff;
+}
+
+.subscription-card button {
+  margin-top: 1rem;
+  width: 100%;
+  border: none;
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  color: white;
+  background: linear-gradient(135deg, #ff6b35 0%, #f97316 100%);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.subscription-card button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.subscription-success {
+  color: #15803d;
+  margin-top: 0.85rem;
+  font-weight: 600;
+}
+
+.subscription-error {
+  color: #dc2626;
+  margin-top: 0.85rem;
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .subscription-container {
+    padding-left: 0;
+    margin-top: 3rem;
+  }
+}
