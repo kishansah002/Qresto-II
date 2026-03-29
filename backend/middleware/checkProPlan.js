@@ -63,17 +63,6 @@ const checkProPlan = async (req, res, next) => {
             subscription.status = calculatedStatus;
         }
 
-        if (subscription.status === 'expired') {
-            await con.promise().query(
-                `UPDATE category
-                 SET show_category = 0
-                 WHERE email IN (
-                    SELECT email FROM users WHERE restaurant_id = ?
-                 )`,
-                [restaurantId]
-            );
-        }
-
         // Check if subscription is active
         if (subscription.status !== 'active') {
             console.log('Subscription is not active');

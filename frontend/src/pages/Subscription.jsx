@@ -1,29 +1,82 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Navbar from '../components/Navbar';
+import PricingCard from '../components/PricingCard';
 import SubscriptionService from '../services/subscriptionService';
 import '../css/subscription.css';
 
-const PLAN_OPTIONS = [
-  { value: 'base', label: 'Base' },
-  { value: 'mid', label: 'Mid' },
-  { value: 'pro', label: 'Pro' },
-  { value: 'pro_plus', label: 'Pro Plus' }
+const PLANS = [
+  {
+    name: 'base',
+    title: 'Base Plan',
+    subtitle: 'Perfect to get your menu online quickly',
+    popular: false,
+    pricing: {
+      1: 199,
+      3: 549,
+      6: 1099,
+      12: 999
+    },
+    features: [
+      'QR Code Based Digital Menu',
+      'Mobile-Friendly Menu Display',
+      'Category-wise Menu Organization',
+      'Basic Billing Support',
+      'Instant Menu Updates',
+      'Unlimited Menu Items',
+      'Simple & Clean UI',
+      'No App Required'
+    ]
+  },
+  {
+    name: 'mid',
+    title: 'Mid Plan',
+    subtitle: 'Built for growing restaurants with insights',
+    popular: false,
+    pricing: {
+      1: 499,
+      3: 1449,
+      6: 2949,
+      12: 4999
+    },
+    features: [
+      'Everything in Base',
+      'Sales Analytics Dashboard',
+      'Item-wise Performance Tracking',
+      'Revenue Insights',
+      'Daily / Monthly Reports',
+      'Customer Ordering Trends',
+      'Smart Menu Optimization Insights'
+    ]
+  },
+  {
+    name: 'pro',
+    title: 'Pro Plan',
+    subtitle: 'Advanced automation for busy operations',
+    popular: true,
+    pricing: {
+      1: 899,
+      3: 2949,
+      6: 5949,
+      12: 9999
+    },
+    features: [
+      'Everything in Mid',
+      'Table-wise Ordering System',
+      'Online Payment Integration',
+      'Real-time Order Notifications',
+      'Live Order Management Dashboard',
+      'Table Management System',
+      'Fast Checkout Experience',
+      'Priority Support',
+      'Advanced Controls & Customization'
+    ]
+  }
 ];
 
-const DURATION_OPTIONS = [1, 3, 6, 12];
-
 const PLAN_LABELS = {
-  base: 'Base',
-  mid: 'Mid',
-  pro: 'Pro',
-  pro_plus: 'Pro Plus'
-};
-
-const PAYMENT_METHODS = {
-  1: '1 month',
-  3: '3 months',
-  6: '6 months',
-  12: '12 months'
+  base: 'Base Plan',
+  mid: 'Mid Plan',
+  pro: 'Pro Plan'
 };
 
 const loadRazorpayScript = () => {
@@ -54,11 +107,14 @@ const getRestaurantId = () => {
 };
 
 const Subscription = () => {
-  const [selectedPlan, setSelectedPlan] = useState('mid');
-  const [durationMonths, setDurationMonths] = useState(3);
+  const [selectedDurations, setSelectedDurations] = useState({
+    base: 1,
+    mid: 1,
+    pro: 1
+  });
   const [currentPlanData, setCurrentPlanData] = useState(null);
   const [loadingCurrent, setLoadingCurrent] = useState(true);
-  const [processing, setProcessing] = useState(false);
+  const [processingPlan, setProcessingPlan] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -81,7 +137,14 @@ const Subscription = () => {
     fetchPlan();
   }, []);
 
-  const handlePurchase = async () => {
+  const handleMonthChange = (planName, months) => {
+    setSelectedDurations((prev) => ({
+      ...prev,
+      [planName]: months
+    }));
+  };
+
+  const handlePurchase = async (planName, selectedMonths, totalPrice) => {
     setMessage('');
     setError('');
 
@@ -96,14 +159,13 @@ const Subscription = () => {
       return;
     }
 
-    setProcessing(true);
+    setProcessingPlan(planName);
 
     try {
-      // Step 1: Create backend order with trusted amount from server pricing map
       const orderResponse = await SubscriptionService.createOrder({
         restaurant_id: restaurantId,
-        plan: selectedPlan,
-        duration_months: Number(durationMonths)
+        plan: planName,
+        duration_months: Number(selectedMonths)
       });
 
       const { order, razorpayKeyId } = orderResponse;
@@ -113,15 +175,14 @@ const Subscription = () => {
         amount: order.amount,
         currency: order.currency,
         name: 'QResto Subscription',
-        description: `${PLAN_LABELS[selectedPlan]} - ${PAYMENT_METHODS[durationMonths]}`,
+        description: `${PLAN_LABELS[planName]} - ${selectedMonths} month${selectedMonths > 1 ? 's' : ''}`,
         order_id: order.id,
         handler: async function (response) {
           try {
-            // Step 2: Verify payment signature and apply business logic on backend
             const verifyResponse = await SubscriptionService.verifyPayment({
               restaurant_id: restaurantId,
-              plan: selectedPlan,
-              duration_months: Number(durationMonths),
+              plan: planName,
+              duration_months: Number(selectedMonths),
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature
@@ -132,21 +193,22 @@ const Subscription = () => {
           } catch (verifyError) {
             setError(verifyError?.response?.data?.message || 'Payment captured but verification failed. Please contact support.');
           } finally {
-            setProcessing(false);
+            setProcessingPlan('');
           }
         },
         prefill: {},
         notes: {
           restaurant_id: String(restaurantId),
-          plan: selectedPlan,
-          duration_months: String(durationMonths)
+          plan: planName,
+          duration_months: String(selectedMonths),
+          ui_total_rupees: String(totalPrice)
         },
         theme: {
           color: '#ff6b35'
         },
         modal: {
           ondismiss: () => {
-            setProcessing(false);
+            setProcessingPlan('');
           }
         }
       };
@@ -154,7 +216,7 @@ const Subscription = () => {
       const paymentObject = new window.Razorpay(options);
       paymentObject.open();
     } catch (createOrderError) {
-      setProcessing(false);
+      setProcessingPlan('');
       setError(createOrderError?.response?.data?.message || 'Unable to create payment order.');
     }
   };
@@ -163,55 +225,50 @@ const Subscription = () => {
     <section className="subscription-page">
       <Navbar />
       <div className="subscription-container">
-        <div className="subscription-header-card">
-          <h1>Subscription Management</h1>
-          <p>Renew, upgrade instantly, or schedule downgrade safely after expiry.</p>
+        <div className="subscription-hero">
+          <h1>Simple, Transparent Pricing</h1>
+          <p>Choose the best plan for your restaurant and scale with confidence.</p>
+          <span className="subscription-save-pill">Save more with longer plans</span>
         </div>
 
-        <div className="subscription-grid">
-          <div className="subscription-card">
-            <h2>Current Subscription</h2>
-            {loadingCurrent ? (
-              <p>Loading current plan...</p>
-            ) : (
-              <>
-                <p><strong>Plan:</strong> {PLAN_LABELS[currentPlanData?.plan] || currentPlanData?.plan || 'N/A'}</p>
-                <p><strong>Status:</strong> {currentPlanData?.status || 'N/A'}</p>
-                <p><strong>Start:</strong> {currentPlanData?.startDate ? new Date(currentPlanData.startDate).toLocaleString() : 'N/A'}</p>
-                <p><strong>End:</strong> {currentPlanData?.endDate ? new Date(currentPlanData.endDate).toLocaleString() : 'N/A'}</p>
-                {currentPlanData?.nextPlan && (
-                  <p>
-                    <strong>Scheduled Change:</strong> {PLAN_LABELS[currentPlanData.nextPlan] || currentPlanData.nextPlan} for {currentPlanData.nextDurationMonths} month(s)
-                  </p>
-                )}
-              </>
-            )}
-          </div>
+        <div className="current-plan-strip">
+          {loadingCurrent ? (
+            <p>Loading current plan...</p>
+          ) : (
+            <>
+              <div>
+                <strong>Current Plan:</strong> {PLAN_LABELS[currentPlanData?.plan] || currentPlanData?.plan || 'N/A'}
+              </div>
+              <div>
+                <strong>Status:</strong> {currentPlanData?.status || 'N/A'}
+              </div>
+              <div>
+                <strong>Valid Till:</strong>{' '}
+                {currentPlanData?.endDate ? new Date(currentPlanData.endDate).toLocaleString() : 'N/A'}
+              </div>
+            </>
+          )}
+        </div>
 
-          <div className="subscription-card">
-            <h2>Buy / Renew Plan</h2>
-            <label htmlFor="plan">Choose Plan</label>
-            <select id="plan" value={selectedPlan} onChange={(e) => setSelectedPlan(e.target.value)}>
-              {PLAN_OPTIONS.map((plan) => (
-                <option key={plan.value} value={plan.value}>{plan.label}</option>
-              ))}
-            </select>
+        <div className="pricing-grid">
+          {PLANS.map((plan) => (
+            <PricingCard
+              key={plan.name}
+              plan={plan}
+              selectedMonths={selectedDurations[plan.name]}
+              onMonthChange={handleMonthChange}
+              onPurchase={handlePurchase}
+              isProcessing={processingPlan === plan.name}
+            />
+          ))}
+        </div>
 
-            <label htmlFor="duration">Duration</label>
-            <select id="duration" value={durationMonths} onChange={(e) => setDurationMonths(Number(e.target.value))}>
-              {DURATION_OPTIONS.map((duration) => (
-                <option key={duration} value={duration}>{PAYMENT_METHODS[duration]}</option>
-              ))}
-            </select>
-
-            <button type="button" onClick={handlePurchase} disabled={processing}>
-              {processing ? 'Processing...' : 'Pay with Razorpay'}
-            </button>
-
+        {(message || error) && (
+          <div className="payment-feedback-wrap">
             {message && <p className="subscription-success">{message}</p>}
             {error && <p className="subscription-error">{error}</p>}
           </div>
-        </div>
+        )}
       </div>
     </section>
   );

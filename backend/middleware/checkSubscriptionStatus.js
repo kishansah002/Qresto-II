@@ -73,20 +73,6 @@ const checkSubscriptionStatus = async (req, res, next) => {
             }
         }
 
-        // If subscription expired, unpublish all categories
-        if (calculatedStatus === 'expired') {
-            try {
-                console.log('Subscription expired, unpublishing all categories');
-                await con.promise().query(
-                    'UPDATE category SET show_category = 0 WHERE email = ?',
-                    [email]
-                );
-                console.log('Categories unpublished successfully');
-            } catch (unpublishError) {
-                console.error('Error unpublishing categories:', unpublishError);
-            }
-        }
-
         // Fetch updated subscription data and attach to req.user
         const [updatedSubscriptionData] = await con.promise().query(
             'SELECT status, plan FROM subscriptions WHERE subscription_id = ?',

@@ -35,6 +35,7 @@ const ManualBillingPanel = ({ hideSearch = false }) => {
   const [error, setError] = useState('');
   const [printConfirmOpen, setPrintConfirmOpen] = useState(false);
   const [printConfirmBusy, setPrintConfirmBusy] = useState(false);
+  const [subscriptionExpired, setSubscriptionExpired] = useState(false);
   const [restaurantInfo, setRestaurantInfo] = useState({
     cafeName: 'Restaurant',
     address: '',
@@ -52,6 +53,17 @@ const ManualBillingPanel = ({ hideSearch = false }) => {
     const loadCatalog = async () => {
       setLoadingCatalog(true);
       try {
+        // Check subscription status first
+        const planRes = await api.get('/api/subscription/plan');
+        if (String(planRes?.data?.status || '').toLowerCase() === 'expired') {
+          setSubscriptionExpired(true);
+          setError('Subscription has expired. Please renew to access manual billing.');
+          setCategories([]);
+          setLoadingCatalog(false);
+          return;
+        }
+        setSubscriptionExpired(false);
+        
         const response = await DashboardService.getManualBillingCatalog();
         setCategories(response?.categories || []);
       } catch (err) {
@@ -430,7 +442,7 @@ const ManualBillingPanel = ({ hideSearch = false }) => {
         </div>
       ) : (
         <>
-          {!hideSearch && (
+          {!hideSearch && !subscriptionExpired && (
             <div className="manual-search-wrap">
               <input
                 type="text"
@@ -448,7 +460,11 @@ const ManualBillingPanel = ({ hideSearch = false }) => {
           <div className="manual-catalog-wrap">
             {(loadingCatalog || loadingCart) && <p className="no-items">Loading...</p>}
 
-            {!loadingCatalog && !loadingCart && isSearchMode && (
+            {subscriptionExpired && (
+              <p className="no-items">Subscription has expired. Please renew to access manual billing.</p>
+            )}
+
+            {!subscriptionExpired && !loadingCatalog && !loadingCart && isSearchMode && (
               <>
                 {filteredItems.length === 0 ? (
                   <p className="no-items">No items found</p>
@@ -458,7 +474,7 @@ const ManualBillingPanel = ({ hideSearch = false }) => {
               </>
             )}
 
-            {!loadingCatalog && !loadingCart && !isSearchMode && (
+            {!subscriptionExpired && !loadingCatalog && !loadingCart && !isSearchMode && (
               <>
                 {categories.length === 0 ? (
                   <p className="no-items">No categories found</p>

@@ -37,6 +37,7 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
   const [cartItems, setCartItems] = useState({});
   const [cartTotal, setCartTotal] = useState(0);
   const [loadingCart, setLoadingCart] = useState(false);
+  const [subscriptionExpired, setSubscriptionExpired] = useState(false);
   const knownOrderStatusesRef = useRef({});
   const orderStatusInitializedRef = useRef(false);
   const toastTimeoutRef = useRef(null);
@@ -351,6 +352,30 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
       }
 
       try {
+        // Check subscription status
+        const isNumericId = /^\d+$/.test(email);
+        if (isNumericId) {
+          try {
+            const subscriptionRes = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/subscription/plan`, {
+              headers: {
+                'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
+              }
+            });
+            const subscriptionData = await subscriptionRes.json();
+            
+            if (String(subscriptionData?.status || '').toLowerCase() === 'expired') {
+              setError('The Digital menu is temprorily unavailable');
+              setCategories([]);
+              setBannerImage(null);
+              setLoadingCategories(false);
+              return;
+            }
+          } catch (subErr) {
+            console.error('Error checking subscription status:', subErr);
+            // Continue loading menu if subscription check fails
+          }
+        }
+
         const bannerRes = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/banners/public/${email}`);
         const bannerData = await bannerRes.json();
         if (bannerData?.exists && bannerData?.path) {
@@ -735,7 +760,7 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
         <div className="error">{error}</div>
       ) : !selectedCategoryId ? (
         <div className="categories-grid">
-          {categories.map((category) => (
+          {!subscriptionExpired && categories.map((category) => (
             <div
               key={category.categoryid}
               className="category-card"
@@ -753,6 +778,11 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
               <div className="category-name">{category.categories}</div>
             </div>
           ))}
+          {subscriptionExpired && (
+            <div className="subscription-expired-message">
+              The subscription has expired. Please renew to access the menu.
+            </div>
+          )}
         </div>
       ) : (
         <>

@@ -83,10 +83,17 @@ const AddCategory = () => {
 
     const handleTogglePublish = async (category, e) => {
         e.stopPropagation();
-        if (activeStatus === 0) {
-            setModalMessage("Your subscription has ended ❌. Renew now to continue enjoying our services.");
-            setShowModal(true);
-            return;
+        try {
+            const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/subscription/plan`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (String(response.data?.status || '').toLowerCase() === 'expired') {
+                setModalMessage("Your subscription has ended ❌. Renew now to continue enjoying our services.");
+                setShowModal(true);
+                return;
+            }
+        } catch (err) {
+            console.error('Error checking subscription status:', err);
         }
         const newStatus = category.show_category === 1 ? 0 : 1;
         try {
