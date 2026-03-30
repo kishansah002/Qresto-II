@@ -172,14 +172,14 @@
   background: white;
   border-radius: 12px;
   border: 1px solid #edf2ff;
-  padding: 14px;
+  padding: 10px;
 }
 
 .kitchen-order-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .kitchen-order-top h3 {
@@ -188,7 +188,7 @@
 }
 
 .kitchen-order-card p {
-  margin: 6px 0;
+  margin: 3px 0;
   color: #334155;
 }
 
@@ -201,12 +201,12 @@
   width: 100%;
   border: 1px solid #c7d2fe;
   border-radius: 9px;
-  padding: 10px 12px;
+  padding: 8px 10px;
   font-weight: 600;
   color: #3730a3;
   background: #eef2ff;
   cursor: pointer;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .kitchen-menu-btn:hover {
@@ -239,12 +239,12 @@
   width: 100%;
   border: none;
   border-radius: 9px;
-  padding: 10px 12px;
+  padding: 8px 10px;
   font-weight: 600;
   color: #fff;
   background: #f59e0b;
   cursor: pointer;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .kitchen-order-btn.ready {
@@ -258,11 +258,11 @@
 
 .kitchen-ready-badge {
   display: inline-block;
-  margin-top: 8px;
+  margin-top: 6px;
   border-radius: 999px;
   background: #dcfce7;
   color: #166534;
-  padding: 6px 10px;
+  padding: 4px 8px;
   font-weight: 600;
 }
 
@@ -324,7 +324,7 @@
   }
 
   .kitchen-order-card {
-    padding: 12px;
+    padding: 10px;
   }
 
   .kitchen-order-top h3 {
@@ -332,13 +332,13 @@
   }
 
   .kitchen-order-card p {
-    margin: 4px 0;
+    margin: 3px 0;
     font-size: 0.9rem;
   }
 
   .kitchen-menu-btn,
   .kitchen-order-btn {
-    padding: 9px 10px;
+    padding: 8px 10px;
     font-size: 0.9rem;
     margin-top: 6px;
   }
@@ -380,7 +380,7 @@
   }
 
   .kitchen-order-card {
-    padding: 12px;
+    padding: 10px;
   }
 
   .kitchen-tab {
