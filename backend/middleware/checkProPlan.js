@@ -3,20 +3,28 @@ const con = require('../connection');
 const checkProPlan = async (req, res, next) => {
     try {
         console.log('checkProPlan middleware called');
-        const email = req.user.email;
+        let restaurantId = req.user?.restaurantId || req.user?.restaurant_id || null;
 
-        // Get restaurant_id from email
-        const [userResult] = await con.promise().query(
-            'SELECT restaurant_id FROM users WHERE email = ?',
-            [email]
-        );
+        if (!restaurantId) {
+            const email = req.user?.email;
 
-        if (userResult.length === 0) {
-            console.log('User not found');
-            return res.status(404).json({ message: 'User not found' });
+            if (!email) {
+                return res.status(401).json({ message: 'Unauthorized - missing restaurant context' });
+            }
+
+            // Get restaurant_id from email
+            const [userResult] = await con.promise().query(
+                'SELECT restaurant_id FROM users WHERE email = ?',
+                [email]
+            );
+
+            if (userResult.length === 0) {
+                console.log('User not found');
+                return res.status(404).json({ message: 'User not found' });
+            }
+
+            restaurantId = userResult[0].restaurant_id;
         }
-
-        const restaurantId = userResult[0].restaurant_id;
 
         // Fetch latest subscription from the subscriptions table
         const [subscriptionData] = await con.promise().query(

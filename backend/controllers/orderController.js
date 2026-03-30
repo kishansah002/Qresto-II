@@ -427,6 +427,7 @@ class OrderController {
                  LEFT JOIN order_items oi ON oi.order_id = o.id
                  WHERE ts.restaurant_id = ?
                                      AND o.created_at >= ?
+                                     AND t.table_number <> 999999
                    AND o.status IN ('accepted', 'preparing', 'ready', 'paid')
                  GROUP BY o.id, o.session_id, o.status, o.total_amount, o.created_at, t.table_number
                  ORDER BY o.created_at DESC, o.id DESC`,

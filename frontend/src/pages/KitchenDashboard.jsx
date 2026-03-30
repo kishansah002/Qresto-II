@@ -9,6 +9,7 @@ import '../css/kitchenDashboard.css';
 import '../css/OrderPopup.css';
 
 const KitchenDashboard = () => {
+  const MANUAL_TABLE_NUMBER = 999999;
   const navigate = useNavigate();
   const [kitchenUser, setKitchenUser] = useState(null);
   const [orders, setOrders] = useState([]);
@@ -73,10 +74,15 @@ const KitchenDashboard = () => {
     const id = rawOrder.id || rawOrder.order_id || rawOrder.orderId;
     if (!id) return null;
 
+    const normalizedTableNumber = Number(rawOrder.table_number || rawOrder.tableNumber || 0);
+    if (normalizedTableNumber === MANUAL_TABLE_NUMBER) {
+      return null;
+    }
+
     return {
       id: Number(id),
       session_id: rawOrder.session_id || rawOrder.sessionId || null,
-      table_number: Number(rawOrder.table_number || rawOrder.tableNumber || 0),
+      table_number: normalizedTableNumber,
       status: rawOrder.status,
       total_amount: Number(rawOrder.total_amount || rawOrder.orderTotal || 0),
       item_count: Number(rawOrder.item_count || rawOrder.itemCount || 0),
