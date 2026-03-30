@@ -40,6 +40,7 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
   const [subscriptionExpired, setSubscriptionExpired] = useState(false);
   const knownOrderStatusesRef = useRef({});
   const orderStatusInitializedRef = useRef(false);
+  const hasFetchedInitialCatalogRef = useRef(false);
   const toastTimeoutRef = useRef(null);
   const navigate = useNavigate();
   
@@ -399,49 +400,17 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
   };
 
   useEffect(() => {
-    fetchBannerAndCategories();
-  }, [email, tableValidated]);
+    hasFetchedInitialCatalogRef.current = false;
+  }, [email, tableCode]);
 
-  // Check subscription status independently and continuously
   useEffect(() => {
-    const checkSubscriptionStatus = async () => {
-      if (!email) return;
-      
-      try {
-        // Use public endpoint that doesn't require authentication
-        const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/subscription/status/${email}`);
-        const data = await response.json();
-        
-        console.log('🔍 Subscription poll:', data?.status);
-        
-        if (String(data?.status || '').toLowerCase() === 'expired') {
-          if (!subscriptionExpired) {
-            console.log('❌ Expired - hiding categories');
-            setSubscriptionExpired(true);
-            setCategories([]);
-            setError('The subscription has expired. Please renew to access the menu.');
-          }
-        } else {
-          if (subscriptionExpired) {
-            console.log('✅ Active - clearing expired and reloading');
-            setSubscriptionExpired(false);
-            setError(null);
-            setCategories([]);
-            // Reload categories now that subscription is active
-            await fetchBannerAndCategories();
-          }
-        }
-      } catch (err) {
-        console.error('Error checking subscription status:', err);
-      }
-    };
-    
-    checkSubscriptionStatus();
-    
-    // Check every 2 seconds for subscription status changes
-    const subscriptionCheckInterval = setInterval(checkSubscriptionStatus, 2000);
-    return () => clearInterval(subscriptionCheckInterval);
-  }, [email, subscriptionExpired]);
+    if (!email) return;
+    if (tableCode && !tableValidated) return;
+    if (hasFetchedInitialCatalogRef.current) return;
+
+    hasFetchedInitialCatalogRef.current = true;
+    fetchBannerAndCategories();
+  }, [email, tableCode, tableValidated]);
 
   useEffect(() => {
     if (sessionId && controllerToken) {
