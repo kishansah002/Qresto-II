@@ -332,79 +332,116 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
     validateTableCode();
   }, [tableCode, email]);
 
-  useEffect(() => {
-    const fetchBannerAndCategories = async () => {
-      setLoadingCategories(true);
-      setError(null);
+  const fetchBannerAndCategories = async () => {
+    setLoadingCategories(true);
+    setError(null);
 
-      if (!email) {
-        setCategories([]);
-        setBannerImage(null);
-        setLoadingCategories(false);
-        setError('The digital menu is temporarily unavailable.');
-        return;
-      }
+    if (!email) {
+      setCategories([]);
+      setBannerImage(null);
+      setLoadingCategories(false);
+      setError('The digital menu is temporarily unavailable.');
+      return;
+    }
 
-      // Skip loading if table validation is pending
-      if (tableCode && !tableValidated) {
-        setLoadingCategories(false);
-        return;
-      }
+    // Skip loading if table validation is pending
+    if (tableCode && !tableValidated) {
+      setLoadingCategories(false);
+      return;
+    }
 
+    try {
+      // Check subscription status for both URL types (email or restaurant_id)
       try {
-        // Check subscription status
-        const isNumericId = /^\d+$/.test(email);
-        if (isNumericId) {
-          try {
-            const subscriptionRes = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/subscription/plan`, {
-              headers: {
-                'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
-              }
-            });
-            const subscriptionData = await subscriptionRes.json();
-            
-            if (String(subscriptionData?.status || '').toLowerCase() === 'expired') {
-              setError('The Digital menu is temprorily unavailable');
-              setCategories([]);
-              setBannerImage(null);
-              setLoadingCategories(false);
-              return;
-            }
-          } catch (subErr) {
-            console.error('Error checking subscription status:', subErr);
-            // Continue loading menu if subscription check fails
-          }
-        }
-
-        const bannerRes = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/banners/public/${email}`);
-        const bannerData = await bannerRes.json();
-        if (bannerData?.exists && bannerData?.path) {
-          setBannerImage(`${import.meta.env.VITE_BACKEND_URL}/${bannerData.path}?t=${Date.now()}`);
-        } else {
-          setBannerImage(null);
-        }
-
-        const res = await menuservice.getCategoriesPublic(email);
-        const data = res?.data ?? [];
-        const categoriesData = Array.isArray(data) ? data : data.categories || [];
-
-        if (!categoriesData.length) {
-          setError('The digital menu is temporarily unavailable.');
+        const subscriptionRes = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/subscription/status/${email}`);
+        const subscriptionData = await subscriptionRes.json();
+        
+        if (String(subscriptionData?.status || '').toLowerCase() === 'expired') {
+          setSubscriptionExpired(true);
+          setError('The Digital Menu is temporarily unavailable');
           setCategories([]);
-        } else {
-          setCategories(categoriesData);
+          setBannerImage(null);
+          setLoadingCategories(false);
+          return;
         }
-      } catch (err) {
-        setError('Failed to load data.');
-        setCategories([]);
-        setBannerImage(null);
-      } finally {
-        setLoadingCategories(false);
-      }
-    };
 
+        setSubscriptionExpired(false);
+      } catch (subErr) {
+        console.error('Error checking subscription status:', subErr);
+        // Continue loading menu if subscription check fails
+      }
+
+      const bannerRes = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/banners/public/${email}`);
+      const bannerData = await bannerRes.json();
+      if (bannerData?.exists && bannerData?.path) {
+        setBannerImage(`${import.meta.env.VITE_BACKEND_URL}/${bannerData.path}?t=${Date.now()}`);
+      } else {
+        setBannerImage(null);
+      }
+
+      const res = await menuservice.getCategoriesPublic(email);
+      const data = res?.data ?? [];
+      const categoriesData = Array.isArray(data) ? data : data.categories || [];
+
+      if (!categoriesData.length) {
+        setError('The digital menu is temporarily unavailable.');
+        setCategories([]);
+      } else {
+        setCategories(categoriesData);
+      }
+    } catch (err) {
+      setError('Failed to load data.');
+      setCategories([]);
+      setBannerImage(null);
+    } finally {
+      setLoadingCategories(false);
+    }
+  };
+
+  useEffect(() => {
     fetchBannerAndCategories();
   }, [email, tableValidated]);
+
+  // Check subscription status independently and continuously
+  useEffect(() => {
+    const checkSubscriptionStatus = async () => {
+      if (!email) return;
+      
+      try {
+        // Use public endpoint that doesn't require authentication
+        const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/subscription/status/${email}`);
+        const data = await response.json();
+        
+        console.log('🔍 Subscription poll:', data?.status);
+        
+        if (String(data?.status || '').toLowerCase() === 'expired') {
+          if (!subscriptionExpired) {
+            console.log('❌ Expired - hiding categories');
+            setSubscriptionExpired(true);
+            setCategories([]);
+            setError('The subscription has expired. Please renew to access the menu.');
+          }
+        } else {
+          if (subscriptionExpired) {
+            console.log('✅ Active - clearing expired and reloading');
+            setSubscriptionExpired(false);
+            setError(null);
+            setCategories([]);
+            // Reload categories now that subscription is active
+            await fetchBannerAndCategories();
+          }
+        }
+      } catch (err) {
+        console.error('Error checking subscription status:', err);
+      }
+    };
+    
+    checkSubscriptionStatus();
+    
+    // Check every 2 seconds for subscription status changes
+    const subscriptionCheckInterval = setInterval(checkSubscriptionStatus, 2000);
+    return () => clearInterval(subscriptionCheckInterval);
+  }, [email, subscriptionExpired]);
 
   useEffect(() => {
     if (sessionId && controllerToken) {

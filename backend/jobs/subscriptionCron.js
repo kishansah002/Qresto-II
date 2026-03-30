@@ -78,32 +78,6 @@ class SubscriptionCron {
         }
     }
 
-    static startCronJob(intervalMs = 60 * 1000) {
-        console.log(`🕐 Starting subscription cron job (every ${Math.floor(intervalMs / 1000)}s)...`);
-
-        // Run once at startup
-        SubscriptionCron.runSubscriptionMaintenance()
-            .then((result) => {
-                if (result.appliedDowngrades || result.expiredSubscriptions) {
-                    console.log('✅ Initial subscription maintenance:', result);
-                }
-            })
-            .catch((error) => {
-                console.error('❌ Initial subscription maintenance failed:', error);
-            });
-
-        // Schedule repeated execution
-        setInterval(async () => {
-            try {
-                const result = await SubscriptionCron.runSubscriptionMaintenance();
-                if (result.appliedDowngrades || result.expiredSubscriptions) {
-                    console.log('✅ Subscription maintenance:', result);
-                }
-            } catch (error) {
-                console.error('❌ Subscription maintenance error:', error);
-            }
-        }, intervalMs);
-    }
 }
 
 module.exports = SubscriptionCron;

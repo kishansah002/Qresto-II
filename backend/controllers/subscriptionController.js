@@ -456,6 +456,84 @@ class SubscriptionController {
             connection.release();
         }
     }
+
+    // Get subscription status by restaurant identifier (email or restaurant_id)
+    static async getStatusByEmail(req, res) {
+        try {
+            const { email } = req.params;
+            const identifier = String(email || '').trim();
+
+            if (!identifier) {
+                return res.status(400).json({ message: 'Restaurant identifier is required' });
+            }
+
+            const connection = con.promise();
+
+            let restaurantId = null;
+            const isNumericIdentifier = /^\d+$/.test(identifier);
+
+            if (isNumericIdentifier) {
+                restaurantId = Number(identifier);
+            } else {
+                const [userRows] = await connection.query(
+                    'SELECT restaurant_id FROM users WHERE email = ? LIMIT 1',
+                    [identifier]
+                );
+
+                if (userRows.length > 0) {
+                    restaurantId = Number(userRows[0].restaurant_id);
+                }
+            }
+
+            if (!restaurantId) {
+                return res.status(404).json({
+                    message: 'Restaurant not found',
+                    status: 'expired'
+                });
+            }
+
+            // Get subscription
+            const [subscriptionRows] = await connection.query(
+                `SELECT plan, status, start_date, end_date
+                 FROM subscriptions
+                 WHERE restaurant_id = ?
+                 LIMIT 1`,
+                [restaurantId]
+            );
+
+            if (subscriptionRows.length === 0) {
+                return res.status(200).json({
+                    message: 'No subscription found',
+                    plan: 'none',
+                    status: 'expired',
+                    isActive: false
+                });
+            }
+
+            const subscription = subscriptionRows[0];
+            const now = new Date();
+            const calculatedStatus = new Date(subscription.end_date) < now ? 'expired' : 'active';
+
+            // Update status if mismatch
+            if (String(calculatedStatus).toLowerCase() !== String(subscription.status).toLowerCase()) {
+                await connection.query(
+                    'UPDATE subscriptions SET status = ? WHERE restaurant_id = ?',
+                    [calculatedStatus, restaurantId]
+                );
+            }
+
+            return res.status(200).json({
+                plan: subscription.plan,
+                status: calculatedStatus,
+                isActive: calculatedStatus === 'active',
+                start_date: subscription.start_date,
+                end_date: subscription.end_date
+            });
+        } catch (error) {
+            console.error('Error getting subscription status:', error);
+            return res.status(500).json({ message: 'Internal server error' });
+        }
+    }
 }
 
 module.exports = SubscriptionController;

@@ -7,6 +7,9 @@ const { authenticateJWT, requireAdminRole } = require('../middleware/auth');
 // Current subscription overview
 router.get('/plan', authenticateJWT, SubscriptionController.getPlan);
 
+// Public endpoint to check subscription status for unauthenticated customers (QR code access)
+router.get('/status/:email', SubscriptionController.getStatusByEmail);
+
 // Razorpay order creation (secure amount from backend pricing only)
 router.post('/create-order', authenticateJWT, requireAdminRole, SubscriptionController.createOrder);
 

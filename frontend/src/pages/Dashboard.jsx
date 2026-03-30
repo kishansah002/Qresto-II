@@ -45,6 +45,15 @@ const formatRemainingTime = (remainingMs) => {
   return `${days}d ${pad2(hours)}h ${pad2(minutes)}m ${pad2(seconds)}s`;
 };
 
+const extractApiErrorMessage = (err, fallback = 'Failed to load dashboard') => {
+  return (
+    err?.response?.data?.message ||
+    err?.response?.data?.error ||
+    err?.message ||
+    fallback
+  );
+};
+
 const Dashboard = () => {
   const MOBILE_BREAKPOINT = 768;
   const navigate = useNavigate();
@@ -213,7 +222,19 @@ const Dashboard = () => {
       setTables(unique);
       console.log('✅ Dashboard refreshed');
     } catch (err) {
+      const status = err?.response?.status;
+      const message = extractApiErrorMessage(err);
+
+      if (status === 403) {
+        const lower = String(message).toLowerCase();
+        if (lower.includes('expired') || lower.includes('subscription')) {
+          setIsSubscriptionExpired(true);
+          setSelectedTable(null);
+          setTables([]);
+        }
+      }
       console.error('Error refreshing dashboard:', err);
+      setError(message);
     }
   };
 
@@ -272,8 +293,19 @@ const Dashboard = () => {
         const fn = await setupSocketConnection(data.restaurantId);
         cleanup = fn || (() => {});
       } catch (err) {
+        const status = err?.response?.status;
+        const message = extractApiErrorMessage(err);
+
+        if (status === 403) {
+          const lower = String(message).toLowerCase();
+          if (lower.includes('expired') || lower.includes('subscription')) {
+            setIsSubscriptionExpired(true);
+            setSelectedTable(null);
+            setTables([]);
+          }
+        }
         console.error('Error initializing dashboard:', err);
-        setError('Failed to load dashboard');
+        setError(message);
       } finally {
         if (mounted) setLoading(false);
       }
@@ -309,8 +341,19 @@ const Dashboard = () => {
       setTables(unique);
       setError(null);
     } catch (err) {
+      const status = err?.response?.status;
+      const message = extractApiErrorMessage(err);
+
+      if (status === 403) {
+        const lower = String(message).toLowerCase();
+        if (lower.includes('expired') || lower.includes('subscription')) {
+          setIsSubscriptionExpired(true);
+          setSelectedTable(null);
+          setTables([]);
+        }
+      }
       console.error('Error fetching dashboard:', err);
-      setError('Failed to load dashboard');
+      setError(message);
     } finally {
       setLoading(false);
     }
