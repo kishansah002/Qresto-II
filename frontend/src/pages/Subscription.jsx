@@ -221,6 +221,14 @@ const Subscription = () => {
     }
   };
 
+  const normalizedStatus = String(currentPlanData?.status || '').toLowerCase();
+  const statusClassName =
+    normalizedStatus === 'active'
+      ? 'status-active'
+      : normalizedStatus === 'expired'
+        ? 'status-expired'
+        : '';
+
   return (
     <section className="subscription-page">
       <Navbar />
@@ -240,7 +248,8 @@ const Subscription = () => {
                 <strong>Current Plan:</strong> {PLAN_LABELS[currentPlanData?.plan] || currentPlanData?.plan || 'N/A'}
               </div>
               <div>
-                <strong>Status:</strong> {currentPlanData?.status || 'N/A'}
+                <strong>Status:</strong>{' '}
+                <span className={statusClassName}>{currentPlanData?.status || 'N/A'}</span>
               </div>
               <div>
                 <strong>Valid Till:</strong>{' '}

@@ -59,6 +59,16 @@
   color: #374151;
 }
 
+.status-active {
+  color: #15803d;
+  font-weight: 700;
+}
+
+.status-expired {
+  color: #dc2626;
+  font-weight: 700;
+}
+
 .pricing-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
