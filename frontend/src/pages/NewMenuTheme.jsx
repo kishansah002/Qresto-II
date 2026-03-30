@@ -13,6 +13,7 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
   const email = propEmail || paramEmail || '';
   const tableCode = propTableCode || searchParams.get('table') || '';
   const tableNumber = tableCode ? tableCode.split('-').pop() : null;
+  const isReadOnlyEmailMenu = !!email && !/^\d+$/.test(String(email));
 
   const [bannerImage, setBannerImage] = useState(null);
   const [categories, setCategories] = useState([]);
@@ -745,7 +746,7 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
         {tableNumber && !selectedCategoryId && (
           <div className="table-number-badge">Table {tableNumber}</div>
         )}
-        {cartCount > 0 && (
+        {!isReadOnlyEmailMenu && cartCount > 0 && (
           <div className="cart-count-badge">{cartCount}</div>
         )}
       </div>
@@ -843,7 +844,11 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
                               <div className="item-description">{item.description}</div>
                             )}
                           </div>
-                          {!cartItem ? (
+                          {isReadOnlyEmailMenu ? (
+                            <div className="item-price">
+                              ₹{Math.floor(price)}
+                            </div>
+                          ) : !cartItem ? (
                             <button
                               className="add-to-cart-btn"
                               onClick={() => handleAddToCart(item, priceType)}
@@ -902,64 +907,66 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
                             {item.price > 0 && `Full: ₹${Math.floor(item.price)}`}
                           </div>
                         </div>
-                        <div className="add-buttons-container">
-                          {hasHalfPrice && (
-                            !halfCartItem ? (
+                        {!isReadOnlyEmailMenu && (
+                          <div className="add-buttons-container">
+                            {hasHalfPrice && (
+                              !halfCartItem ? (
+                                <button
+                                  className="add-to-cart-btn half"
+                                  onClick={() => handleAddToCart(item, 'half')}
+                                  disabled={addingToCart[halfCartKey]}
+                                >
+                                  {addingToCart[halfCartKey] ? '...' : `Half ₹${Math.floor(item.half_price)}`}
+                                </button>
+                              ) : (
+                                <div className="quantity-selector half-portion">
+                                  <button
+                                    className="qty-btn"
+                                    onClick={() => handleQuantityChange(item.menuid, 'half', halfCartItem.quantity - 1)}
+                                    disabled={addingToCart[halfCartKey]}
+                                  >
+                                    −
+                                  </button>
+                                  <span className="qty-display">{halfCartItem.quantity}</span>
+                                  <button
+                                    className="qty-btn"
+                                    onClick={() => handleQuantityChange(item.menuid, 'half', halfCartItem.quantity + 1)}
+                                    disabled={addingToCart[halfCartKey]}
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              )
+                            )}
+                            {!fullCartItem ? (
                               <button
-                                className="add-to-cart-btn half"
-                                onClick={() => handleAddToCart(item, 'half')}
-                                disabled={addingToCart[halfCartKey]}
+                                className="add-to-cart-btn full"
+                                onClick={() => handleAddToCart(item, 'full')}
+                                disabled={addingToCart[fullCartKey]}
                               >
-                                {addingToCart[halfCartKey] ? '...' : `Half ₹${Math.floor(item.half_price)}`}
+                                {addingToCart[fullCartKey] ? '...' : hasHalfPrice ? `Full ₹${Math.floor(item.price)}` : `Add ₹${Math.floor(item.price)}`}
                               </button>
                             ) : (
-                              <div className="quantity-selector half-portion">
+                              <div className="quantity-selector full-portion">
                                 <button
                                   className="qty-btn"
-                                  onClick={() => handleQuantityChange(item.menuid, 'half', halfCartItem.quantity - 1)}
-                                  disabled={addingToCart[halfCartKey]}
+                                  onClick={() => handleQuantityChange(item.menuid, 'full', fullCartItem.quantity - 1)}
+                                  disabled={addingToCart[fullCartKey]}
                                 >
                                   −
                                 </button>
-                                <span className="qty-display">{halfCartItem.quantity}</span>
+                                <span className="qty-display">{fullCartItem.quantity}</span>
                                 <button
                                   className="qty-btn"
-                                  onClick={() => handleQuantityChange(item.menuid, 'half', halfCartItem.quantity + 1)}
-                                  disabled={addingToCart[halfCartKey]}
+                                  onClick={() => handleQuantityChange(item.menuid, 'full', fullCartItem.quantity + 1)}
+                                  disabled={addingToCart[fullCartKey]}
                                 >
                                   +
                                 </button>
                               </div>
-                            )
-                          )}
-                          {!fullCartItem ? (
-                            <button
-                              className="add-to-cart-btn full"
-                              onClick={() => handleAddToCart(item, 'full')}
-                              disabled={addingToCart[fullCartKey]}
-                            >
-                              {addingToCart[fullCartKey] ? '...' : hasHalfPrice ? `Full ₹${Math.floor(item.price)}` : `Add ₹${Math.floor(item.price)}`}
-                            </button>
-                          ) : (
-                            <div className="quantity-selector full-portion">
-                              <button
-                                className="qty-btn"
-                                onClick={() => handleQuantityChange(item.menuid, 'full', fullCartItem.quantity - 1)}
-                                disabled={addingToCart[fullCartKey]}
-                              >
-                                −
-                              </button>
-                              <span className="qty-display">{fullCartItem.quantity}</span>
-                              <button
-                                className="qty-btn"
-                                onClick={() => handleQuantityChange(item.menuid, 'full', fullCartItem.quantity + 1)}
-                                disabled={addingToCart[fullCartKey]}
-                              >
-                                +
-                              </button>
-                            </div>
-                          )}
-                        </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     );
                   })
@@ -1040,7 +1047,7 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
       )}
 
       {/* Fixed Bottom Cart Bar */}
-      {cartCount > 0 && (
+      {!isReadOnlyEmailMenu && cartCount > 0 && (
         <div className="fixed-cart-bar" onClick={() => navigate('/cart', { state: { sessionId, userRole, controllerToken } })}>
           <div className="cart-bar-left">
             <span className="cart-items-count">{cartCount} {cartCount === 1 ? 'item' : 'items'}</span>
@@ -1053,7 +1060,11 @@ const NewMenuTheme = ({ email: propEmail, tableCode: propTableCode } = {}) => {
         </div>
       )}
 
-      <BottomNavBar sessionId={sessionId} userRole={userRole} controllerToken={controllerToken} email={email} />
+      {isReadOnlyEmailMenu ? (
+        <footer className="simple-qresto-footer">QResto</footer>
+      ) : (
+        <BottomNavBar sessionId={sessionId} userRole={userRole} controllerToken={controllerToken} email={email} />
+      )}
     </div>
   );
 };
